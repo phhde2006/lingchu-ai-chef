@@ -99,10 +99,11 @@ RECOMMEND_SCHEMA: dict[str, Any] = {
                             "items": {
                                 "type": "object",
                                 "additionalProperties": False,
-                                "required": ["id", "title", "instruction", "tip", "timer_seconds"],
+                                "required": ["id", "title", "heat", "instruction", "tip", "timer_seconds"],
                                 "properties": {
                                     "id": {"type": "integer"},
                                     "title": {"type": "string"},
+                                    "heat": {"type": "string"},
                                     "instruction": {"type": "string"},
                                     "tip": {"type": "string"},
                                     "timer_seconds": {"type": ["integer", "null"]},
