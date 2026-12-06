@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LingChu API v1 Contracts",
+  "version": "1.0.0",
+  "defs": {
+    "ErrorResponse": {
+      "type": "object",
+      "required": ["error", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["code", "message", "retryable"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "retryable": { "type": "boolean" }
+          }
+        },
+        "request_id": { "type": "string" }
+      }
+    },
+    "HealthResponse": {
+      "type": "object",
+      "required": ["status", "service", "model", "reasoning_effort"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "type": "string", "const": "ok" },
+        "service": { "type": "string", "const": "lingchu-backend" },
+        "model": { "type": "string" },
+        "reasoning_effort": { "type": "string" }
+      }
+    },
+    "RecognizeResponse": {
+      "type": "object",
+      "required": ["items", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "category", "needs_review"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "category": { "type": "string" },
+              "needs_review": { "type": "boolean" }
+            }
+          }
+        },
+        "request_id": { "type": "string" }
+      }
+    },
+    "UserProfile": {
+      "type": "object",
+      "required": ["allergens", "excluded_foods", "spice_level", "cuisines", "goals", "equipment", "max_minutes"],
+      "additionalProperties": false,
+      "properties": {
+        "allergens": { "type": "array", "items": { "type": "string" } },
+        "excluded_foods": { "type": "array", "items": { "type": "string" } },
+        "spice_level": { "type": "string" },
+        "cuisines": { "type": "array", "items": { "type": "string" } },
+        "goals": { "type": "array", "items": { "type": "string" } },
+        "equipment": { "type": "array", "items": { "type": "string" } },
+        "max_minutes": { "type": "integer" }
+      }
+    },
+    "RecommendRequest": {
+      "type": "object",
+      "required": ["ingredients", "profile"],
+      "additionalProperties": false,
+      "properties": {
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "amount"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "amount": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "profile": { "$ref": "#/defs/UserProfile" }
+      }
+    },
+    "Recipe": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "summary",
+        "cook_minutes",
+        "difficulty",
+        "equipment_used",
+        "calories_kcal",
+        "match_percent",
+        "matched_ingredients",
+        "missing_ingredients",
+        "substitutions",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "cook_minutes": { "type": "integer" },
+        "difficulty": { "type": "string" },
+        "equipment_used": { "type": "array", "items": { "type": "string" } },
+        "calories_kcal": { "type": "integer" },
+        "match_percent": { "type": "integer" },
+        "matched_ingredients": { "type": "array", "items": { "type": "string" } },
+        "missing_ingredients": { "type": "array", "items": { "type": "string" } },
+        "substitutions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["missing", "substitute", "note"],
+            "additionalProperties": false,
+            "properties": {
+              "missing": { "type": "string" },
+              "substitute": { "type": "string" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "instruction", "tip", "timer_seconds"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "integer" },
+              "title": { "type": "string" },
+              "instruction": { "type": "string" },
+              "tip": { "type": "string" },
+              "timer_seconds": { "type": ["integer", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "RecommendResponse": {
+      "type": "object",
+      "required": ["recipes", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "recipes": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "$ref": "#/defs/Recipe" }
+        },
+        "request_id": { "type": "string" }
+      }
+    },
+    "ChefAskRequest": {
+      "type": "object",
+      "required": ["question"],
+      "additionalProperties": false,
+      "properties": {
+        "question": { "type": "string" },
+        "recipe": { "type": ["object", "null"] },
+        "step_id": { "type": ["integer", "null"] },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["role", "content"],
+            "additionalProperties": false,
+            "properties": {
+              "role": { "type": "string", "enum": ["user", "assistant"] },
+              "content": { "type": "string" }
+            }
+          }
+        },
+        "profile": { "type": ["object", "null"] }
+      }
+    },
+    "ChefAskResponse": {
+      "type": "object",
+      "required": ["answer", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "answer": { "type": "string" },
+        "request_id": { "type": "string" }
+      }
+    }
+  }
+}

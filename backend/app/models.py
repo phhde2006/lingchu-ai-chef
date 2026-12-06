@@ -1,0 +1,131 @@
+﻿from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class ContractModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
+
+
+class ErrorDetail(ContractModel):
+    code: str
+    message: str
+    retryable: bool
+
+
+class ErrorResponse(ContractModel):
+    error: ErrorDetail
+    request_id: str
+
+
+class HealthResponse(ContractModel):
+    status: Literal["ok"]
+    service: Literal["lingchu-backend"]
+    model: str
+    reasoning_effort: str
+
+
+class RecognizedIngredient(ContractModel):
+    name: str
+    category: str
+    needs_review: bool
+
+
+class RecognitionResult(ContractModel):
+    items: list[RecognizedIngredient]
+
+
+class RecognizeResponse(RecognitionResult):
+    request_id: str
+
+
+class UserProfile(ContractModel):
+    allergens: list[str] = Field(default_factory=list, max_length=50)
+    excluded_foods: list[str] = Field(default_factory=list, max_length=50)
+    spice_level: str = Field(min_length=1, max_length=20)
+    cuisines: list[str] = Field(default_factory=list, max_length=20)
+    goals: list[str] = Field(default_factory=list, max_length=20)
+    equipment: list[str] = Field(default_factory=list, max_length=20)
+    max_minutes: int = Field(ge=1, le=240)
+
+
+class Ingredient(ContractModel):
+    name: str = Field(min_length=1, max_length=60)
+    amount: str | None = Field(default=None, max_length=40)
+
+    @field_validator("name")
+    @classmethod
+    def strip_and_check_name(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("食材名称不能为空")
+        return clean
+
+
+class RecommendRequest(ContractModel):
+    ingredients: list[Ingredient] = Field(min_length=1, max_length=40)
+    profile: UserProfile
+
+
+class Substitution(ContractModel):
+    missing: str
+    substitute: str
+    note: str
+
+
+class RecipeStep(ContractModel):
+    id: int
+    title: str
+    instruction: str
+    tip: str
+    timer_seconds: int | None
+
+
+class Recipe(ContractModel):
+    id: str
+    title: str
+    summary: str
+    cook_minutes: int
+    difficulty: str
+    equipment_used: list[str]
+    calories_kcal: int
+    match_percent: int
+    matched_ingredients: list[str]
+    missing_ingredients: list[str]
+    substitutions: list[Substitution]
+    steps: list[RecipeStep]
+
+
+class RecommendationResult(ContractModel):
+    recipes: list[Recipe]
+
+
+class RecommendResponse(ContractModel):
+    recipes: list[Recipe] = Field(max_length=3)
+    request_id: str
+
+
+class HistoryMessage(ContractModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ChefAskRequest(ContractModel):
+    question: str = Field(min_length=1, max_length=1000)
+    recipe: Recipe | None = None
+    step_id: int | None = None
+    history: list[HistoryMessage] = Field(default_factory=list, max_length=16)
+    profile: UserProfile | None = None
+
+    @field_validator("question")
+    @classmethod
+    def strip_and_check_question(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("提问内容不能为空")
+        return clean
+
+
+class ChefAskResponse(ContractModel):
+    answer: str
+    request_id: str

@@ -1,0 +1,729 @@
+package com.lingchu.aichef.ui
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.lingchu.aichef.data.ChatMessage
+import com.lingchu.aichef.data.ChefAskRequest
+import com.lingchu.aichef.data.ChefGateway
+import com.lingchu.aichef.data.ConnectionConfig
+import com.lingchu.aichef.data.ConnectionMode
+import com.lingchu.aichef.data.DirectResponsesGateway
+import com.lingchu.aichef.data.HistoryMessageDto
+import com.lingchu.aichef.data.ImageCompressor
+import com.lingchu.aichef.data.IngredientInput
+import com.lingchu.aichef.data.LocalBackendGateway
+import com.lingchu.aichef.data.PreferencesRepository
+import com.lingchu.aichef.data.ProfileLoadState
+import com.lingchu.aichef.data.ProfileMutations
+import com.lingchu.aichef.data.Recipe
+import com.lingchu.aichef.data.StreamEvent
+import com.lingchu.aichef.data.UserProfile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.ceil
+
+data class EditableIngredient(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val amount: String = "",
+    val category: String = "其他",
+    val needsReview: Boolean = false
+)
+
+data class StepTimerState(
+    val totalSeconds: Int,
+    val remainingSeconds: Int,
+    val running: Boolean = false,
+    val finished: Boolean = false
+)
+
+enum class AppTab(val label: String) {
+    SCAN("识材"),
+    RECIPES("荐菜"),
+    CHEF("主厨"),
+    SETTINGS("口味与设置")
+}
+
+data class HealthBadgeState(
+    val checking: Boolean = false,
+    val connected: Boolean? = null,
+    val isUnverifiedDirect: Boolean = false,
+    val message: String = "正在初始化配置..."
+)
+
+class MainViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = PreferencesRepository(application)
+
+    val profileState: StateFlow<ProfileLoadState> = prefs.profileState.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        ProfileLoadState.Loading
+    )
+
+    val connectionConfig: StateFlow<ConnectionConfig?> = prefs.connectionConfig.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        null
+    )
+
+    private val healthGen = AtomicLong(0)
+    private val recognizeGen = AtomicLong(0)
+    private val recommendGen = AtomicLong(0)
+    private val chatGen = AtomicLong(0)
+
+    private var healthJob: Job? = null
+    private var recognizeJob: Job? = null
+    private var recommendJob: Job? = null
+    private var chatStreamJob: Job? = null
+
+    private val _selectedTab = MutableStateFlow(AppTab.SCAN)
+    val selectedTab: StateFlow<AppTab> = _selectedTab.asStateFlow()
+
+    private val _healthState = MutableStateFlow(HealthBadgeState())
+    val healthState: StateFlow<HealthBadgeState> = _healthState.asStateFlow()
+
+    private val _previewBytes = MutableStateFlow<ByteArray?>(null)
+    val previewBytes: StateFlow<ByteArray?> = _previewBytes.asStateFlow()
+
+    private val _recognizing = MutableStateFlow(false)
+    val recognizing: StateFlow<Boolean> = _recognizing.asStateFlow()
+
+    private val _ingredients = MutableStateFlow<List<EditableIngredient>>(emptyList())
+    val ingredients: StateFlow<List<EditableIngredient>> = _ingredients.asStateFlow()
+
+    private val _scanNotice = MutableStateFlow<String?>(null)
+    val scanNotice: StateFlow<String?> = _scanNotice.asStateFlow()
+
+    private val _recommending = MutableStateFlow(false)
+    val recommending: StateFlow<Boolean> = _recommending.asStateFlow()
+
+    private val _recipes = MutableStateFlow<List<Recipe>>(emptyList())
+    val recipes: StateFlow<List<Recipe>> = _recipes.asStateFlow()
+
+    private val _recipesStaleNotice = MutableStateFlow<String?>(null)
+    val recipesStaleNotice: StateFlow<String?> = _recipesStaleNotice.asStateFlow()
+
+    private val _recipeError = MutableStateFlow<String?>(null)
+    val recipeError: StateFlow<String?> = _recipeError.asStateFlow()
+
+    private val _activeRecipe = MutableStateFlow<Recipe?>(null)
+    val activeRecipe: StateFlow<Recipe?> = _activeRecipe.asStateFlow()
+
+    private val _activeStepId = MutableStateFlow<Int?>(null)
+    val activeStepId: StateFlow<Int?> = _activeStepId.asStateFlow()
+
+    private val _stepTimers = MutableStateFlow<Map<String, StepTimerState>>(emptyMap())
+    val stepTimers: StateFlow<Map<String, StepTimerState>> = _stepTimers.asStateFlow()
+    private val timerJobs = mutableMapOf<String, Job>()
+
+    private val _chatMessages = MutableStateFlow<List<ChatMessage>>(emptyList())
+    val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
+
+    private val _streamingAnswer = MutableStateFlow(false)
+    val streamingAnswer: StateFlow<Boolean> = _streamingAnswer.asStateFlow()
+    private var activeAssistantMsgId: String? = null
+    private var lastQuestionRequest: ChefAskRequest? = null
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            // 清理可能残留的临时拍摄文件
+            getApplication<Application>().cacheDir.listFiles()?.forEach { f ->
+                if (f.name.startsWith("scan_") && f.name.endsWith(".jpg")) {
+                    runCatching { f.delete() }
+                }
+            }
+        }
+        viewModelScope.launch {
+            prefs.initializeSecretsAndMigrate()
+            val initialCfg = connectionConfig.filterNotNull().first()
+            testConnectionWithSnapshot(initialCfg)
+        }
+    }
+
+    private fun gatewayFor(cfg: ConnectionConfig): ChefGateway =
+        if (cfg.mode == ConnectionMode.DIRECT_API) {
+            DirectResponsesGateway(cfg)
+        } else {
+            LocalBackendGateway(cfg)
+        }
+
+    fun selectTab(tab: AppTab) {
+        _selectedTab.value = tab
+    }
+
+    fun testConnection() {
+        val cfg = connectionConfig.value ?: return
+        testConnectionWithSnapshot(cfg)
+    }
+
+    private fun testConnectionWithSnapshot(cfg: ConnectionConfig) {
+        val gen = healthGen.incrementAndGet()
+        healthJob?.cancel()
+        healthJob = viewModelScope.launch {
+            _healthState.value = HealthBadgeState(checking = true, connected = null, message = "正在检测配置与连通性...")
+            val start = SystemClock.elapsedRealtime()
+            gatewayFor(cfg).checkHealth()
+                .onSuccess { info ->
+                    if (gen != healthGen.get()) return@onSuccess
+                    val ms = SystemClock.elapsedRealtime() - start
+                    if (info.service == "direct-config-valid") {
+                        _healthState.value = HealthBadgeState(
+                            checking = false,
+                            connected = true,
+                            isUnverifiedDirect = true,
+                            message = "直连格式已就绪 · ${info.model}（发请求时验证密钥）"
+                        )
+                    } else {
+                        _healthState.value = HealthBadgeState(
+                            checking = false,
+                            connected = true,
+                            isUnverifiedDirect = false,
+                            message = "已连接本地后端 · ${info.model} (${ms}ms)"
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    if (gen != healthGen.get()) return@onFailure
+                    _healthState.value = HealthBadgeState(
+                        checking = false,
+                        connected = false,
+                        message = err.message ?: "无法连接后端服务"
+                    )
+                }
+        }
+    }
+
+    fun recognizeFromUri(uri: Uri, tempCaptureFile: File? = null) {
+        val cfgSnapshot = connectionConfig.value
+        if (cfgSnapshot == null) {
+            _scanNotice.value = "配置仍在初始化，请稍候再试"
+            tempCaptureFile?.let { runCatching { it.delete() } }
+            return
+        }
+        val gen = recognizeGen.incrementAndGet()
+        recognizeJob?.cancel()
+        recognizeJob = viewModelScope.launch {
+            _recognizing.value = true
+            _scanNotice.value = null
+            try {
+                val jpegBytes = try {
+                    ImageCompressor.compressUriToJpeg(getApplication(), uri)
+                } finally {
+                    // 无论成功或取消，立即清理相机原始临时文件
+                    tempCaptureFile?.let { runCatching { it.delete() } }
+                }
+                if (gen != recognizeGen.get()) return@launch
+                _previewBytes.value = jpegBytes
+
+                gatewayFor(cfgSnapshot).recognizeIngredients(jpegBytes)
+                    .onSuccess { items ->
+                        if (gen != recognizeGen.get()) return@onSuccess
+                        if (items.isEmpty()) {
+                            _scanNotice.value = "图里暂未识别到明确食材，可换个角度拍或手动添加"
+                        } else {
+                            var addedCount = 0
+                            _ingredients.update { existing ->
+                                val seen = existing.map { it.name.trim().lowercase() }.toHashSet()
+                                val newlyAdded = items.mapNotNull { raw ->
+                                    val cleanName = raw.name.trim()
+                                    if (cleanName.isEmpty() || !seen.add(cleanName.lowercase())) {
+                                        null
+                                    } else {
+                                        addedCount++
+                                        EditableIngredient(
+                                            name = cleanName,
+                                            category = raw.category.ifBlank { "其他" },
+                                            needsReview = raw.needsReview
+                                        )
+                                    }
+                                }
+                                existing + newlyAdded
+                            }
+                            _scanNotice.value = if (addedCount > 0) {
+                                "新增 $addedCount 种食材（共识别到 ${items.size} 项），请核对后推荐菜谱"
+                            } else {
+                                "识别到的食材已在清单中"
+                            }
+                        }
+                    }
+                    .onFailure { err ->
+                        if (gen != recognizeGen.get()) return@onFailure
+                        _scanNotice.value = "识别失败：${err.message}"
+                    }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Throwable) {
+                if (gen == recognizeGen.get()) {
+                    _scanNotice.value = "图片处理失败：${e.message}"
+                }
+            } finally {
+                if (gen == recognizeGen.get()) {
+                    _recognizing.value = false
+                }
+            }
+        }
+    }
+
+    /** 返回 true 表示新增成功，false 表示为空或已存在同名项 */
+    fun addManualIngredient(name: String, amount: String = ""): Boolean {
+        val clean = name.trim()
+        if (clean.isEmpty() || clean.length > 40) return false
+        var added = false
+        _ingredients.update { current ->
+            if (current.any { it.name.equals(clean, ignoreCase = true) }) {
+                current
+            } else {
+                added = true
+                current + EditableIngredient(
+                    name = clean,
+                    amount = amount.trim().take(30),
+                    category = "手动",
+                    needsReview = false
+                )
+            }
+        }
+        return added
+    }
+
+    fun updateIngredient(id: String, newName: String, newAmount: String): Boolean {
+        val clean = newName.trim()
+        if (clean.isEmpty()) return false
+        _ingredients.update { list ->
+            list.map {
+                if (it.id == id) it.copy(name = clean, amount = newAmount.trim().take(30), needsReview = false) else it
+            }
+        }
+        return true
+    }
+
+    fun removeIngredient(id: String) {
+        _ingredients.update { list -> list.filterNot { it.id == id } }
+    }
+
+    fun clearIngredients() {
+        recognizeGen.incrementAndGet()
+        recognizeJob?.cancel()
+        _recognizing.value = false
+        _ingredients.value = emptyList()
+        _previewBytes.value = null
+        _scanNotice.value = null
+    }
+
+    fun recommendRecipes() {
+        val currentIngredients = _ingredients.value
+        if (currentIngredients.isEmpty()) {
+            _scanNotice.value = "请先拍照识别或添加至少一种食材"
+            return
+        }
+        val cfgSnapshot = connectionConfig.value
+        if (cfgSnapshot == null) {
+            _scanNotice.value = "连接配置尚未就绪，请稍候"
+            return
+        }
+        val profState = profileState.value
+        val (profSnapshot, profVer) = when (profState) {
+            is ProfileLoadState.Loading -> {
+                _scanNotice.value = "正在加载你的口味与过敏原档案，请稍候..."
+                return
+            }
+            is ProfileLoadState.Error -> {
+                _scanNotice.value = profState.message
+                _selectedTab.value = AppTab.SETTINGS
+                return
+            }
+            is ProfileLoadState.Ready -> profState.profile to profState.version
+        }
+
+        val gen = recommendGen.incrementAndGet()
+        recommendJob?.cancel()
+        recommendJob = viewModelScope.launch {
+            _recommending.value = true
+            _recipeError.value = null
+            _recipesStaleNotice.value = null
+            _selectedTab.value = AppTab.RECIPES
+            clearAllTimers()
+            _activeRecipe.value = null
+            _activeStepId.value = null
+
+            try {
+                val inputs = currentIngredients.map {
+                    IngredientInput(name = it.name, amount = it.amount.ifBlank { null })
+                }
+                gatewayFor(cfgSnapshot).recommendRecipes(inputs, profSnapshot)
+                    .onSuccess { list ->
+                        val latestProfVer = (profileState.value as? ProfileLoadState.Ready)?.version
+                        if (gen != recommendGen.get() || latestProfVer != profVer) return@onSuccess
+                        _recipes.value = list
+                        if (list.isEmpty()) {
+                            _recipeError.value = "在当前食材与过敏原/忌口约束下暂未找到安全匹配的菜谱，可补充食材或调整偏好"
+                        }
+                    }
+                    .onFailure { err ->
+                        if (gen != recommendGen.get()) return@onFailure
+                        _recipeError.value = err.message ?: "菜谱推荐失败"
+                    }
+            } catch (ce: CancellationException) {
+                throw ce
+            } finally {
+                if (gen == recommendGen.get()) {
+                    _recommending.value = false
+                }
+            }
+        }
+    }
+
+    fun openRecipeDetail(recipe: Recipe) {
+        if (recipe.steps.isEmpty()) return
+        clearAllTimers()
+        _activeRecipe.value = recipe
+        _activeStepId.value = recipe.steps.first().id
+    }
+
+    fun closeRecipeDetail() {
+        clearAllTimers()
+        _activeRecipe.value = null
+        _activeStepId.value = null
+    }
+
+    fun selectStep(stepId: Int) {
+        _activeStepId.value = stepId
+    }
+
+    private fun timerKey(recipeId: String, stepId: Int) = "${recipeId}_$stepId"
+
+    private fun clearAllTimers() {
+        timerJobs.values.forEach { it.cancel() }
+        timerJobs.clear()
+        _stepTimers.value = emptyMap()
+    }
+
+    fun toggleStepTimer(recipeId: String, stepId: Int, totalSeconds: Int) {
+        if (totalSeconds !in 1..14400) return
+        val key = timerKey(recipeId, stepId)
+        val existing = _stepTimers.value[key] ?: StepTimerState(totalSeconds, totalSeconds)
+        if (existing.running) {
+            timerJobs.remove(key)?.cancel()
+            _stepTimers.update { it + (key to existing.copy(running = false)) }
+            return
+        }
+        val startRem = if (existing.remainingSeconds <= 0) totalSeconds else existing.remainingSeconds
+        val deadlineMs = SystemClock.elapsedRealtime() + startRem * 1000L
+        _stepTimers.update {
+            it + (key to StepTimerState(totalSeconds, startRem, running = true, finished = false))
+        }
+        timerJobs.remove(key)?.cancel()
+        timerJobs[key] = viewModelScope.launch {
+            try {
+                while (true) {
+                    delay(250)
+                    val leftMs = deadlineMs - SystemClock.elapsedRealtime()
+                    if (leftMs <= 0L) break
+                    val remSec = ceil(leftMs / 1000.0).toInt().coerceAtLeast(1)
+                    _stepTimers.update { map ->
+                        val cur = map[key]
+                        if (cur != null && cur.remainingSeconds == remSec && cur.running) map
+                        else map + (key to StepTimerState(totalSeconds, remSec, running = true, finished = false))
+                    }
+                }
+                _stepTimers.update { map ->
+                    map + (key to StepTimerState(totalSeconds, 0, running = false, finished = true))
+                }
+                timerJobs.remove(key)
+                vibrateTimerFinished()
+            } finally {
+                if (_stepTimers.value[key]?.running != true) {
+                    timerJobs.remove(key)
+                }
+            }
+        }
+    }
+
+    fun resetStepTimer(recipeId: String, stepId: Int, totalSeconds: Int) {
+        if (totalSeconds !in 1..14400) return
+        val key = timerKey(recipeId, stepId)
+        timerJobs.remove(key)?.cancel()
+        _stepTimers.update {
+            it + (key to StepTimerState(totalSeconds, totalSeconds, running = false, finished = false))
+        }
+    }
+
+    private fun vibrateTimerFinished() {
+        runCatching {
+            val ctx = getApplication<Application>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator?.vibrate(
+                    VibrationEffect.createWaveform(longArrayOf(0, 350, 150, 350), -1)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                val v = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                @Suppress("DEPRECATION")
+                v?.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
+            }
+        }
+    }
+
+    fun askAboutCurrentStep(presetQuestion: String? = null) {
+        _selectedTab.value = AppTab.CHEF
+        if (!presetQuestion.isNullOrBlank()) {
+            sendChefQuestion(presetQuestion)
+        }
+    }
+
+    fun sendChefQuestion(questionText: String) {
+        val q = questionText.trim().take(1000)
+        if (q.isEmpty() || _streamingAnswer.value) return
+        val cfgSnapshot = connectionConfig.value ?: return
+        val profReady = profileState.value as? ProfileLoadState.Ready
+        if (profReady == null) {
+            _chatMessages.update {
+                it + ChatMessage(
+                    id = UUID.randomUUID().toString(),
+                    role = "assistant",
+                    content = "",
+                    errorMessage = "口味与过敏原档案尚未就绪，请先在「口味与设置」页确认档案。"
+                )
+            }
+            return
+        }
+
+        // 仅将完整、无错误的会话消息带入上下文历史，绝不把报错文本或中断半截混入历史
+        val cleanHistory = _chatMessages.value
+            .filter { it.isCompleteSuccess }
+            .takeLast(8)
+            .map { HistoryMessageDto(role = it.role, content = it.content.take(2000)) }
+
+        val recipeSnapshot = _activeRecipe.value
+        val stepSnapshot = if (recipeSnapshot != null) _activeStepId.value else null
+
+        val req = ChefAskRequest(
+            question = q,
+            recipe = recipeSnapshot,
+            stepId = stepSnapshot,
+            history = cleanHistory,
+            profile = profReady.profile
+        )
+        lastQuestionRequest = req
+
+        val userMsg = ChatMessage(id = UUID.randomUUID().toString(), role = "user", content = q)
+        val assistantId = UUID.randomUUID().toString()
+        val assistantMsg = ChatMessage(id = assistantId, role = "assistant", content = "")
+        _chatMessages.update { (it + userMsg + assistantMsg).takeLast(40) }
+
+        startStreamForAssistant(cfgSnapshot, req, assistantId)
+    }
+
+    fun retryLastQuestion() {
+        if (_streamingAnswer.value) return
+        val req = lastQuestionRequest ?: return
+        val cfgSnapshot = connectionConfig.value ?: return
+        val assistantId = UUID.randomUUID().toString()
+        _chatMessages.update { list ->
+            val cleaned = if (list.lastOrNull()?.role == "assistant" && !list.last().isCompleteSuccess) {
+                list.dropLast(1)
+            } else list
+            cleaned + ChatMessage(id = assistantId, role = "assistant", content = "")
+        }
+        startStreamForAssistant(cfgSnapshot, req, assistantId)
+    }
+
+    private fun startStreamForAssistant(
+        cfgSnapshot: ConnectionConfig,
+        req: ChefAskRequest,
+        assistantId: String
+    ) {
+        val gen = chatGen.incrementAndGet()
+        activeAssistantMsgId = assistantId
+        _streamingAnswer.value = true
+        chatStreamJob?.cancel()
+        chatStreamJob = viewModelScope.launch {
+            var gotDone = false
+            try {
+                gatewayFor(cfgSnapshot).streamChefAsk(req).collect { ev ->
+                    if (gen != chatGen.get()) return@collect
+                    when (ev) {
+                        is StreamEvent.Delta -> {
+                            _chatMessages.update { list ->
+                                list.map {
+                                    if (it.id == assistantId) {
+                                        it.copy(content = (it.content + ev.text).take(16_000))
+                                    } else it
+                                }
+                            }
+                        }
+                        is StreamEvent.Done -> {
+                            gotDone = true
+                            _chatMessages.update { list ->
+                                list.map {
+                                    if (it.id == assistantId && it.content.isBlank()) {
+                                        it.copy(errorMessage = "模型未返回文字内容，请点击重试")
+                                    } else it
+                                }
+                            }
+                        }
+                        is StreamEvent.Error -> {
+                            gotDone = true
+                            _chatMessages.update { list ->
+                                list.map {
+                                    if (it.id == assistantId) it.copy(errorMessage = ev.message) else it
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!gotDone && gen == chatGen.get()) {
+                    _chatMessages.update { list ->
+                        list.map {
+                            if (it.id == assistantId && it.errorMessage == null && !it.wasStopped) {
+                                it.copy(errorMessage = "回答未完整结束，请点击重试")
+                            } else it
+                        }
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                if (gen == chatGen.get()) {
+                    _chatMessages.update { list ->
+                        list.map {
+                            if (it.id == assistantId) {
+                                it.copy(errorMessage = t.message ?: "回答生成异常，请重试")
+                            } else it
+                        }
+                    }
+                }
+            } finally {
+                if (gen == chatGen.get()) {
+                    _streamingAnswer.value = false
+                    activeAssistantMsgId = null
+                }
+            }
+        }
+    }
+
+    fun stopChefStreaming() {
+        val targetId = activeAssistantMsgId ?: return
+        if (!_streamingAnswer.value) return
+        chatGen.incrementAndGet()
+        chatStreamJob?.cancel()
+        _streamingAnswer.value = false
+        activeAssistantMsgId = null
+        _chatMessages.update { list ->
+            list.map {
+                if (it.id == targetId) it.copy(wasStopped = true) else it
+            }
+        }
+    }
+
+    fun clearChat() {
+        chatGen.incrementAndGet()
+        chatStreamJob?.cancel()
+        _streamingAnswer.value = false
+        activeAssistantMsgId = null
+        lastQuestionRequest = null
+        _chatMessages.value = emptyList()
+    }
+
+    // 原子化个人口味与过敏原变更（避免快速点击互相覆盖）
+    private fun mutateProfile(markRecipesStale: Boolean = false, block: (UserProfile) -> UserProfile) {
+        if (markRecipesStale) {
+            recommendGen.incrementAndGet()
+            recommendJob?.cancel()
+            _recommending.value = false
+            if (_recipes.value.isNotEmpty()) {
+                _recipes.value = emptyList()
+                closeRecipeDetail()
+                _recipesStaleNotice.value = "你已更新过敏原或忌口设置，请回到「识材」页重新生成匹配新档案的安全菜谱。"
+            }
+        }
+        viewModelScope.launch {
+            prefs.updateProfileAtomic(block)
+        }
+    }
+
+    fun toggleAllergen(item: String) = mutateProfile(markRecipesStale = true) { p ->
+        p.copy(allergens = ProfileMutations.toggleCaseInsensitive(p.allergens, item))
+    }
+
+    fun addCustomAllergen(item: String) = mutateProfile(markRecipesStale = true) { p ->
+        p.copy(allergens = ProfileMutations.addCaseInsensitive(p.allergens, item))
+    }
+
+    fun toggleExcludedFood(item: String) = mutateProfile(markRecipesStale = true) { p ->
+        p.copy(excludedFoods = ProfileMutations.toggleCaseInsensitive(p.excludedFoods, item))
+    }
+
+    fun addCustomExcludedFood(item: String) = mutateProfile(markRecipesStale = true) { p ->
+        p.copy(excludedFoods = ProfileMutations.addCaseInsensitive(p.excludedFoods, item))
+    }
+
+    fun setSpiceLevel(level: String) = mutateProfile { p -> p.copy(spiceLevel = level) }
+
+    fun setMaxMinutes(minutes: Int) = mutateProfile { p -> p.copy(maxMinutes = minutes.coerceIn(5, 240)) }
+
+    fun toggleCuisine(item: String) = mutateProfile { p ->
+        p.copy(cuisines = ProfileMutations.toggleCaseInsensitive(p.cuisines, item))
+    }
+
+    fun toggleGoal(item: String) = mutateProfile { p ->
+        p.copy(goals = ProfileMutations.toggleCaseInsensitive(p.goals, item))
+    }
+
+    fun toggleEquipment(item: String) = mutateProfile { p ->
+        p.copy(equipment = ProfileMutations.toggleCaseInsensitive(p.equipment, item))
+    }
+
+    fun resetCorruptedProfile() {
+        viewModelScope.launch {
+            prefs.resetCorruptedProfile()
+        }
+    }
+
+    fun updateConnectionConfig(newConfig: ConnectionConfig) {
+        // 切换连接配置时取消在途请求，并使用新配置快照直接探测（不读未同步的旧 StateFlow）
+        recognizeGen.incrementAndGet()
+        recognizeJob?.cancel()
+        _recognizing.value = false
+        recommendGen.incrementAndGet()
+        recommendJob?.cancel()
+        _recommending.value = false
+        stopChefStreaming()
+
+        viewModelScope.launch {
+            prefs.saveConnectionConfig(newConfig)
+            testConnectionWithSnapshot(newConfig)
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        clearAllTimers()
+        healthJob?.cancel()
+        recognizeJob?.cancel()
+        recommendJob?.cancel()
+        chatStreamJob?.cancel()
+    }
+}
