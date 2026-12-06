@@ -1,21 +1,35 @@
 package com.lingchu.aichef
 
+import com.lingchu.aichef.data.ChatMessage
+import com.lingchu.aichef.data.ChefChatSession
+import com.lingchu.aichef.data.ChefSessionMutations
 import com.lingchu.aichef.data.ConnectionConfig
+import com.lingchu.aichef.data.CookedDishMutations
+import com.lingchu.aichef.data.CookedDishRecord
 import com.lingchu.aichef.data.EndpointValidator
 import com.lingchu.aichef.data.IngredientInput
+import com.lingchu.aichef.data.KbRecipe
+import com.lingchu.aichef.data.LikedDishMutations
+import com.lingchu.aichef.data.MealComboMode
+import com.lingchu.aichef.data.MealComboMutations
 import com.lingchu.aichef.data.ProfileMutations
 import com.lingchu.aichef.data.Recipe
+import com.lingchu.aichef.data.RecipeFavoritesMutations
 import com.lingchu.aichef.data.RecipeNormalizer
+import com.lingchu.aichef.data.RecipeRagEngine
 import com.lingchu.aichef.data.RecipeStep
 import com.lingchu.aichef.data.RecommendResponse
 import com.lingchu.aichef.data.ResponsesProtocolParser
 import com.lingchu.aichef.data.SafetyFilter
+import com.lingchu.aichef.data.ShoppingListMutations
 import com.lingchu.aichef.data.StreamEvent
 import com.lingchu.aichef.data.Substitution
+import com.lingchu.aichef.data.TasteProfileAnalyzer
 import com.lingchu.aichef.data.UserProfile
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -95,6 +109,22 @@ class LingChuCoreUnitTest {
             """{"type":"response.incomplete"}"""
         )
         assertTrue(incomplete is StreamEvent.Error)
+
+        // Chat Completions SSE 兼容与 [DONE]
+        val chatDelta = ResponsesProtocolParser.parseStreamEvent(
+            null,
+            """{"choices":[{"delta":{"content":"热锅凉油"}}]}"""
+        )
+        assertTrue(chatDelta is StreamEvent.Delta && chatDelta.text == "热锅凉油")
+        assertTrue(ResponsesProtocolParser.parseStreamEvent(null, "[DONE]") is StreamEvent.Done)
+
+        // 自动补全 /v1 与剥离后缀
+        val bare = ResponsesProtocolParser.normalizeDirectEndpoint("https://api.deepseek.com", "deepseek-chat")
+        assertEquals("https://api.deepseek.com/v1", bare.baseUrl.toString())
+        val fullChat = ResponsesProtocolParser.normalizeDirectEndpoint("https://example.com/v1/chat/completions", "gpt-4o")
+        assertEquals("https://example.com/v1", fullChat.baseUrl.toString())
+        assertTrue(fullChat.explicitEndpoint)
+        assertEquals("{\"items\":[]}", ResponsesProtocolParser.unwrapJsonText("```json\n{\"items\":[]}\n```"))
     }
 
     @Test
@@ -184,5 +214,315 @@ class LingChuCoreUnitTest {
         val cfg = ConnectionConfig(lanToken = "tok_secret_1", directApiKey = "sk_secret_2")
         assertFalse(cfg.toString().contains("tok_secret_1"))
         assertFalse(cfg.toString().contains("sk_secret_2"))
+    }
+
+    @Test
+    fun favoritesShoppingListShowcaseAndChefSessionsWorkDeterministically() {
+        val tomatoEgg = Recipe(
+            id = "recipe_1",
+            title = "番茄炒蛋",
+            summary = "经典家常快手菜",
+            cookMinutes = 10,
+            difficulty = "简单",
+            matchedIngredients = listOf("鸡蛋", "西红柿"),
+            missingIngredients = listOf("葱花", "白糖"),
+            steps = listOf(RecipeStep(1, "炒蛋", "滑炒鸡蛋盛出", "", 45))
+        )
+        val beefStew = tomatoEgg.copy(id = "recipe_1", title = "番茄炖牛腩", missingIngredients = listOf("牛腩", "葱花"))
+
+        // 1. 收藏按标题规范键去重，不会因不同会话同为 recipe_1 冲突
+        var favs = RecipeFavoritesMutations.toggleFavorite(emptyList(), tomatoEgg)
+        favs = RecipeFavoritesMutations.toggleFavorite(favs, beefStew)
+        assertEquals(2, favs.size)
+        assertTrue(RecipeFavoritesMutations.isFavorite(favs, tomatoEgg))
+        assertTrue(RecipeFavoritesMutations.isFavorite(favs, beefStew))
+        val conflicts = RecipeFavoritesMutations.findConflictingRestrictions(
+            tomatoEgg,
+            UserProfile(allergens = listOf("鸡蛋"))
+        )
+        assertEquals(listOf("鸡蛋"), conflicts)
+
+        // 2. 买菜清单去重合并来源菜谱、已购下沉与分享文本排版
+        val (cart1, added1) = ShoppingListMutations.mergeItems(emptyList(), tomatoEgg.missingIngredients, tomatoEgg.title)
+        assertEquals(2, added1)
+        val (cart2, added2) = ShoppingListMutations.mergeItems(cart1, beefStew.missingIngredients, beefStew.title)
+        assertEquals(1, added2) // 葱花已存在，仅新增牛腩并合并来源菜谱
+        val scallion = cart2.first { it.name == "葱花" }
+        assertEquals(listOf("番茄炒蛋", "番茄炖牛腩"), scallion.sourceRecipes)
+        val cart3 = ShoppingListMutations.toggleChecked(cart2, scallion.id)
+        assertTrue(cart3.last().checked) // 已购下沉到底部
+        val shareText = ShoppingListMutations.formatForShare(cart3)
+        assertTrue(shareText.contains("【灵厨买菜清单】待买 2 项"))
+        assertTrue(shareText.contains("已备齐 1 项：葱花"))
+
+        // 3. 做菜多会话按菜谱隔离与最近时间排序
+        val s1 = ChefChatSession(
+            id = "s1",
+            title = "番茄炒蛋",
+            recipeTitle = "番茄炒蛋",
+            updatedAtMs = 1000L,
+            messages = listOf(ChatMessage("m1", "user", "鸡蛋怎么更嫩？"))
+        )
+        val s2 = ChefChatSession(
+            id = "s2",
+            title = "番茄炖牛腩",
+            recipeTitle = "番茄炖牛腩",
+            updatedAtMs = 2000L,
+            messages = listOf(ChatMessage("m2", "user", "炖多久软烂？"))
+        )
+        val sessions = ChefSessionMutations.upsertSession(ChefSessionMutations.upsertSession(emptyList(), s1), s2)
+        assertEquals("s2", sessions.first().id)
+        assertEquals("s1", ChefSessionMutations.findSessionForRecipe(sessions, "番茄炒蛋")?.id)
+
+        // 4. 作品展柜评分钳位与倒序排列
+        val dish = CookedDishRecord(
+            id = "d1",
+            recipeTitle = "番茄炒蛋",
+            recipeSnapshot = tomatoEgg,
+            rating = 9,
+            note = "  少放糖更好吃  ",
+            cookedAtMs = 3000L,
+            chatSessionId = "s1"
+        )
+        val gallery = CookedDishMutations.addRecord(emptyList(), dish)
+        assertEquals(1, gallery.size)
+        assertEquals(5, gallery[0].rating)
+        assertEquals("少放糖更好吃", gallery[0].note)
+    }
+
+    @Test
+    fun heatResolutionTimerSanitizationAndMealComboSummaryWork() {
+        val raw = Recipe(
+            id = "r_heat",
+            title = "蒜蓉炒时蔬",
+            summary = "脆嫩爽口",
+            cookMinutes = 8,
+            difficulty = "简单",
+            caloriesKcal = 180,
+            missingIngredients = listOf("蒜瓣", "盐"),
+            steps = listOf(
+                RecipeStep(id = 1, title = "洗切备菜", instruction = "青菜洗净沥干，大蒜切末", tip = "沥干防溅油", timerSeconds = 300),
+                RecipeStep(id = 2, title = "热油爆香", instruction = "中火下蒜末爆香出味", tip = "微黄即止", timerSeconds = 180),
+                RecipeStep(id = 3, title = "大火快炒", heat = "大火", instruction = "下青菜大火快炒至断生", tip = "锅边淋少许清水", timerSeconds = 600)
+            )
+        )
+        val normalized = RecipeNormalizer.normalizeRecipes(listOf(raw)).first()
+        // 备菜步骤自动识别为无需开火且去除无意义 300 秒计时
+        assertEquals("无需开火", normalized.steps[0].heat)
+        assertNull(normalized.steps[0].timerSeconds)
+        // 爆香步骤提取中火并把离谱 180s 压缩至 30s
+        assertEquals("中火", normalized.steps[1].heat)
+        assertEquals(30, normalized.steps[1].timerSeconds)
+        // 快炒步骤保留大火并把离谱 600s 压回真实范围
+        assertEquals("大火", normalized.steps[2].heat)
+        assertTrue((normalized.steps[2].timerSeconds ?: 999) <= 240)
+        // 整菜火候节奏跳过无需开火
+        assertEquals(listOf("中火", "大火"), RecipeNormalizer.summarizeHeatFlow(normalized))
+
+        // 餐桌组合汇总耗时、热量与去重缺料
+        val soup = Recipe(
+            id = "r_soup",
+            title = "紫菜蛋花汤",
+            summary = "3分钟快手汤",
+            cookMinutes = 5,
+            difficulty = "简单",
+            caloriesKcal = 120,
+            missingIngredients = listOf("盐", "紫菜"),
+            steps = listOf(RecipeStep(id = 1, title = "烧水下料", heat = "大火", instruction = "水开下紫菜淋蛋液", timerSeconds = 90))
+        )
+        val combo = MealComboMutations.toggleRecipe(MealComboMutations.toggleRecipe(emptyList(), normalized), soup)
+        assertEquals(2, combo.size)
+        assertEquals(13, MealComboMutations.totalCookMinutes(combo))
+        assertEquals(300, MealComboMutations.totalCalories(combo))
+        // 盐属于默认常备调料，不进入整桌缺料采购清单
+        assertEquals(listOf("蒜瓣", "紫菜"), MealComboMutations.mergedMissingIngredients(combo))
+    }
+
+    @Test
+    fun defaultPantryStaplesAreMovedToNeededNotMissing() {
+        val spicyCabbage = Recipe(
+            id = "r_staple",
+            title = "炝炒包菜",
+            summary = "脆爽下饭",
+            cookMinutes = 8,
+            difficulty = "简单",
+            matchedIngredients = listOf("包菜 半颗"),
+            missingIngredients = listOf("食用油 2勺", "干辣椒 3个", "盐 少许", "蒜瓣 3粒"),
+            substitutions = listOf(
+                Substitution(missing = "干辣椒", substitute = "花椒", note = "增香")
+            ),
+            steps = listOf(RecipeStep(1, "爆香快炒", "中大火爆香干辣椒后炒包菜", "脆嫩出锅", 60, heat = "中大火"))
+        )
+        val filtered = SafetyFilter.filterAndScore(
+            recipes = listOf(spicyCabbage),
+            profile = UserProfile(),
+            availableIngredients = listOf(IngredientInput("包菜"))
+        )
+        assertEquals(1, filtered.size)
+        val out = filtered.first()
+        // 食用油、干辣椒、盐自动归入 matchedIngredients（所需用料），仅蒜瓣留在缺少清单
+        assertEquals(listOf("蒜瓣 3粒"), out.missingIngredients)
+        assertTrue(out.matchedIngredients.any { it.contains("食用油") })
+        assertTrue(out.matchedIngredients.any { it.contains("干辣椒") })
+        assertTrue(out.matchedIngredients.any { it.contains("盐") })
+        assertTrue(out.substitutions.isEmpty())
+
+        // 若用户显式忌口干辣椒，过敏/忌口红线仍优先拦截
+        val blocked = SafetyFilter.filterAndScore(
+            recipes = listOf(spicyCabbage),
+            profile = UserProfile(excludedFoods = listOf("干辣椒")),
+            availableIngredients = listOf(IngredientInput("包菜"))
+        )
+        assertTrue(blocked.isEmpty())
+    }
+
+    @Test
+    fun ragUnlockModeAndTastePreferenceWeightWork() {
+        val kb = listOf(
+            KbRecipe(
+                id = "k1",
+                title = "番茄炒蛋",
+                category = "素菜",
+                ingredients = listOf("番茄", "鸡蛋"),
+                flavors = listOf("酸甜", "咸鲜"),
+                methods = listOf("快炒"),
+                stepsBrief = "炒蛋后炒番茄合炒"
+            ),
+            KbRecipe(
+                id = "k2",
+                title = "农家小炒肉",
+                category = "荤菜",
+                ingredients = listOf("青椒", "五花肉"),
+                flavors = listOf("香辣"),
+                methods = listOf("快炒"),
+                stepsBrief = "煸炒五花肉下青椒"
+            ),
+            KbRecipe(
+                id = "k3",
+                title = "番茄炖牛腩",
+                category = "荤菜",
+                ingredients = listOf("番茄", "牛腩"),
+                flavors = listOf("酸甜"),
+                methods = listOf("焖炖"),
+                stepsBrief = "牛腩焯水后与番茄慢炖"
+            ),
+            KbRecipe(
+                id = "k4",
+                title = "花生焖猪蹄",
+                category = "荤菜",
+                ingredients = listOf("花生", "猪蹄"),
+                flavors = listOf("五香"),
+                methods = listOf("焖炖"),
+                stepsBrief = "花生与猪蹄同焖"
+            )
+        )
+        val engine = RecipeRagEngine(kb)
+
+        // 1. 爱吃口味画像汇总：手动记「糖醋排骨」「番茄鱼」形成酸甜偏好
+        val manual = LikedDishMutations.addManualLike(emptyList(), "糖醋排骨", listOf("酸甜"), listOf("焖炖"))
+        val tasteSummary = TasteProfileAnalyzer.summarize(emptyList(), manual)
+        assertEquals("酸甜", tasteSummary.topFlavors.first().first)
+
+        // 2. 补料解锁模式：手头只有「番茄、青椒」，仅召回缺 1~2 样主配菜的新菜（不召回过敏花生）
+        val unlockHits = engine.retrieveForRecommend(
+            ingredients = listOf(IngredientInput("番茄"), IngredientInput("青椒")),
+            profile = UserProfile(allergens = listOf("花生")),
+            comboMode = MealComboMode.UNLOCK_NEW,
+            tasteSummary = tasteSummary
+        )
+        assertTrue(unlockHits.isNotEmpty())
+        assertTrue(unlockHits.none { it.recipe.title.contains("花生") })
+        assertTrue(unlockHits.all { it.missingCoreIngredients.size in 1..2 })
+        // 因用户偏爱「酸甜 + 焖炖」，「番茄炖牛腩」在同为缺 1 样的候选中排在最前
+        assertEquals("番茄炖牛腩", unlockHits.first().recipe.title)
+        assertEquals(listOf("牛腩"), unlockHits.first().missingCoreIngredients)
+
+        // 3. 主厨问答 RAG 检索
+        val chefHits = engine.retrieveForChefAsk("番茄炒蛋鸡蛋怎么炒更嫩", "番茄炒蛋", UserProfile())
+        assertEquals("番茄炒蛋", chefHits.first().title)
+    }
+
+    @Test
+    fun securityAuditRegressionsAllergenAndRagAndStream() {
+        // 1. 耗油异写不得绕过海鲜过敏原；全角英文与酪蛋白均应被拦截
+        val seafoodProfile = UserProfile(allergens = listOf("海鲜"))
+        val oysterTypoDish = Recipe(
+            id = "oyster_typo",
+            title = "白灼生菜",
+            summary = "清爽脆嫩",
+            cookMinutes = 6,
+            difficulty = "简单",
+            matchedIngredients = listOf("生菜"),
+            missingIngredients = listOf("耗油 1勺"),
+            steps = listOf(RecipeStep(1, "淋汁", "浇上耗油即可", heat = "无需开火"))
+        )
+        assertFalse(SafetyFilter.isRecipeSafeForProfile(oysterTypoDish, seafoodProfile))
+        assertTrue(SafetyFilter.filterAndScore(listOf(oysterTypoDish), seafoodProfile).isEmpty())
+
+        val dairyAndPeanutProfile = UserProfile(allergens = listOf("牛奶", "花生"))
+        val caseinDish = Recipe(
+            id = "casein",
+            title = "蛋白奶昔",
+            summary = "含酪蛋白与ｐｅａｎｕｔ碎",
+            cookMinutes = 5,
+            difficulty = "简单",
+            matchedIngredients = listOf("温水"),
+            steps = listOf(RecipeStep(1, "冲泡", "搅匀饮用", heat = "无需开火"))
+        )
+        assertFalse(SafetyFilter.isRecipeSafeForProfile(caseinDish, dairyAndPeanutProfile))
+
+        // 2. 用户显式忌口「鱼香茄子」时，不得因“鱼香”惯用语豁免而漏拦
+        val explicitExcludeYuxiang = UserProfile(excludedFoods = listOf("鱼香茄子"))
+        val yuxiangEggplant = Recipe(
+            id = "yx1",
+            title = "鱼香茄子",
+            summary = "素炒下饭",
+            cookMinutes = 12,
+            difficulty = "简单",
+            matchedIngredients = listOf("茄子"),
+            steps = listOf(RecipeStep(1, "翻炒", "大火炒匀", heat = "大火"))
+        )
+        assertFalse(SafetyFilter.isRecipeSafeForProfile(yuxiangEggplant, explicitExcludeYuxiang))
+        // 但仅海鲜过敏时，不含真鱼的素鱼香茄子仍应放行
+        assertTrue(SafetyFilter.isRecipeSafeForProfile(yuxiangEggplant, seafoodProfile))
+
+        // 3. RAG 预过滤必须覆盖 quantities 字段（如配比里的花生油），且补料解锁严控 1~2 样
+        val engine = RecipeRagEngine(
+            listOf(
+                KbRecipe(
+                    id = "hidden_peanut",
+                    title = "清炒土豆丝",
+                    category = "素菜",
+                    ingredients = listOf("土豆"),
+                    quantities = "土豆 200g、花生油 15ml",
+                    stepsBrief = "快炒出锅"
+                ),
+                KbRecipe(
+                    id = "miss3",
+                    title = "杂蔬炖锅",
+                    category = "荤菜",
+                    ingredients = listOf("土豆", "牛肉", "胡萝卜", "洋葱"),
+                    stepsBrief = "炖煮"
+                )
+            )
+        )
+        val peanutSafeHits = engine.retrieveForRecommend(
+            ingredients = listOf(IngredientInput("土豆")),
+            profile = UserProfile(allergens = listOf("花生")),
+            comboMode = MealComboMode.UNLOCK_NEW
+        )
+        assertTrue(peanutSafeHits.isEmpty())
+
+        // 4. 流式解析：支持 finish_reason=stop / length / content_filter
+        val stopEv = ResponsesProtocolParser.parseStreamEvent(
+            null,
+            """{"choices":[{"delta":{},"finish_reason":"stop"}]}"""
+        )
+        assertTrue(stopEv is StreamEvent.Done)
+        val filterEv = ResponsesProtocolParser.parseStreamEvent(
+            null,
+            """{"choices":[{"delta":{},"finish_reason":"content_filter"}]}"""
+        )
+        assertTrue(filterEv is StreamEvent.Error)
     }
 }

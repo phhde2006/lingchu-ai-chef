@@ -65,6 +65,9 @@ class Ingredient(ContractModel):
 class RecommendRequest(ContractModel):
     ingredients: list[Ingredient] = Field(min_length=1, max_length=40)
     profile: UserProfile
+    combo_mode: str | None = Field(default=None, max_length=30)
+    exclude_titles: list[str] = Field(default_factory=list, max_length=20)
+    taste_preferences: list[str] = Field(default_factory=list, max_length=20)
 
 
 class Substitution(ContractModel):
@@ -76,6 +79,7 @@ class Substitution(ContractModel):
 class RecipeStep(ContractModel):
     id: int
     title: str
+    heat: str = ""
     instruction: str
     tip: str
     timer_seconds: int | None
@@ -94,6 +98,8 @@ class Recipe(ContractModel):
     missing_ingredients: list[str]
     substitutions: list[Substitution]
     steps: list[RecipeStep]
+    rag_source: str = ""
+    preference_match: str = ""
 
 
 class RecommendationResult(ContractModel):

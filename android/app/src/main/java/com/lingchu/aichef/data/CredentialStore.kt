@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.util.AtomicFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,6 +29,7 @@ data class StoredSecrets(
 
 class CredentialStore(context: Context) {
     private val secretFile = File(context.noBackupFilesDir, "lingchu_secrets_v1.enc")
+    private val atomicSecretFile = AtomicFile(secretFile)
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -39,10 +41,13 @@ class CredentialStore(context: Context) {
         private const val GCM_TAG_BITS = 128
     }
 
-    private fun getOrCreateKey(): SecretKey {
+    private fun getExistingKey(): SecretKey? {
         val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-        val existing = (ks.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
-        if (existing != null) return existing
+        return (ks.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+    }
+
+    private fun getOrCreateKey(): SecretKey {
+        getExistingKey()?.let { return it }
 
         val keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
         val spec = KeyGenParameterSpec.Builder(
@@ -61,17 +66,18 @@ class CredentialStore(context: Context) {
         mutex.withLock {
             if (!secretFile.exists()) return@withLock StoredSecrets()
             runCatching {
-                val combined = Base64.decode(secretFile.readText(Charsets.UTF_8).trim(), Base64.NO_WRAP)
+                val existingKey = getExistingKey() ?: error("keystore key missing")
+                val rawText = atomicSecretFile.readFully().toString(Charsets.UTF_8).trim()
+                val combined = Base64.decode(rawText, Base64.NO_WRAP)
                 require(combined.size > GCM_IV_BYTES) { "invalid encrypted payload" }
                 val iv = combined.copyOfRange(0, GCM_IV_BYTES)
                 val cipherBytes = combined.copyOfRange(GCM_IV_BYTES, combined.size)
                 val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+                cipher.init(Cipher.DECRYPT_MODE, existingKey, GCMParameterSpec(GCM_TAG_BITS, iv))
                 val plain = cipher.doFinal(cipherBytes).toString(Charsets.UTF_8)
                 json.decodeFromString<StoredSecrets>(plain)
             }.getOrElse {
-                // 若硬件密钥失效或文件损坏，安全清空损坏文件，不崩溃
-                runCatching { secretFile.delete() }
+                // 保留密文文件，避免偶发 Keystore 暂不可用导致用户凭据永久丢失
                 StoredSecrets()
             }
         }
@@ -80,7 +86,7 @@ class CredentialStore(context: Context) {
     suspend fun saveSecrets(secrets: StoredSecrets) = withContext(Dispatchers.IO) {
         mutex.withLock {
             if (secrets.directApiKey.isBlank() && secrets.lanToken.isBlank()) {
-                if (secretFile.exists()) secretFile.delete()
+                atomicSecretFile.delete()
                 return@withLock
             }
             val plainBytes = json.encodeToString(secrets).toByteArray(Charsets.UTF_8)
@@ -91,12 +97,14 @@ class CredentialStore(context: Context) {
             val combined = ByteArray(iv.size + encrypted.size)
             System.arraycopy(iv, 0, combined, 0, iv.size)
             System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
-            val encoded = Base64.encodeToString(combined, Base64.NO_WRAP)
-            val tmpFile = File(secretFile.parentFile, "${secretFile.name}.tmp")
-            tmpFile.writeText(encoded, Charsets.UTF_8)
-            if (!tmpFile.renameTo(secretFile)) {
-                secretFile.writeText(encoded, Charsets.UTF_8)
-                tmpFile.delete()
+            val encodedBytes = Base64.encodeToString(combined, Base64.NO_WRAP).toByteArray(Charsets.UTF_8)
+            val fos = atomicSecretFile.startWrite()
+            try {
+                fos.write(encodedBytes)
+                atomicSecretFile.finishWrite(fos)
+            } catch (t: Throwable) {
+                atomicSecretFile.failWrite(fos)
+                throw t
             }
         }
     }

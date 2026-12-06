@@ -1,16 +1,26 @@
 package com.lingchu.aichef.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,24 +28,26 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AddComment
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -45,28 +57,57 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lingchu.aichef.data.ChefChatSession
 import com.lingchu.aichef.ui.MainViewModel
+import com.lingchu.aichef.ui.components.BentoCard
+import com.lingchu.aichef.ui.components.CraftTextField
+import com.lingchu.aichef.ui.components.GeminiChefAvatar
+import com.lingchu.aichef.ui.components.IconSquircle
+import com.lingchu.aichef.ui.theme.LingChuDesign
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private val presetQuestions = listOf(
-    "家里没料酒用什么代替？",
-    "火开大了有点糊怎么补救？",
-    "怎么判断肉类熟没熟？",
-    "这道菜怎么改得更减脂？"
+private data class ChefStarterCard(
+    val category: String,
+    val question: String,
+    val icon: ImageVector
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+private val starterPrompts = listOf(
+    ChefStarterCard("缺料替代", "家里没料酒用什么代替去腥？", Icons.Default.SwapHoriz),
+    ChefStarterCard("火候急救", "火开大了有点糊味怎么补救？", Icons.Default.LocalFireDepartment),
+    ChefStarterCard("熟度判断", "怎么不用切开判断肉熟没熟？", Icons.Default.Restaurant),
+    ChefStarterCard("轻食改造", "这道菜怎么改得更低脂高蛋白？", Icons.Default.FavoriteBorder)
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChefChatScreen(vm: MainViewModel) {
+    val t = LingChuDesign.tokens
     val activeRecipe by vm.activeRecipe.collectAsStateWithLifecycle()
+    val activeChatRecipe by vm.activeChatRecipe.collectAsStateWithLifecycle()
     val activeStepId by vm.activeStepId.collectAsStateWithLifecycle()
     val messages by vm.chatMessages.collectAsStateWithLifecycle()
+    val sessions by vm.chefSessions.collectAsStateWithLifecycle()
+    val activeSessionId by vm.activeChatSessionId.collectAsStateWithLifecycle()
+    val activeSessionTitle by vm.activeChatSessionTitle.collectAsStateWithLifecycle()
     val streaming by vm.streamingAnswer.collectAsStateWithLifecycle()
 
     var input by remember { mutableStateOf("") }
+    var showHistorySheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+
+    val boundRecipe = activeChatRecipe ?: activeRecipe
 
     val isPinnedNearBottom by remember {
         derivedStateOf {
@@ -76,7 +117,6 @@ fun ChefChatScreen(vm: MainViewModel) {
         }
     }
 
-    // 仅当用户贴近底部或刚发送新消息时才自动贴底，绝不抢夺用户上翻查看历史记录的操作
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.scrollToItem(messages.size - 1)
@@ -93,41 +133,106 @@ fun ChefChatScreen(vm: MainViewModel) {
             .fillMaxSize()
             .imePadding()
     ) {
-        Surface(tonalElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
+        // 顶部现代 AI 主厨状态头栏 + 历史对话列表 + 新建对话按钮
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
+                GeminiChefAvatar(
+                    size = 44.dp,
+                    cornerRadius = 14.dp,
+                    showOnlineDot = true
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "AI 主厨实时问答",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        text = activeSessionTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = t.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        val ctxText = if (activeRecipe != null) {
-                            "当前菜谱：${activeRecipe!!.title}" + (activeStepId?.let { " · 第 $it 步" } ?: "")
-                        } else {
-                            "自由烹饪咨询模式"
-                        }
-                        Text(
-                            text = ctxText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                    val ctxText = if (boundRecipe != null) {
+                        val stepSuffix = if (activeRecipe?.title == boundRecipe.title && activeStepId != null) {
+                            " · 第 $activeStepId 步"
+                        } else ""
+                        "菜品对话：${boundRecipe.title}$stepSuffix"
+                    } else {
+                        "独立烹饪对话 · 已挂载个人忌口档案"
                     }
+                    Text(
+                        text = ctxText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (boundRecipe != null) t.emerald else t.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                if (messages.isNotEmpty()) {
-                    TextButton(onClick = { vm.clearChat() }) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("清空")
-                    }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                // 历史对话抽屉按钮
+                val pillShape = RoundedCornerShape(11.dp)
+                Row(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .background(t.subtleSurface, pillShape)
+                        .border(1.dp, t.borderHairline, pillShape)
+                        .clickable(role = Role.Button) { showHistorySheet = true }
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Default.History,
+                        contentDescription = "历史对话记录",
+                        tint = t.textSecondary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = if (sessions.isNotEmpty()) "历史 ${sessions.size}" else "历史",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = t.textSecondary
+                    )
+                }
+
+                // 新开独立对话按钮
+                Row(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .background(t.accentSoftBg, pillShape)
+                        .border(1.dp, t.accentPrimary.copy(alpha = 0.42f), pillShape)
+                        .clickable(role = Role.Button) { vm.startNewChatSession(bindCurrentRecipe = false) }
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Default.AddComment,
+                        contentDescription = "新开对话",
+                        tint = t.accentPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "新对话",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = t.accentPrimary
+                    )
                 }
             }
         }
@@ -137,26 +242,78 @@ fun ChefChatScreen(vm: MainViewModel) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // 空态：21st.dev 2x2 Bento 快捷提问矩阵
             if (messages.isEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "做菜遇到卡壳、火候拿不准或少调料？随时问我：",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BentoCard(
+                            containerColor = t.cardElevated,
+                            borderColor = t.borderStrong,
+                            contentPadding = PaddingValues(16.dp)
                         ) {
-                            presetQuestions.forEach { q ->
-                                AssistChip(
-                                    onClick = { vm.sendChefQuestion(q) },
-                                    label = { Text(q) }
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                GeminiChefAvatar(size = 48.dp, cornerRadius = 15.dp)
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        text = if (boundRecipe != null) "正在为你护航「${boundRecipe.title}」" else "每道菜独立成篇，随时回看",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = t.textPrimary
+                                    )
+                                    Text(
+                                        text = "做不同菜时会自动新开独立对话并永久保存；点右上角「历史」可随时切回之前做过的菜谱对话。",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = t.textSecondary
+                                    )
+                                }
+                            }
+                        }
+
+                        starterPrompts.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                pair.forEach { card ->
+                                    BentoCard(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(114.dp),
+                                        cornerRadius = 18.dp,
+                                        onClick = { vm.sendChefQuestion(card.question) },
+                                        contentPadding = PaddingValues(14.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = card.icon,
+                                                contentDescription = null,
+                                                tint = t.accentPrimary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Text(
+                                                text = card.category,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = t.accentPrimary
+                                            )
+                                        }
+                                        Text(
+                                            text = card.question,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = t.textPrimary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -166,56 +323,113 @@ fun ChefChatScreen(vm: MainViewModel) {
             items(messages, key = { it.id }) { msg ->
                 val isUser = msg.role == "user"
                 val isLastAssistant = !isUser && msg.id == messages.lastOrNull()?.id
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (msg.content.isNotBlank() || (streaming && isLastAssistant && msg.errorMessage == null && !msg.wasStopped)) {
-                        Card(
-                            modifier = Modifier.widthIn(max = 315.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isUser) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                }
-                            )
+                    if (isUser) {
+                        val userShape = RoundedCornerShape(
+                            topStart = 20.dp,
+                            topEnd = 20.dp,
+                            bottomStart = 20.dp,
+                            bottomEnd = 6.dp
+                        )
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 310.dp)
+                                .clip(userShape)
+                                .background(t.primaryGradient, userShape)
+                                .padding(horizontal = 15.dp, vertical = 11.dp)
                         ) {
-                            Box(modifier = Modifier.padding(14.dp)) {
-                                val display = if (msg.content.isBlank() && streaming && !isUser) {
-                                    "正在思考..."
+                            Text(
+                                text = msg.content,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White
+                            )
+                        }
+                    } else if (msg.content.isNotBlank() || (streaming && isLastAssistant && msg.errorMessage == null && !msg.wasStopped)) {
+                        val aiShape = RoundedCornerShape(
+                            topStart = 20.dp,
+                            topEnd = 20.dp,
+                            bottomStart = 6.dp,
+                            bottomEnd = 20.dp
+                        )
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            GeminiChefAvatar(
+                                size = 30.dp,
+                                cornerRadius = 10.dp
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(max = 296.dp)
+                                    .clip(aiShape)
+                                    .background(t.cardSurface, aiShape)
+                                    .border(1.dp, t.borderHairline, aiShape)
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (msg.content.isBlank() && streaming) {
+                                    ThinkingPulseDots()
                                 } else {
-                                    msg.content
+                                    Text(
+                                        text = msg.content,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = t.textPrimary
+                                    )
                                 }
-                                Text(
-                                    text = display,
-                                    color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
                             }
                         }
                     }
 
                     if (!isUser && (msg.wasStopped || msg.errorMessage != null)) {
                         Row(
+                            modifier = Modifier
+                                .padding(start = 38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (msg.errorMessage != null) t.dangerSoftBg else t.subtleSurface)
+                                .border(
+                                    1.dp,
+                                    if (msg.errorMessage != null) t.danger.copy(alpha = 0.4f) else t.borderHairline,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = msg.errorMessage ?: "已手动停止生成",
+                                text = msg.errorMessage ?: "已停止生成",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (msg.errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (msg.errorMessage != null) t.danger else t.textSecondary,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                             if (isLastAssistant && !streaming) {
-                                FilledTonalButton(
-                                    onClick = { vm.retryLastQuestion() },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(t.cardSurface)
+                                        .border(1.dp, t.borderStrong, RoundedCornerShape(8.dp))
+                                        .clickable(role = Role.Button) { vm.retryLastQuestion() }
+                                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("重试", style = MaterialTheme.typography.labelSmall)
+                                    Icon(
+                                        Icons.Default.Refresh,
+                                        contentDescription = null,
+                                        tint = t.accentPrimary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = "重试",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = t.accentPrimary
+                                    )
                                 }
                             }
                         }
@@ -224,44 +438,282 @@ fun ChefChatScreen(vm: MainViewModel) {
             }
         }
 
-        Surface(tonalElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
-            Row(
+        // 底部悬浮式输入舱
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            CraftTextField(
+                value = input,
+                onValueChange = { if (it.length <= 1000) input = it },
+                modifier = Modifier.weight(1f),
+                singleLine = false,
+                maxLines = 3,
+                placeholder = "向主厨提问（如：能用空气炸锅做吗？）",
+                cornerRadius = 20.dp
+            )
+
+            val actionEnabled = streaming || input.isNotBlank()
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { if (it.length <= 1000) input = it },
-                    modifier = Modifier.weight(1f),
-                    maxLines = 3,
-                    placeholder = { Text("输入问题，例如：能用空气炸锅吗？") },
-                    shape = RoundedCornerShape(20.dp)
-                )
-                if (streaming) {
-                    FilledIconButton(
-                        onClick = { vm.stopChefStreaming() },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.Default.Stop, contentDescription = "停止生成")
-                    }
-                } else {
-                    FilledIconButton(
-                        onClick = {
-                            if (input.isNotBlank()) {
-                                vm.sendChefQuestion(input)
-                                input = ""
-                            }
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        brush = when {
+                            streaming -> SolidColor(t.danger)
+                            actionEnabled -> t.primaryGradient
+                            else -> SolidColor(t.subtleSurface)
                         },
-                        enabled = input.isNotBlank(),
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "发送")
+                        shape = CircleShape
+                    )
+                    .border(
+                        1.dp,
+                        if (actionEnabled) Color.White.copy(alpha = 0.22f) else t.borderHairline,
+                        CircleShape
+                    )
+                    .clickable(enabled = actionEnabled, role = Role.Button) {
+                        if (streaming) {
+                            vm.stopChefStreaming()
+                        } else if (input.isNotBlank()) {
+                            vm.sendChefQuestion(input)
+                            input = ""
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (streaming) Icons.Default.Stop else Icons.AutoMirrored.Filled.Send,
+                    contentDescription = if (streaming) "停止生成" else "发送问题",
+                    tint = if (actionEnabled) Color.White else t.textMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+
+    if (showHistorySheet) {
+        ChefSessionHistorySheet(
+            sessions = sessions,
+            activeSessionId = activeSessionId,
+            onDismiss = { showHistorySheet = false },
+            onNewSession = {
+                showHistorySheet = false
+                vm.startNewChatSession(bindCurrentRecipe = false)
+            },
+            onSelectSession = { sid ->
+                showHistorySheet = false
+                vm.selectChatSession(sid)
+            },
+            onDeleteSession = { sid -> vm.deleteChatSession(sid) }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChefSessionHistorySheet(
+    sessions: List<ChefChatSession>,
+    activeSessionId: String,
+    onDismiss: () -> Unit,
+    onNewSession: () -> Unit,
+    onSelectSession: (String) -> Unit,
+    onDeleteSession: (String) -> Unit
+) {
+    val t = LingChuDesign.tokens
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = t.cardSurface,
+        contentColor = t.textPrimary,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    IconSquircle(
+                        icon = Icons.Default.History,
+                        tint = t.accentPrimary,
+                        containerColor = t.accentSoftBg,
+                        size = 40.dp,
+                        iconSize = 20.dp
+                    )
+                    Column {
+                        Text("做菜对话记录", style = MaterialTheme.typography.titleLarge, color = t.textPrimary)
+                        Text(
+                            text = "共 ${sessions.size} 条历史会话 · 点击任意一条继续追问",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = t.textSecondary
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(t.accentSoftBg)
+                        .border(1.dp, t.accentPrimary.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button, onClick = onNewSession)
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                ) {
+                    Text("+ 新建对话", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = t.accentPrimary)
+                }
+            }
+
+            if (sessions.isEmpty()) {
+                BentoCard(containerColor = t.subtleSurface, contentPadding = PaddingValues(18.dp)) {
+                    Text("还没有保存的做菜对话", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
+                    Text(
+                        text = "每次跟做新菜品并向 AI 主厨提问时，会自动为你建档保存，方便之后随时翻看火候技巧。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = t.textSecondary
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(sessions, key = { it.id }) { session ->
+                        val isActive = session.id == activeSessionId
+                        val formattedTime = remember(session.updatedAtMs) {
+                            if (session.updatedAtMs <= 0L) "刚刚"
+                            else SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(session.updatedAtMs))
+                        }
+                        val lastPreview = session.messages.lastOrNull { it.content.isNotBlank() }?.content
+                            ?.replace('\n', ' ')
+                            ?: "暂无消息"
+                        val cardShape = RoundedCornerShape(16.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(cardShape)
+                                .background(if (isActive) t.accentSoftBg else t.cardElevated, cardShape)
+                                .border(
+                                    1.dp,
+                                    if (isActive) t.accentPrimary.copy(alpha = 0.55f) else t.borderHairline,
+                                    cardShape
+                                )
+                                .clickable(role = Role.Button) { onSelectSession(session.id) }
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = session.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isActive) t.accentPrimary else t.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (!session.recipeTitle.isNullOrBlank()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(t.emeraldSoftBg)
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "菜谱绑定",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = t.emerald
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = lastPreview,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = t.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "$formattedTime · ${session.messages.size} 条消息",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = t.textMuted
+                                )
+                            }
+                            IconButton(
+                                onClick = { onDeleteSession(session.id) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.DeleteOutline,
+                                    contentDescription = "删除此对话",
+                                    tint = t.textMuted,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(6.dp))
         }
+    }
+}
+
+@Composable
+private fun ThinkingPulseDots() {
+    val t = LingChuDesign.tokens
+    val transition = rememberInfiniteTransition(label = "thinkingDots")
+    val a1 by transition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(550, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "d1"
+    )
+    val a2 by transition.animateFloat(
+        initialValue = 0.95f,
+        targetValue = 0.25f,
+        animationSpec = infiniteRepeatable(tween(550, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "d2"
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        listOf(a1, (a1 + a2) / 2f, a2).forEach { alpha ->
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(t.accentPrimary.copy(alpha = alpha))
+            )
+        }
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = "主厨正在思考...",
+            style = MaterialTheme.typography.labelMedium,
+            color = t.textSecondary
+        )
     }
 }

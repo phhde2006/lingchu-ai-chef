@@ -158,6 +158,73 @@ def test_safety_allergen_boundaries_and_false_positives():
     assert contains_allergen_term("建议加一点花生酱提香", ["花生"]) is True
     assert contains_allergen_term("roasted eggplant", ["egg"]) is False
 
+    # 2. 食用油、干辣椒等默认常备调料自动归入 matched_ingredients，不出现在 missing_ingredients
+    cabbage = Recipe(
+        id="ok_staple",
+        title="炝炒包菜",
+        summary="脆爽开胃",
+        cook_minutes=8,
+        difficulty="简单",
+        equipment_used=["炒锅"],
+        calories_kcal=160,
+        match_percent=50,
+        matched_ingredients=["包菜"],
+        missing_ingredients=["食用油 2勺", "干辣椒 3个", "盐", "蒜瓣"],
+        substitutions=[],
+        steps=[RecipeStep(id=1, title="爆香快炒", heat="中大火", instruction="炒匀出锅", tip="", timer_seconds=60)],
+    )
+    staple_res = filter_recipes(
+        [cabbage],
+        UserProfile(
+            allergens=[],
+            excluded_foods=[],
+            spice_level="微辣",
+            cuisines=["家常菜"],
+            goals=["美味均衡"],
+            equipment=["炒锅"],
+            max_minutes=30,
+        ),
+        available_ingredients=[Ingredient(name="包菜")],
+    )
+    assert len(staple_res) == 1
+    assert staple_res[0].missing_ingredients == ["蒜瓣"]
+    assert "食用油 2勺" in staple_res[0].matched_ingredients
+    assert "干辣椒 3个" in staple_res[0].matched_ingredients
+
+
+def test_rag_kb_loading_unlock_mode_and_allergen_safety():
+    from app.rag import load_kb, retrieve_for_chef_ask, retrieve_for_recommend
+
+    kb = load_kb()
+    assert len(kb) >= 300
+
+    profile = UserProfile(
+        allergens=["花生"],
+        excluded_foods=[],
+        spice_level="微辣",
+        cuisines=["家常菜"],
+        goals=["美味均衡"],
+        equipment=["炒锅"],
+        max_minutes=30,
+    )
+    unlock_hits = retrieve_for_recommend(
+        ingredients=[Ingredient(name="鸡蛋"), Ingredient(name="土豆")],
+        profile=profile,
+        combo_mode="补料解锁",
+        taste_preferences=["口味:酸甜", "做法:快炒"],
+        top_k=5,
+    )
+    assert len(unlock_hits) >= 1
+    assert all(1 <= len(h.missing_core_ingredients) <= 2 for h in unlock_hits)
+    assert all("花生" not in h.recipe.title for h in unlock_hits)
+
+    # 显式忌口「鱼香茄子」不得被惯用语豁免，耗油异写不得绕过海鲜过敏原
+    assert contains_allergen_term("鱼香茄子", ["鱼香茄子"]) is True
+    assert contains_allergen_term("浇一勺耗油提鲜", ["海鲜"]) is True
+
+    chef_hits = retrieve_for_chef_ask("西红柿炒鸡蛋怎么更嫩", "西红柿炒鸡蛋", profile)
+    assert len(chef_hits) >= 1
+
 
 def test_lan_token_and_body_size_and_validation_guards(monkeypatch: pytest.MonkeyPatch):
     client = TestClient(app)
@@ -199,6 +266,13 @@ def test_lan_token_and_body_size_and_validation_guards(monkeypatch: pytest.Monke
     monkeypatch.setenv("AI_CHEF_LAN_TOKEN", "my_lan_secret_token_999")
     no_tok = client.post("/api/v1/chef/ask", json={"question": "你好"})
     assert no_tok.status_code == 401
+    # 非 ASCII 原始字节 Token 请求头必须安全返回 401 而非 500 TypeError
+    non_ascii_tok = client.post(
+        "/api/v1/chef/ask",
+        json={"question": "你好"},
+        headers=[(b"x-chef-token", b"\xe4\xb8\xad\xe6\x96\x87")],
+    )
+    assert non_ascii_tok.status_code == 401
     bad_tok = client.post(
         "/api/v1/chef/ask",
         json={"question": "   "},
