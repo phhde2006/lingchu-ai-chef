@@ -279,3 +279,63 @@ def test_lan_token_and_body_size_and_validation_guards(monkeypatch: pytest.Monke
         headers={"X-Chef-Token": "my_lan_secret_token_999"},
     )
     assert bad_tok.status_code == 422
+
+
+def test_describe_preference_match_and_recommend_route_backfills_preference_match():
+    from app.main import get_sol_client
+    from app.models import RecommendationResult
+    from app.rag import describe_preference_match
+
+    sample_recipe = Recipe(
+        id="r1",
+        title="番茄炒蛋",
+        summary="经典酸甜下饭家常菜",
+        cook_minutes=10,
+        difficulty="简单",
+        equipment_used=["炒锅"],
+        calories_kcal=260,
+        match_percent=90,
+        matched_ingredients=["鸡蛋", "西红柿"],
+        missing_ingredients=[],
+        substitutions=[],
+        steps=[RecipeStep(id=1, title="滑炒鸡蛋", heat="中大火", instruction="快炒出锅", tip="嫩滑", timer_seconds=45)],
+    )
+
+    assert describe_preference_match(sample_recipe, ["口味:酸甜", "做法:快炒"]) == "贴合偏爱 · 酸甜 / 快炒"
+    assert describe_preference_match(sample_recipe, ["口味:酸甜"]) == "贴合偏爱 · 酸甜"
+    assert describe_preference_match(sample_recipe, ["口味:麻辣", "做法:烘烤"]) == ""
+    assert describe_preference_match(sample_recipe, []) == ""
+
+    class FakeSolClient:
+        async def structured(self, developer_prompt, user_text, model_cls, image=None):
+            return RecommendationResult(recipes=[sample_recipe])
+
+    app.dependency_overrides[get_sol_client] = lambda: FakeSolClient()
+    client = TestClient(app)
+    try:
+        resp = client.post(
+            "/api/v1/recipes/recommend",
+            json={
+                "ingredients": [{"name": "鸡蛋"}, {"name": "西红柿"}],
+                "profile": {
+                    "allergens": [],
+                    "excluded_foods": [],
+                    "spice_level": "微辣",
+                    "cuisines": ["家常菜"],
+                    "goals": ["美味均衡"],
+                    "equipment": ["炒锅"],
+                    "max_minutes": 30,
+                },
+                "combo_mode": "随心单菜",
+                "exclude_titles": [],
+                "taste_preferences": ["口味:酸甜", "做法:快炒"],
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["recipes"]) == 1
+        rec = data["recipes"][0]
+        assert rec["preference_match"] == "贴合偏爱 · 酸甜 / 快炒"
+        assert "HowToCook" in rec["rag_source"]
+    finally:
+        app.dependency_overrides.clear()

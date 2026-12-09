@@ -37,6 +37,7 @@ from app.models import (
     RecommendResponse,
 )
 from app.rag import (
+    describe_preference_match,
     format_hits_for_chef,
     format_hits_for_recommend,
     retrieve_for_chef_ask,
@@ -417,7 +418,15 @@ async def recommend(
     for rec in safe:
         matched_kb = next((t for t in rag_titles if t in rec.title or rec.title in t), None)
         rag_label = f"HowToCook · {matched_kb}" if matched_kb else ("HowToCook 食谱库增强" if rag_titles else "")
-        enriched.append(rec.model_copy(update={"rag_source": rec.rag_source or rag_label}))
+        pref_label = describe_preference_match(rec, body.taste_preferences)
+        enriched.append(
+            rec.model_copy(
+                update={
+                    "rag_source": rec.rag_source or rag_label,
+                    "preference_match": rec.preference_match or pref_label,
+                }
+            )
+        )
     return RecommendResponse(recipes=enriched, request_id=request.state.request_id)
 
 

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from app.models import Ingredient, UserProfile
+from app.models import Ingredient, Recipe, UserProfile
 from app.safety import _matcher, is_default_pantry_staple
 
 KB_PATH = Path(__file__).resolve().parent.parent / "data" / "recipes_kb.json"
@@ -213,6 +213,78 @@ def retrieve_for_chef_ask(
             scored.append((kb, score))
     scored.sort(key=lambda x: x[1], reverse=True)
     return [r for r, _ in scored[:top_k]]
+
+
+FLAVOR_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("麻辣", ("麻辣", "花椒", "麻椒", "水煮", "口水", "毛血旺")),
+    ("香辣", ("干辣椒", "小米辣", "辣子", "辣椒", "剁椒", "虎皮", "辣", "川", "湘")),
+    ("酸辣", ("酸辣", "泡椒", "酸菜", "酸汤")),
+    ("酸甜", ("糖醋", "番茄", "西红柿", "菠萝", "咕噜", "茄汁", "醋溜", "酸甜")),
+    ("蒜香", ("蒜蓉", "蒜香", "蒜泥", "蒜")),
+    ("酱香", ("红烧", "豆瓣酱", "酱爆", "京酱", "焖", "卤", "照烧", "黑椒", "酱")),
+    ("奶香", ("黄油", "奶油", "芝士", "奶酪", "牛奶", "椰浆")),
+    ("五香", ("五香", "十三香", "八角", "桂皮", "卤")),
+    ("清淡", ("清炒", "清蒸", "白灼", "凉拌", "清汤", "蒸蛋", "白粥", "清炖")),
+    ("咸鲜", ("葱油", "蚝油", "鲜", "家常", "炒蛋", "蒸", "汤")),
+)
+
+METHOD_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("快炒", ("炒", "爆", "煸", "炝")),
+    ("焖炖", ("炖", "焖", "红烧", "煲", "卤", "熬", "烧")),
+    ("蒸煮", ("蒸", "白灼", "焯", "烫", "水煮", "煮")),
+    ("煎烙", ("煎", "烙", "贴", "扒")),
+    ("凉拌", ("凉拌", "拌", "拍黄瓜", "口水")),
+    ("煲汤", ("汤", "羹", "粥")),
+    ("烘烤", ("烤", "空气炸锅", "焗")),
+    ("油炸", ("炸", "酥")),
+)
+
+
+def infer_flavors(text: str) -> list[str]:
+    matched = [name for name, keys in FLAVOR_RULES if any(k in text for k in keys)][:3]
+    return matched or ["咸鲜"]
+
+
+def infer_methods(text: str) -> list[str]:
+    matched = [name for name, keys in METHOD_RULES if any(k in text for k in keys)][:2]
+    return matched or ["快炒"]
+
+
+def describe_preference_match(recipe: Recipe, taste_preferences: list[str] | None) -> str:
+    """与安卓端 TasteProfileAnalyzer.describePreferenceMatch 对齐：计算命中的偏爱口味与做法。"""
+    if not taste_preferences:
+        return ""
+    pref_flavors: list[str] = []
+    pref_methods: list[str] = []
+    for raw in taste_preferences:
+        token = raw.strip()
+        if not token:
+            continue
+        if token.startswith("口味:"):
+            val = token[3:].strip()
+            if val and val not in pref_flavors:
+                pref_flavors.append(val)
+        elif token.startswith("做法:"):
+            val = token[3:].strip()
+            if val and val not in pref_methods:
+                pref_methods.append(val)
+        elif not token.startswith("食材:"):
+            if token not in pref_flavors:
+                pref_flavors.append(token)
+    pref_flavors = pref_flavors[:3]
+    pref_methods = pref_methods[:2]
+    if not pref_flavors and not pref_methods:
+        return ""
+
+    corpus = f"{recipe.title} {recipe.summary} {' '.join(s.title for s in recipe.steps)}"
+    inferred_flavors = set(infer_flavors(corpus))
+    inferred_methods = set(infer_methods(corpus))
+    hit_flavors = [f for f in pref_flavors if f in inferred_flavors][:2]
+    hit_methods = [m for m in pref_methods if m in inferred_methods][:1]
+    hits = list(dict.fromkeys([*hit_flavors, *hit_methods]))
+    if not hits:
+        return ""
+    return f"贴合偏爱 · {' / '.join(hits)}"
 
 
 def format_hits_for_chef(hits: list[KbRecipe]) -> str:

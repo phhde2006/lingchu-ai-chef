@@ -109,7 +109,7 @@ fun ShoppingListBottomSheet(
                             color = t.textPrimary
                         )
                         Text(
-                            text = if (items.isEmpty()) "暂无待买项，可从菜谱缺料一键加入" else "待买 $uncheckedCount 项 · 已购 $checkedCount 项",
+                            text = if (items.isEmpty()) "暂无待买" else "待买 $uncheckedCount · 已购 $checkedCount",
                             style = MaterialTheme.typography.labelSmall,
                             color = t.textSecondary
                         )
@@ -165,7 +165,7 @@ fun ShoppingListBottomSheet(
                         newItemName = it
                         copiedNotice = false
                     },
-                    placeholder = "手动补录待买食材（如：香菜、蚝油）",
+                    placeholder = "添加待买食材",
                     modifier = Modifier.weight(1f)
                 )
                 val addShape = RoundedCornerShape(14.dp)
@@ -193,12 +193,12 @@ fun ShoppingListBottomSheet(
                     contentPadding = PaddingValues(18.dp)
                 ) {
                     Text(
-                        text = "清单空空如也",
+                        text = "清单为空",
                         style = MaterialTheme.typography.titleSmall,
                         color = t.textPrimary
                     )
                     Text(
-                        text = "在「荐菜」页看到心仪菜谱但缺几样配料时，点一下「+ 缺料进买菜清单」就会自动汇总到这里。",
+                        text = "可手动添加或从菜谱缺料一键加入",
                         style = MaterialTheme.typography.bodySmall,
                         color = t.textSecondary
                     )
@@ -283,7 +283,7 @@ fun ShoppingListBottomSheet(
 
                 // 一键复制清单按钮（方便粘贴到微信或备忘录）
                 GradientPrimaryButton(
-                    text = if (copiedNotice) "已复制买菜清单，可直接粘贴发微信" else "一键复制清单（发微信 / 备忘录）",
+                    text = if (copiedNotice) "已复制" else "复制清单",
                     icon = if (copiedNotice) Icons.Default.Check else Icons.Default.ContentCopy,
                     onClick = {
                         val formatted = vm.formatShoppingListForShare()

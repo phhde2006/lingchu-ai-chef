@@ -70,6 +70,8 @@ import com.lingchu.aichef.data.ChefChatSession
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.CraftTextField
+import com.lingchu.aichef.ui.components.FeatureGuideItem
+import com.lingchu.aichef.ui.components.FeatureInfoButton
 import com.lingchu.aichef.ui.components.GeminiChefAvatar
 import com.lingchu.aichef.ui.components.IconSquircle
 import com.lingchu.aichef.ui.theme.LingChuDesign
@@ -164,9 +166,9 @@ fun ChefChatScreen(vm: MainViewModel) {
                         val stepSuffix = if (activeRecipe?.title == boundRecipe.title && activeStepId != null) {
                             " · 第 $activeStepId 步"
                         } else ""
-                        "菜品对话：${boundRecipe.title}$stepSuffix"
+                        "${boundRecipe.title}$stepSuffix"
                     } else {
-                        "独立烹饪对话 · 已挂载个人忌口档案"
+                        "已载入忌口档案"
                     }
                     Text(
                         text = ctxText,
@@ -184,6 +186,21 @@ fun ChefChatScreen(vm: MainViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                FeatureInfoButton(
+                    title = "AI 主厨说明",
+                    items = remember {
+                        listOf(
+                            FeatureGuideItem(
+                                title = "按菜独立会话",
+                                detail = "每道菜自动建立独立对话并永久保存，点右上角「历史」随时切回"
+                            ),
+                            FeatureGuideItem(
+                                title = "实时上下文",
+                                detail = "自动结合当前菜谱步骤与个人过敏原/忌口给出建议"
+                            )
+                        )
+                    }
+                )
                 // 历史对话抽屉按钮
                 val pillShape = RoundedCornerShape(11.dp)
                 Row(
@@ -255,22 +272,32 @@ fun ChefChatScreen(vm: MainViewModel) {
                             contentPadding = PaddingValues(16.dp)
                         ) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                GeminiChefAvatar(size = 48.dp, cornerRadius = 15.dp)
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        text = if (boundRecipe != null) "正在为你护航「${boundRecipe.title}」" else "每道菜独立成篇，随时回看",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = t.textPrimary
-                                    )
-                                    Text(
-                                        text = "做不同菜时会自动新开独立对话并永久保存；点右上角「历史」可随时切回之前做过的菜谱对话。",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = t.textSecondary
-                                    )
-                                }
+                                GeminiChefAvatar(size = 44.dp, cornerRadius = 14.dp)
+                                Text(
+                                    text = if (boundRecipe != null) "护航中：${boundRecipe.title}" else "随时问 AI 主厨",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = t.textPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FeatureInfoButton(
+                                    title = "AI 主厨说明",
+                                    items = remember {
+                                        listOf(
+                                            FeatureGuideItem(
+                                                title = "按菜独立会话",
+                                                detail = "每道菜自动建立独立对话并永久保存，点右上角「历史」随时切回"
+                                            ),
+                                            FeatureGuideItem(
+                                                title = "实时上下文",
+                                                detail = "自动结合当前菜谱步骤与个人过敏原/忌口给出建议"
+                                            )
+                                        )
+                                    }
+                                )
                             }
                         }
 
@@ -452,7 +479,7 @@ fun ChefChatScreen(vm: MainViewModel) {
                 modifier = Modifier.weight(1f),
                 singleLine = false,
                 maxLines = 3,
-                placeholder = "向主厨提问（如：能用空气炸锅做吗？）",
+                placeholder = "问问主厨...",
                 cornerRadius = 20.dp
             )
 
@@ -558,7 +585,7 @@ private fun ChefSessionHistorySheet(
                     Column {
                         Text("做菜对话记录", style = MaterialTheme.typography.titleLarge, color = t.textPrimary)
                         Text(
-                            text = "共 ${sessions.size} 条历史会话 · 点击任意一条继续追问",
+                            text = "共 ${sessions.size} 条",
                             style = MaterialTheme.typography.labelSmall,
                             color = t.textSecondary
                         )
@@ -579,12 +606,7 @@ private fun ChefSessionHistorySheet(
 
             if (sessions.isEmpty()) {
                 BentoCard(containerColor = t.subtleSurface, contentPadding = PaddingValues(18.dp)) {
-                    Text("还没有保存的做菜对话", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
-                    Text(
-                        text = "每次跟做新菜品并向 AI 主厨提问时，会自动为你建档保存，方便之后随时翻看火候技巧。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = t.textSecondary
-                    )
+                    Text("暂无历史对话", style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
                 }
             } else {
                 LazyColumn(

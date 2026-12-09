@@ -4,6 +4,7 @@ import com.lingchu.aichef.data.ChatMessage
 import com.lingchu.aichef.data.ChefChatSession
 import com.lingchu.aichef.data.ChefSessionMutations
 import com.lingchu.aichef.data.ConnectionConfig
+import com.lingchu.aichef.data.ConnectionMode
 import com.lingchu.aichef.data.CookedDishMutations
 import com.lingchu.aichef.data.CookedDishRecord
 import com.lingchu.aichef.data.EndpointValidator
@@ -26,6 +27,9 @@ import com.lingchu.aichef.data.StreamEvent
 import com.lingchu.aichef.data.Substitution
 import com.lingchu.aichef.data.TasteProfileAnalyzer
 import com.lingchu.aichef.data.UserProfile
+import com.lingchu.aichef.ui.ConnectionConfigDraft
+import com.lingchu.aichef.ui.StepTimerLogic
+import com.lingchu.aichef.ui.StepTimerState
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -524,5 +528,55 @@ class LingChuCoreUnitTest {
             """{"choices":[{"delta":{},"finish_reason":"content_filter"}]}"""
         )
         assertTrue(filterEv is StreamEvent.Error)
+    }
+
+    @Test
+    fun stepTimerLogicPreservesSubSecondPrecisionAndDraftRedactsSecrets() {
+        // 1. 60 秒计时跑过 800ms 后暂停：剩余毫秒 59200ms，向上取整仍显示 60s，续跑时不再回弹为 60000ms
+        val initial = StepTimerState(totalSeconds = 60, remainingSeconds = 60, running = true)
+        val deadline = 100_000L + 60_000L
+        val paused = StepTimerLogic.pauseState(initial, deadlineMs = deadline, nowMs = 100_800L)
+        assertFalse(paused.running)
+        assertFalse(paused.finished)
+        assertEquals(59_200L, paused.remainingMillis)
+        assertEquals(60, paused.remainingSeconds)
+        assertEquals(59_200L, StepTimerLogic.startMillis(paused, 60))
+
+        // 2. 运行中微调 +15s，基于当前实时毫秒数增加而非丢失亚秒精度
+        val runningAfterResume = paused.copy(running = true)
+        val adjusted = StepTimerLogic.adjustState(
+            current = runningAfterResume,
+            deadlineMs = 200_000L + 59_200L,
+            nowMs = 200_000L,
+            deltaSeconds = 15
+        )
+        assertEquals(74_200L, adjusted.remainingMillis)
+        assertEquals(75, adjusted.remainingSeconds)
+        assertEquals(75, adjusted.totalSeconds)
+
+        // 3. 到点暂停触发 finished
+        val finished = StepTimerLogic.pauseState(runningAfterResume, deadlineMs = 200_000L, nowMs = 200_050L)
+        assertTrue(finished.finished)
+        assertEquals(0, finished.remainingSeconds)
+        assertEquals(0L, finished.remainingMillis)
+
+        // 4. ConnectionConfigDraft 不泄露密钥且字段完整映射
+        val draft = ConnectionConfigDraft(
+            initialized = true,
+            dirty = true,
+            mode = ConnectionMode.DIRECT_API,
+            backendUrl = "http://127.0.0.1:18790",
+            lanToken = "lan_secret_token_abc",
+            directBaseUrl = "https://api.example.com/v1",
+            directApiKey = "sk-live-secret-xyz",
+            directModel = "gpt-6.2-sol"
+        )
+        val printed = draft.toString()
+        assertFalse(printed.contains("lan_secret_token_abc"))
+        assertFalse(printed.contains("sk-live-secret-xyz"))
+        val converted = draft.toConnectionConfig()
+        assertEquals(ConnectionMode.DIRECT_API, converted.mode)
+        assertEquals("https://api.example.com/v1", converted.directBaseUrl)
+        assertEquals("sk-live-secret-xyz", converted.directApiKey)
     }
 }

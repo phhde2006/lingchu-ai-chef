@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,13 +47,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lingchu.aichef.data.ConnectionConfig
 import com.lingchu.aichef.data.ConnectionMode
 import com.lingchu.aichef.data.DirectReasoningEffort
 import com.lingchu.aichef.data.ProfileLoadState
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.CraftTextField
+import com.lingchu.aichef.ui.components.FeatureGuideItem
+import com.lingchu.aichef.ui.components.FeatureInfoButton
 import com.lingchu.aichef.ui.components.GradientPrimaryButton
 import com.lingchu.aichef.ui.components.IconSquircle
 import com.lingchu.aichef.ui.components.InteractiveTagPill
@@ -89,36 +89,12 @@ private fun mergeDisplayOptions(defaults: List<String>, saved: List<String>): Li
 fun ProfileSettingsScreen(vm: MainViewModel) {
     val t = LingChuDesign.tokens
     val profState by vm.profileState.collectAsStateWithLifecycle()
-    val connConfig by vm.connectionConfig.collectAsStateWithLifecycle()
+    val draft by vm.connectionDraft.collectAsStateWithLifecycle()
     val health by vm.healthState.collectAsStateWithLifecycle()
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
 
     var customAllergen by remember { mutableStateOf("") }
     var customExclusion by remember { mutableStateOf("") }
-
-    var draftInitialized by remember { mutableStateOf(false) }
-    var draftDirty by remember { mutableStateOf(false) }
-    var mode by remember { mutableStateOf(ConnectionMode.LOCAL_BACKEND) }
-    var backendUrl by remember { mutableStateOf("http://127.0.0.1:18790") }
-    var lanToken by remember { mutableStateOf("") }
-    var directUrl by remember { mutableStateOf("https://api.openai.com/v1") }
-    var directKey by remember { mutableStateOf("") }
-    var directModel by remember { mutableStateOf("gpt-6.2-sol") }
-    var directEffort by remember { mutableStateOf(DirectReasoningEffort.LOW) }
-
-    LaunchedEffect(connConfig) {
-        val loaded = connConfig ?: return@LaunchedEffect
-        if (!draftInitialized || !draftDirty) {
-            mode = loaded.mode
-            backendUrl = loaded.backendUrl
-            lanToken = loaded.lanToken
-            directUrl = loaded.directBaseUrl
-            directKey = loaded.directApiKey
-            directModel = loaded.directModel
-            directEffort = loaded.directReasoningEffort
-            draftInitialized = true
-        }
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -128,16 +104,30 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "口味档案与 AI 网关",
+                    text = "我的设置",
                     style = MaterialTheme.typography.headlineMedium,
                     color = t.textPrimary
                 )
-                Text(
-                    text = "过敏原与忌口均在双端执行程序化硬拦截；凭据经 Android Keystore 硬件加密存储",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = t.textSecondary
+                FeatureInfoButton(
+                    title = "安全与隐私说明",
+                    items = remember {
+                        listOf(
+                            FeatureGuideItem(
+                                title = "过敏原与忌口硬拦截",
+                                detail = "所有已选过敏原（含花生油、蚝油、黄油、酪蛋白等衍生酱料）与个人忌口均在双端程序化硬剔除"
+                            ),
+                            FeatureGuideItem(
+                                title = "凭据硬件加密",
+                                detail = "API Key 与访问口令经 Android Keystore 硬件加密保存在本地，不上传第三方"
+                            )
+                        )
+                    }
                 )
             }
         }
@@ -156,10 +146,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         size = 36.dp,
                         iconSize = 18.dp
                     )
-                    Column {
-                        Text("界面视觉外观", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-                        Text("适配 OriginOS 6 高刷屏深浅双色体系", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
-                    }
+                    Text("界面外观", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
                 }
                 SegmentedPillSwitch(
                     options = AppThemeMode.entries,
@@ -192,9 +179,30 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                             size = 36.dp,
                             iconSize = 18.dp
                         )
-                        Column {
-                            Text("AI 模型网关", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-                            Text("支持电脑本地后端或手机独立 API 直连", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("AI 网关", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
+                            FeatureInfoButton(
+                                title = "AI 网关配置指南",
+                                items = remember {
+                                    listOf(
+                                        FeatureGuideItem(
+                                            title = "电脑本地后端",
+                                            detail = "USB 联调填 http://127.0.0.1:18790 且口令留空；Wi-Fi 联调填电脑局域网 IP 及电脑窗口显示的口令"
+                                        ),
+                                        FeatureGuideItem(
+                                            title = "自定义 API 直连",
+                                            detail = "接口地址强制 https://，自动兼容 /v1/chat/completions 与 /v1/responses；点击输入框右侧眼睛可核对密钥"
+                                        ),
+                                        FeatureGuideItem(
+                                            title = "思考深度",
+                                            detail = DirectReasoningEffort.entries.joinToString("；") { "${it.label}：${it.subtitle}" }
+                                        )
+                                    )
+                                }
+                            )
                         }
                     }
                     PulsingStatusPill(
@@ -210,54 +218,52 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
 
                 SegmentedPillSwitch(
                     options = listOf(ConnectionMode.LOCAL_BACKEND, ConnectionMode.DIRECT_API),
-                    selected = mode,
+                    selected = draft.mode,
                     labelProvider = {
-                        if (it == ConnectionMode.LOCAL_BACKEND) "电脑本地后端 (推荐)" else "自定义 API 直连"
+                        if (it == ConnectionMode.LOCAL_BACKEND) "本地后端" else "API 直连"
                     },
-                    onSelect = {
-                        mode = it
-                        draftDirty = true
+                    onSelect = { selectedMode ->
+                        vm.updateConnectionDraft { it.copy(mode = selectedMode) }
                     }
                 )
 
-                if (mode == ConnectionMode.LOCAL_BACKEND) {
+                if (draft.mode == ConnectionMode.LOCAL_BACKEND) {
                     CraftTextField(
-                        value = backendUrl,
-                        onValueChange = {
-                            backendUrl = it
-                            draftDirty = true
+                        value = draft.backendUrl,
+                        onValueChange = { value ->
+                            vm.updateConnectionDraft { it.copy(backendUrl = value) }
                         },
-                        label = "本地后端地址（USB 填 127.0.0.1，Wi-Fi 填电脑局域网 IP）",
+                        label = "后端地址",
                         placeholder = "http://127.0.0.1:18790",
                         leadingIcon = Icons.Default.Link
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         QuickPresetChip(
-                            text = "一键填 USB 回环默认",
+                            text = "USB 默认",
                             onClick = {
-                                backendUrl = "http://127.0.0.1:18790"
-                                lanToken = ""
-                                draftDirty = true
+                                vm.updateConnectionDraft {
+                                    it.copy(backendUrl = "http://127.0.0.1:18790", lanToken = "")
+                                }
                             }
                         )
                         QuickPresetChip(
-                            text = "局域网地址示例",
+                            text = "局域网示例",
                             onClick = {
-                                backendUrl = "http://192.168.1.100:18790"
-                                draftDirty = true
+                                vm.updateConnectionDraft {
+                                    it.copy(backendUrl = "http://192.168.1.100:18790")
+                                }
                             }
                         )
                     }
 
                     CraftTextField(
-                        value = lanToken,
-                        onValueChange = {
-                            lanToken = it
-                            draftDirty = true
+                        value = draft.lanToken,
+                        onValueChange = { value ->
+                            vm.updateConnectionDraft { it.copy(lanToken = value) }
                         },
-                        label = "局域网访问口令（USB 模式留空，Wi-Fi 模式填电脑窗口显示的口令）",
-                        placeholder = "USB 回环模式无需填写",
+                        label = "访问口令",
+                        placeholder = "USB 模式留空",
                         isPassword = true,
                         leadingIcon = Icons.Default.Key,
                         keyboardOptions = KeyboardOptions(
@@ -267,22 +273,20 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                     )
                 } else {
                     CraftTextField(
-                        value = directUrl,
-                        onValueChange = {
-                            directUrl = it
-                            draftDirty = true
+                        value = draft.directBaseUrl,
+                        onValueChange = { value ->
+                            vm.updateConnectionDraft { it.copy(directBaseUrl = value) }
                         },
-                        label = "API 接口地址（强制 https://，自动兼容 /v1/chat/completions 与 /v1/responses）",
-                        placeholder = "例如 https://api.deepseek.com 或中转站地址",
+                        label = "接口地址 (HTTPS)",
+                        placeholder = "https://...",
                         leadingIcon = Icons.Default.Link
                     )
                     CraftTextField(
-                        value = directKey,
-                        onValueChange = {
-                            directKey = it
-                            draftDirty = true
+                        value = draft.directApiKey,
+                        onValueChange = { value ->
+                            vm.updateConnectionDraft { it.copy(directApiKey = value) }
                         },
-                        label = "API Key（点击右侧眼睛可核对输入，本地硬件加密保存）",
+                        label = "API Key",
                         placeholder = "sk-...",
                         isPassword = true,
                         leadingIcon = Icons.Default.Key,
@@ -292,28 +296,26 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         )
                     )
                     CraftTextField(
-                        value = directModel,
-                        onValueChange = {
-                            directModel = it
-                            draftDirty = true
+                        value = draft.directModel,
+                        onValueChange = { value ->
+                            vm.updateConnectionDraft { it.copy(directModel = value) }
                         },
                         label = "模型名称",
-                        placeholder = "如 gpt-6.2-sol / deepseek-chat / gpt-4o",
+                        placeholder = "如 gpt-6.2-sol / deepseek-chat",
                         leadingIcon = Icons.Default.Tune
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "响应速度与思考深度（${directEffort.subtitle}）",
+                            text = "思考深度",
                             style = MaterialTheme.typography.labelMedium,
                             color = t.textSecondary
                         )
                         SegmentedPillSwitch(
                             options = DirectReasoningEffort.entries,
-                            selected = directEffort,
+                            selected = draft.directReasoningEffort,
                             labelProvider = { it.label },
-                            onSelect = {
-                                directEffort = it
-                                draftDirty = true
+                            onSelect = { effort ->
+                                vm.updateConnectionDraft { it.copy(directReasoningEffort = effort) }
                             }
                         )
                     }
@@ -346,27 +348,10 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                 }
 
                 GradientPrimaryButton(
-                    text = when {
-                        health.checking -> "正在发包检测连通性..."
-                        mode == ConnectionMode.LOCAL_BACKEND -> "保存配置并测试后端连通性"
-                        else -> "保存直连配置并测试 API 连通性"
-                    },
+                    text = if (health.checking) "检测中..." else "保存并测试连通",
                     icon = Icons.Default.NetworkCheck,
-                    enabled = draftInitialized && !health.checking,
-                    onClick = {
-                        draftDirty = false
-                        vm.updateConnectionConfig(
-                            ConnectionConfig(
-                                mode = mode,
-                                backendUrl = backendUrl,
-                                lanToken = lanToken,
-                                directBaseUrl = directUrl,
-                                directApiKey = directKey,
-                                directModel = directModel,
-                                directReasoningEffort = directEffort
-                            )
-                        )
-                    },
+                    enabled = draft.initialized && !health.checking,
+                    onClick = { vm.saveConnectionDraft() },
                     modifier = Modifier.fillMaxWidth(),
                     height = 48.dp,
                     cornerRadius = 14.dp
@@ -422,18 +407,11 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                                 size = 36.dp,
                                 iconSize = 18.dp
                             )
-                            Column {
-                                Text(
-                                    text = "过敏原红线（已选 ${profile.allergens.size} 项）",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = t.textPrimary
-                                )
-                                Text(
-                                    text = "包含衍生酱料（花生油、蚝油、黄油等）整道菜硬性剔除",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = t.textSecondary
-                                )
-                            }
+                            Text(
+                                text = "过敏原 (${profile.allergens.size})",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = t.textPrimary
+                            )
                         }
 
                         val allAllergens = mergeDisplayOptions(commonAllergens, profile.allergens)
@@ -455,7 +433,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         InlineAddRow(
                             value = customAllergen,
                             onValueChange = { if (it.length <= 30) customAllergen = it },
-                            placeholder = "输入自定义过敏原（如：芒果、奇异果）",
+                            placeholder = "自定义过敏原",
                             onAdd = {
                                 val c = customAllergen.trim()
                                 if (c.isNotEmpty()) {
@@ -471,8 +449,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                 item {
                     BentoCard(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeaderRow(
-                            title = "个人忌口（已选 ${profile.excludedFoods.size} 项）",
-                            subtitle = "不爱吃的食材与调料同样不会出现在推荐菜谱中"
+                            title = "个人忌口 (${profile.excludedFoods.size})"
                         )
 
                         val allExclusions = mergeDisplayOptions(commonExclusions, profile.excludedFoods)
@@ -494,7 +471,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         InlineAddRow(
                             value = customExclusion,
                             onValueChange = { if (it.length <= 30) customExclusion = it },
-                            placeholder = "输入自定义忌口（如：苦瓜、芹菜）",
+                            placeholder = "自定义忌口",
                             onAdd = {
                                 val c = customExclusion.trim()
                                 if (c.isNotEmpty()) {
@@ -520,13 +497,10 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                                 size = 36.dp,
                                 iconSize = 18.dp
                             )
-                            Column {
-                                Text("口味强度与烹饪时长", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
-                                Text("定制单道菜辣度等级与最长耗时预算", style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
-                            }
+                            Text("口味与时长", style = MaterialTheme.typography.titleMedium, color = t.textPrimary)
                         }
 
-                        Text("辣度偏好", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
+                        Text("辣度", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
                         SegmentedPillSwitch(
                             options = spiceLevels,
                             selected = profile.spiceLevel,
@@ -534,7 +508,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                             onSelect = { vm.setSpiceLevel(it) }
                         )
 
-                        Text("单道菜耗时上限", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
+                        Text("耗时上限", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
                         SegmentedPillSwitch(
                             options = timeOptions,
                             selected = profile.maxMinutes,
@@ -548,11 +522,10 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                 item {
                     BentoCard(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeaderRow(
-                            title = "偏好菜系 · 健康目标 · 厨房设备",
-                            subtitle = "仅推荐你现有厨具即可完成的菜式"
+                            title = "偏好与厨具"
                         )
 
-                        Text("偏好菜系（可多选）", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
+                        Text("偏好菜系", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -569,7 +542,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         }
 
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text("饮食目标（可多选）", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
+                        Text("饮食目标", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)

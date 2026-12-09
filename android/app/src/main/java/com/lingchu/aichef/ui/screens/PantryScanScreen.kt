@@ -171,28 +171,8 @@ fun PantryScanScreen(
                     ) {
                         GeminiChefAvatar(size = 44.dp, cornerRadius = 14.dp)
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(t.accentSoftBg)
-                                        .border(1.dp, t.accentPrimary.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "LINGCHU AI",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = t.accentPrimary
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
-                                text = "今天想吃点什么？",
+                                text = "今天吃什么？",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = t.textPrimary
@@ -285,7 +265,7 @@ fun PantryScanScreen(
                     Box(
                         modifier = Modifier
                             .weight(1.22f)
-                            .height(136.dp)
+                            .height(118.dp)
                             .clip(heroShape)
                             .background(t.heroCardGradient, heroShape)
                             .border(1.dp, t.accentPrimary.copy(alpha = 0.42f), heroShape)
@@ -312,19 +292,12 @@ fun PantryScanScreen(
                                 size = 42.dp,
                                 iconSize = 22.dp
                             )
-                            Column {
-                                Text(
-                                    text = "拍照识食材",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = t.textPrimary
-                                )
-                                Text(
-                                    text = "拍冰箱或菜篮 · 秒级多物识别",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = t.textSecondary
-                                )
-                            }
+                            Text(
+                                text = "拍照识食材",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = t.textPrimary
+                            )
                         }
                     }
 
@@ -332,7 +305,7 @@ fun PantryScanScreen(
                     BentoCard(
                         modifier = Modifier
                             .weight(0.95f)
-                            .height(136.dp),
+                            .height(118.dp),
                         enabled = !recognizing,
                         onClick = {
                             photoPickerLauncher.launch(
@@ -348,19 +321,12 @@ fun PantryScanScreen(
                             size = 42.dp,
                             iconSize = 21.dp
                         )
-                        Column {
-                            Text(
-                                text = "相册选图",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = t.textPrimary
-                            )
-                            Text(
-                                text = "零存储权限安全选图",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = t.textSecondary
-                            )
-                        }
+                        Text(
+                            text = "相册选图",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = t.textPrimary
+                        )
                     }
                 }
             }
@@ -373,7 +339,7 @@ fun PantryScanScreen(
                         contentPadding = PaddingValues(14.dp)
                     ) {
                         Text(
-                            text = "尚未授予相机权限。你可以直接使用右侧「相册选图」，或前往系统设置开启相机权限。",
+                            text = "未开启相机权限，可改用相册选图或前往设置开启",
                             style = MaterialTheme.typography.bodySmall,
                             color = t.danger
                         )
@@ -388,7 +354,7 @@ fun PantryScanScreen(
                             },
                             contentPadding = PaddingValues(0.dp)
                         ) {
-                            Text("前往系统设置开启", color = t.danger, fontWeight = FontWeight.Bold)
+                            Text("去设置", color = t.danger, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -437,7 +403,7 @@ fun PantryScanScreen(
                                             color = t.accentPrimary
                                         )
                                         Text(
-                                            text = "多模态视觉引擎正在解析食材...",
+                                            text = "正在识别食材...",
                                             style = MaterialTheme.typography.labelLarge,
                                             color = t.accentPrimary
                                         )
@@ -466,10 +432,7 @@ fun PantryScanScreen(
                 BentoCard(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    SectionHeaderRow(
-                        title = "手动添菜 · 常备快选",
-                        subtitle = "点选常备食材或补充具体克重/个数"
-                    )
+                    SectionHeaderRow(title = "添加食材")
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -482,13 +445,13 @@ fun PantryScanScreen(
                                 manualName = it
                                 manualHint = null
                             },
-                            placeholder = "食材名称（如：牛腩）",
+                            placeholder = "食材名",
                             modifier = Modifier.weight(1.35f)
                         )
                         CraftTextField(
                             value = manualAmount,
                             onValueChange = { manualAmount = it },
-                            placeholder = "份量(选填)",
+                            placeholder = "份量",
                             modifier = Modifier.weight(0.85f)
                         )
                         val addBtnShape = RoundedCornerShape(14.dp)
@@ -555,8 +518,7 @@ fun PantryScanScreen(
             // 5. 待用食材篮标题栏
             item {
                 SectionHeaderRow(
-                    title = "当前食材篮 (${ingredients.size})",
-                    subtitle = if (ingredients.isEmpty()) "至少添加 1 样食材即可生成菜谱" else "点击铅笔可补充份量或修正名称",
+                    title = "食材篮 (${ingredients.size})",
                     trailing = {
                         if (ingredients.isNotEmpty()) {
                             Row(
@@ -602,12 +564,12 @@ fun PantryScanScreen(
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
-                                    text = "食材篮还是空的",
+                                    text = "食材篮为空",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = t.textPrimary
                                 )
                                 Text(
-                                    text = "拍一张食材照，或点几枚上方常备菜标签马上开始",
+                                    text = "拍照或点选上方标签",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = t.textSecondary
                                 )
@@ -730,9 +692,9 @@ fun PantryScanScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             val ctaText = if (ingredients.isEmpty()) {
-                "请先添加食材以生成菜谱"
+                "请先添加食材"
             } else {
-                "生成专属美味菜谱 · ${ingredients.size} 样食材"
+                "生成菜谱 (${ingredients.size})"
             }
             GradientPrimaryButton(
                 text = ctaText,
@@ -762,20 +724,20 @@ fun PantryScanScreen(
             onDismissRequest = { editingItem = null },
             containerColor = t.cardSurface,
             title = {
-                Text("编辑食材明细", fontWeight = FontWeight.Bold, color = t.textPrimary)
+                Text("编辑食材", fontWeight = FontWeight.Bold, color = t.textPrimary)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CraftTextField(
                         value = editName,
                         onValueChange = { editName = it },
-                        label = "食材名称（必填）",
+                        label = "食材名称",
                         isError = !nameValid
                     )
                     CraftTextField(
                         value = editAmount,
                         onValueChange = { editAmount = it },
-                        label = "份量（可选，如 2个 / 250g）",
+                        label = "份量（选填）",
                         placeholder = "例如：2个"
                     )
                 }
@@ -789,7 +751,7 @@ fun PantryScanScreen(
                         }
                     }
                 ) {
-                    Text("保存修改", fontWeight = FontWeight.Bold, color = t.accentPrimary)
+                    Text("保存", fontWeight = FontWeight.Bold, color = t.accentPrimary)
                 }
             },
             dismissButton = {
@@ -929,7 +891,7 @@ private fun CameraCaptureDialog(
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
                         Text(
-                            text = "将食材置于取景框内，支持一次拍多种食材",
+                            text = "对准食材拍摄",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White
                         )
@@ -962,9 +924,9 @@ private fun CameraCaptureDialog(
                 ) {
                     Text(
                         text = when {
-                            capturing -> "正在捕捉高清画面..."
-                            !cameraReady -> "相机初始化中..."
-                            else -> "轻触快门识别"
+                            capturing -> "拍摄中..."
+                            !cameraReady -> "初始化中..."
+                            else -> "轻触拍照"
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.85f)
