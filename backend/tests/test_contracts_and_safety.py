@@ -158,6 +158,73 @@ def test_safety_allergen_boundaries_and_false_positives():
     assert contains_allergen_term("建议加一点花生酱提香", ["花生"]) is True
     assert contains_allergen_term("roasted eggplant", ["egg"]) is False
 
+    # 2. 食用油、干辣椒等默认常备调料自动归入 matched_ingredients，不出现在 missing_ingredients
+    cabbage = Recipe(
+        id="ok_staple",
+        title="炝炒包菜",
+        summary="脆爽开胃",
+        cook_minutes=8,
+        difficulty="简单",
+        equipment_used=["炒锅"],
+        calories_kcal=160,
+        match_percent=50,
+        matched_ingredients=["包菜"],
+        missing_ingredients=["食用油 2勺", "干辣椒 3个", "盐", "蒜瓣"],
+        substitutions=[],
+        steps=[RecipeStep(id=1, title="爆香快炒", heat="中大火", instruction="炒匀出锅", tip="", timer_seconds=60)],
+    )
+    staple_res = filter_recipes(
+        [cabbage],
+        UserProfile(
+            allergens=[],
+            excluded_foods=[],
+            spice_level="微辣",
+            cuisines=["家常菜"],
+            goals=["美味均衡"],
+            equipment=["炒锅"],
+            max_minutes=30,
+        ),
+        available_ingredients=[Ingredient(name="包菜")],
+    )
+    assert len(staple_res) == 1
+    assert staple_res[0].missing_ingredients == ["蒜瓣"]
+    assert "食用油 2勺" in staple_res[0].matched_ingredients
+    assert "干辣椒 3个" in staple_res[0].matched_ingredients
+
+
+def test_rag_kb_loading_unlock_mode_and_allergen_safety():
+    from app.rag import load_kb, retrieve_for_chef_ask, retrieve_for_recommend
+
+    kb = load_kb()
+    assert len(kb) >= 300
+
+    profile = UserProfile(
+        allergens=["花生"],
+        excluded_foods=[],
+        spice_level="微辣",
+        cuisines=["家常菜"],
+        goals=["美味均衡"],
+        equipment=["炒锅"],
+        max_minutes=30,
+    )
+    unlock_hits = retrieve_for_recommend(
+        ingredients=[Ingredient(name="鸡蛋"), Ingredient(name="土豆")],
+        profile=profile,
+        combo_mode="补料解锁",
+        taste_preferences=["口味:酸甜", "做法:快炒"],
+        top_k=5,
+    )
+    assert len(unlock_hits) >= 1
+    assert all(1 <= len(h.missing_core_ingredients) <= 2 for h in unlock_hits)
+    assert all("花生" not in h.recipe.title for h in unlock_hits)
+
+    # 显式忌口「鱼香茄子」不得被惯用语豁免，耗油异写不得绕过海鲜过敏原
+    assert contains_allergen_term("鱼香茄子", ["鱼香茄子"]) is True
+    assert contains_allergen_term("浇一勺耗油提鲜", ["海鲜"]) is True
+
+    chef_hits = retrieve_for_chef_ask("西红柿炒鸡蛋怎么更嫩", "西红柿炒鸡蛋", profile)
+    assert len(chef_hits) >= 1
+
 
 def test_lan_token_and_body_size_and_validation_guards(monkeypatch: pytest.MonkeyPatch):
     client = TestClient(app)
@@ -199,9 +266,76 @@ def test_lan_token_and_body_size_and_validation_guards(monkeypatch: pytest.Monke
     monkeypatch.setenv("AI_CHEF_LAN_TOKEN", "my_lan_secret_token_999")
     no_tok = client.post("/api/v1/chef/ask", json={"question": "你好"})
     assert no_tok.status_code == 401
+    # 非 ASCII 原始字节 Token 请求头必须安全返回 401 而非 500 TypeError
+    non_ascii_tok = client.post(
+        "/api/v1/chef/ask",
+        json={"question": "你好"},
+        headers=[(b"x-chef-token", b"\xe4\xb8\xad\xe6\x96\x87")],
+    )
+    assert non_ascii_tok.status_code == 401
     bad_tok = client.post(
         "/api/v1/chef/ask",
         json={"question": "   "},
         headers={"X-Chef-Token": "my_lan_secret_token_999"},
     )
     assert bad_tok.status_code == 422
+
+
+def test_describe_preference_match_and_recommend_route_backfills_preference_match():
+    from app.main import get_sol_client
+    from app.models import RecommendationResult
+    from app.rag import describe_preference_match
+
+    sample_recipe = Recipe(
+        id="r1",
+        title="番茄炒蛋",
+        summary="经典酸甜下饭家常菜",
+        cook_minutes=10,
+        difficulty="简单",
+        equipment_used=["炒锅"],
+        calories_kcal=260,
+        match_percent=90,
+        matched_ingredients=["鸡蛋", "西红柿"],
+        missing_ingredients=[],
+        substitutions=[],
+        steps=[RecipeStep(id=1, title="滑炒鸡蛋", heat="中大火", instruction="快炒出锅", tip="嫩滑", timer_seconds=45)],
+    )
+
+    assert describe_preference_match(sample_recipe, ["口味:酸甜", "做法:快炒"]) == "贴合偏爱 · 酸甜 / 快炒"
+    assert describe_preference_match(sample_recipe, ["口味:酸甜"]) == "贴合偏爱 · 酸甜"
+    assert describe_preference_match(sample_recipe, ["口味:麻辣", "做法:烘烤"]) == ""
+    assert describe_preference_match(sample_recipe, []) == ""
+
+    class FakeSolClient:
+        async def structured(self, developer_prompt, user_text, model_cls, image=None):
+            return RecommendationResult(recipes=[sample_recipe])
+
+    app.dependency_overrides[get_sol_client] = lambda: FakeSolClient()
+    client = TestClient(app)
+    try:
+        resp = client.post(
+            "/api/v1/recipes/recommend",
+            json={
+                "ingredients": [{"name": "鸡蛋"}, {"name": "西红柿"}],
+                "profile": {
+                    "allergens": [],
+                    "excluded_foods": [],
+                    "spice_level": "微辣",
+                    "cuisines": ["家常菜"],
+                    "goals": ["美味均衡"],
+                    "equipment": ["炒锅"],
+                    "max_minutes": 30,
+                },
+                "combo_mode": "随心单菜",
+                "exclude_titles": [],
+                "taste_preferences": ["口味:酸甜", "做法:快炒"],
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["recipes"]) == 1
+        rec = data["recipes"][0]
+        assert rec["preference_match"] == "贴合偏爱 · 酸甜 / 快炒"
+        assert "HowToCook" in rec["rag_source"]
+    finally:
+        app.dependency_overrides.clear()

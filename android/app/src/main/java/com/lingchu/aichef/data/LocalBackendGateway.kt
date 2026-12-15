@@ -52,22 +52,26 @@ object HttpClients {
                 }
 
                 override fun onResponse(call: Call, response: Response) {
-                    response.use { resp ->
-                        val body = resp.body
-                        val text = if (body == null) {
-                            ""
-                        } else {
-                            val src = body.source()
-                            src.request(MAX_RESPONSE_BYTES + 1)
-                            if (src.buffer.size > MAX_RESPONSE_BYTES) {
-                                if (cont.isActive) {
-                                    cont.resumeWithException(IOException("服务端响应超出安全大小限制"))
+                    try {
+                        response.use { resp ->
+                            val body = resp.body
+                            val text = if (body == null) {
+                                ""
+                            } else {
+                                val src = body.source()
+                                src.request(MAX_RESPONSE_BYTES + 1)
+                                if (src.buffer.size > MAX_RESPONSE_BYTES) {
+                                    if (cont.isActive) {
+                                        cont.resumeWithException(IOException("服务端响应超出安全大小限制"))
+                                    }
+                                    return
                                 }
-                                return
+                                src.buffer.readUtf8()
                             }
-                            src.buffer.readUtf8()
+                            if (cont.isActive) cont.resume(resp.code to text)
                         }
-                        if (cont.isActive) cont.resume(resp.code to text)
+                    } catch (t: Throwable) {
+                        if (cont.isActive) cont.resumeWithException(t)
                     }
                 }
             })
@@ -188,10 +192,21 @@ class LocalBackendGateway(
 
     override suspend fun recommendRecipes(
         ingredients: List<IngredientInput>,
-        profile: UserProfile
+        profile: UserProfile,
+        comboMode: MealComboMode,
+        excludeTitles: List<String>,
+        tasteSummary: TastePreferenceSummary?
     ): Result<List<Recipe>> = runCatching {
         val url = EndpointValidator.appendPath(validatedBase(), "api/v1/recipes/recommend")
-        val payload = json.encodeToString(RecommendRequest(ingredients, profile))
+        val payload = json.encodeToString(
+            RecommendRequest(
+                ingredients = ingredients,
+                profile = profile,
+                comboMode = comboMode.label,
+                excludeTitles = excludeTitles,
+                tastePreferences = tasteSummary?.toPreferenceTokens().orEmpty()
+            )
+        )
         val req = Request.Builder()
             .url(url)
             .attachLanToken()

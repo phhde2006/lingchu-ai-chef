@@ -11,10 +11,9 @@ if not defined ADB (
 if not defined ADB if defined ANDROID_SDK_ROOT if exist "%ANDROID_SDK_ROOT%\platform-tools\adb.exe" set "ADB=%ANDROID_SDK_ROOT%\platform-tools\adb.exe"
 if not defined ADB if defined ANDROID_HOME if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "ADB=%ANDROID_HOME%\platform-tools\adb.exe"
 if not defined ADB if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
-if not defined ADB if exist "D:\AndroidToolchain\sdk\platform-tools\adb.exe" set "ADB=D:\AndroidToolchain\sdk\platform-tools\adb.exe"
 
-set "APK=%~dp0release\灵厨-v1.0.1.apk"
-if not exist "%APK%" if exist "%~dp0release\LingChu-v1.0.1.apk" set "APK=%~dp0release\LingChu-v1.0.1.apk"
+set "APK=%~dp0release\灵厨-v1.3.1.apk"
+if not exist "%APK%" if exist "%~dp0release\LingChu-v1.3.1.apk" set "APK=%~dp0release\LingChu-v1.3.1.apk"
 
 if not defined ADB (
     echo [错误] 未找到 adb.exe，请安装 Android SDK Platform-Tools 或配置环境变量 ADB_PATH / ANDROID_SDK_ROOT。
@@ -56,7 +55,7 @@ if not "%COUNT%"=="1" (
     echo [提示] 检测到多台在线设备，将默认操作最后识别到的设备: %SERIAL%
 )
 
-echo [2/4] 正在向设备 %SERIAL% 安装 灵厨-v1.0.1.apk ...
+echo [2/4] 正在向设备 %SERIAL% 安装 灵厨-v1.3.1.apk ...
 "%ADB%" -s "%SERIAL%" install -r "%APK%"
 if errorlevel 1 (
     echo [提示] 覆盖安装若提示签名不一致，将先卸载旧测试版再全新安装...
@@ -86,5 +85,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo [完成] 已成功安装并启动「灵厨」v1.0.1！请确保同时双击运行 启动灵厨后端.bat。
+echo [完成] 已成功安装并启动「灵厨」v1.3.1！请确保同时双击运行 启动灵厨后端.bat。
 pause
