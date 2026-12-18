@@ -58,6 +58,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import com.lingchu.aichef.data.RecommendationLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -113,6 +115,10 @@ fun PantryScanScreen(
     val health by vm.healthState.collectAsStateWithLifecycle()
     val recognizing by vm.recognizing.collectAsStateWithLifecycle()
     val ingredients by vm.ingredients.collectAsStateWithLifecycle()
+    val omitted by vm.omitted.collectAsStateWithLifecycle()
+    val mealSize = ingredients.count { it.id !in omitted }
+    val mealLimit = RecommendationLimits.INGREDIENTS
+    val selecting = ingredients.size > mealLimit || omitted.isNotEmpty()
     val previewBytes by vm.previewBytes.collectAsStateWithLifecycle()
     val notice by vm.scanNotice.collectAsStateWithLifecycle()
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
@@ -578,6 +584,15 @@ fun PantryScanScreen(
                     }
                 }
             } else {
+                if (selecting) item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("本餐已选 $mealSize 种，最多 $mealLimit 种", Modifier.weight(1f),
+                            color = if (mealSize > mealLimit) t.danger else t.textPrimary)
+                        TextButton(onClick = { vm.selectAllIngredients(mealSize == 0) }) {
+                            Text(if (mealSize == 0) "全选" else "取消全选")
+                        }
+                    }
+                }
                 items(ingredients, key = { it.id }) { item ->
                     BentoCard(
                         cornerRadius = 18.dp,
@@ -587,6 +602,10 @@ fun PantryScanScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            if (selecting) {
+                                Checkbox(checked = item.id !in omitted,
+                                    onCheckedChange = { vm.toggleMealIngredient(item.id) })
+                            }
                             // 分类色点底座
                             Box(
                                 modifier = Modifier
@@ -691,15 +710,16 @@ fun PantryScanScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            val ctaText = if (ingredients.isEmpty()) {
-                "请先添加食材"
-            } else {
-                "生成菜谱 (${ingredients.size})"
+            val ctaText = when {
+                ingredients.isEmpty() -> "请先添加食材"
+                mealSize == 0 -> "请勾选本餐食材"
+                mealSize > mealLimit -> "请勾选不超过 $mealLimit 种食材"
+                else -> "生成菜谱 ($mealSize)"
             }
             GradientPrimaryButton(
                 text = ctaText,
                 icon = Icons.Default.AutoAwesome,
-                enabled = ingredients.isNotEmpty() && !recognizing,
+                enabled = mealSize in 1..mealLimit && !recognizing,
                 onClick = { vm.recommendRecipes() },
                 modifier = Modifier.fillMaxWidth()
             )

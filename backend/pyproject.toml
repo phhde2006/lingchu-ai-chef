@@ -1,6 +1,6 @@
 [project]
 name = "lingchu-backend"
-version = "1.0.0"
+version = "1.4.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
@@ -17,3 +17,4 @@ dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

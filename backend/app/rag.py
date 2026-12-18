@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.models import Ingredient, Recipe, UserProfile
-from app.safety import _matcher, is_default_pantry_staple
+from app.safety import _clean_ing_key, _matcher, is_default_pantry_staple
 
 KB_PATH = Path(__file__).resolve().parent.parent / "data" / "recipes_kb.json"
 
@@ -65,10 +65,10 @@ def load_kb() -> tuple[KbRecipe, ...]:
 
 
 def _ing_match(a: str, b: str) -> bool:
-    al, bl = a.strip().lower(), b.strip().lower()
+    al, bl = _clean_ing_key(a), _clean_ing_key(b)
     if not al or not bl:
         return False
-    return al == bl or al in bl or bl in al
+    return al == bl
 
 
 def _is_safe(kb: KbRecipe, blocked_fn) -> bool:
@@ -99,7 +99,7 @@ def retrieve_for_recommend(
         return []
 
     blocked = _matcher([*profile.allergens, *profile.excluded_foods])
-    user_ings = [i.name.strip() for i in ingredients if i.name.strip()]
+    user_ings = {_clean_ing_key(i.name) for i in ingredients if i.name.strip()}
     excl = {t.strip().lower() for t in (exclude_titles or []) if t.strip()}
 
     pref_flavors: set[str] = set()
@@ -120,13 +120,15 @@ def retrieve_for_recommend(
     for kb in kb_list:
         if kb.title.strip().lower() in excl:
             continue
-        if not _is_safe(kb, blocked):
-            continue
-        core = [x for x in kb.ingredients if not is_default_pantry_staple(x)]
+        by_key = {}
+        for item in kb.ingredients:
+            if not is_default_pantry_staple(item):
+                by_key.setdefault(_clean_ing_key(item), item)
+        core = list(by_key.values())
         if not core:
             continue
-        matched = [c for c in core if any(_ing_match(u, c) for u in user_ings)]
-        if not matched:
+        matched = [c for k, c in by_key.items() if k and k in user_ings]
+        if not matched or not _is_safe(kb, blocked):
             continue
         missing = [c for c in core if c not in matched]
 

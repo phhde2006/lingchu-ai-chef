@@ -152,7 +152,15 @@ object ResponsesProtocolParser {
         return unwrapJsonText(rawText)
     }
 
-    fun parseStreamEvent(type: String?, data: String): StreamEvent? {
+    fun parseStreamEvent(type: String?, data: String): StreamEvent? =
+        parseStreamEvents(type, data).lastOrNull()
+
+    /** 末片可以同时含正文和结束原因，必须按顺序交付。 */
+    fun parseStreamEvents(type: String?, data: String): List<StreamEvent> = buildList {
+        parseFrame(type, data) { add(it) }?.let { add(it) }
+    }
+
+    private fun parseFrame(type: String?, data: String, deltaOut: (StreamEvent.Delta) -> Unit): StreamEvent? {
         val trimmed = data.trim()
         if (trimmed.isEmpty()) return null
         if (trimmed == "[DONE]") return StreamEvent.Done("chat-done")
@@ -180,7 +188,7 @@ object ResponsesProtocolParser {
                 return StreamEvent.Error("回答触发上游内容安全过滤，请调整问题重试", retryable = false)
             }
             if (!content.isNullOrEmpty()) {
-                return StreamEvent.Delta(content)
+                deltaOut(StreamEvent.Delta(content))
             }
             if (finishReason == "length") {
                 return StreamEvent.Error("回答达到长度上限被截断，请精简问题重试", retryable = true)
@@ -524,7 +532,7 @@ class DirectResponsesGateway(
             }
         )
         val rawRecipes = json.decodeFromString<DirectRecommendPayload>(contentText).recipes
-        val safeRecipes = SafetyFilter.filterAndScore(rawRecipes, profile, ingredients)
+        val safeRecipes = SafetyFilter.filterAndScore(rawRecipes, profile, ingredients, comboMode, excludeTitles)
         val ragTitles = ragHits.map { it.recipe.title }
         safeRecipes.map { recipe ->
             val matchedKb = ragTitles.firstOrNull { kbTitle ->
@@ -735,16 +743,19 @@ class DirectResponsesGateway(
 
                     var eventType: String? = null
                     val dataLines = ArrayList<String>()
-                    var doneEmitted = false
                     var anyDeltaEmitted = false
 
-                    fun flushFrame(): StreamEvent? {
-                        if (dataLines.isEmpty() && eventType == null) return null
-                        val joined = dataLines.joinToString("\n")
-                        val evName = eventType
+                    suspend fun flushFrame(): Boolean {
+                        if (dataLines.isEmpty() && eventType == null) return false
+                        val events = ResponsesProtocolParser.parseStreamEvents(eventType, dataLines.joinToString("\n"))
                         dataLines.clear()
                         eventType = null
-                        return ResponsesProtocolParser.parseStreamEvent(evName, joined)
+                        for (event in events) {
+                            emit(event)
+                            if (event !is StreamEvent.Delta) return true
+                            anyDeltaEmitted = true
+                        }
+                        return false
                     }
 
                     while (!source.exhausted()) {
@@ -752,22 +763,7 @@ class DirectResponsesGateway(
                         val rawLine = source.readUtf8Line() ?: break
                         val line = rawLine.trimEnd('\r')
                         if (line.isEmpty()) {
-                            when (val ev = flushFrame()) {
-                                is StreamEvent.Delta -> {
-                                    anyDeltaEmitted = true
-                                    emit(ev)
-                                }
-                                is StreamEvent.Done -> {
-                                    doneEmitted = true
-                                    emit(ev)
-                                    return@flow
-                                }
-                                is StreamEvent.Error -> {
-                                    emit(ev)
-                                    return@flow
-                                }
-                                null -> Unit
-                            }
+                            if (flushFrame()) return@flow
                             continue
                         }
                         if (line.startsWith(":")) continue
@@ -780,26 +776,8 @@ class DirectResponsesGateway(
                     }
 
                     // 处理末尾可能没有空行结尾的最后一帧
-                    when (val tail = flushFrame()) {
-                        is StreamEvent.Delta -> {
-                            anyDeltaEmitted = true
-                            emit(tail)
-                        }
-                        is StreamEvent.Done -> {
-                            doneEmitted = true
-                            emit(tail)
-                            return@flow
-                        }
-                        is StreamEvent.Error -> {
-                            emit(tail)
-                            return@flow
-                        }
-                        null -> Unit
-                    }
-
-                    if (doneEmitted) {
-                        return@flow
-                    } else if (anyDeltaEmitted) {
+                    if (flushFrame()) return@flow
+                    if (anyDeltaEmitted) {
                         emit(StreamEvent.Error("网络连接提前中断，回答可能不完整，请重试", retryable = true))
                         return@flow
                     } else {

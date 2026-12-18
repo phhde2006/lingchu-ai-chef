@@ -427,6 +427,7 @@ internal fun RecipeBentoCard(
     isInCombo: Boolean,
     isUnlockMode: Boolean = false,
     conflictRestrictions: List<String>,
+    profileReady: Boolean,
     onToggleFavorite: () -> Unit,
     onToggleCombo: () -> Unit,
     onDismissRecipe: (() -> Unit)? = null,
@@ -435,6 +436,7 @@ internal fun RecipeBentoCard(
     onClick: () -> Unit
 ) {
     val t = LingChuDesign.tokens
+    val allowed = profileReady && conflictRestrictions.isEmpty()
     val matchPct = recipe.matchPercent.coerceIn(0, 100)
     var addedMissingFeedback by remember(recipe.id) { mutableStateOf(false) }
     val realMissingPreview = remember(recipe.missingIngredients) {
@@ -442,7 +444,7 @@ internal fun RecipeBentoCard(
     }
 
     BentoCard(
-        onClick = if (recipe.steps.isNotEmpty()) onClick else null,
+        onClick = if (allowed && recipe.steps.isNotEmpty()) onClick else null,
         borderColor = if (rank == 1) t.accentPrimary.copy(alpha = 0.42f) else t.borderHairline,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -460,7 +462,7 @@ internal fun RecipeBentoCard(
             ) {
                 Icon(Icons.Default.AddShoppingCart, contentDescription = null, tint = t.amber, modifier = Modifier.size(16.dp))
                 Text(
-                    text = "补买：${realMissingPreview.take(2).joinToString("、")}",
+                    text = "补买：${realMissingPreview.joinToString("、")}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = t.amber
@@ -775,7 +777,7 @@ internal fun RecipeBentoCard(
         }
 
         // 缺料一键转买菜清单按钮
-        if (realMissing.isNotEmpty()) {
+        if (allowed && realMissing.isNotEmpty()) {
             val cartBtnShape = RoundedCornerShape(12.dp)
             Row(
                 modifier = Modifier
@@ -820,7 +822,7 @@ internal fun RecipeBentoCard(
         }
 
         // 缺料智能替代卡片
-        if (recipe.substitutions.isNotEmpty()) {
+        if (allowed && recipe.substitutions.isNotEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -850,7 +852,7 @@ internal fun RecipeBentoCard(
             }
         }
 
-        if (recipe.steps.isNotEmpty()) {
+        if (allowed && recipe.steps.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

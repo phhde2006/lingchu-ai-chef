@@ -68,28 +68,21 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
 
     val size: Int get() = recipes.size
 
-    private fun isIngredientMatch(userIng: String, kbIng: String): Boolean {
-        val u = userIng.trim().lowercase()
-        val k = kbIng.trim().lowercase()
-        if (u.isEmpty() || k.isEmpty()) return false
-        return u == k || u.contains(k) || k.contains(u)
-    }
+    private fun matcher(profile: UserProfile?) =
+        SafetyFilter.matcher(profile?.let { it.allergens + it.excludedFoods }.orEmpty())
 
-    private fun isSafeForProfile(kb: KbRecipe, profile: UserProfile?): Boolean {
-        if (profile == null) return true
-        val blockedTerms = (profile.allergens + profile.excludedFoods).filter { it.isNotBlank() }
-        if (blockedTerms.isEmpty()) return true
-        val probe = Recipe(
-            id = kb.id,
-            title = kb.title,
-            summary = listOf(kb.summary, kb.category, kb.flavors.joinToString(" "), kb.methods.joinToString(" "))
-                .filter { it.isNotBlank() }.joinToString(" "),
-            cookMinutes = 10,
-            difficulty = kb.difficulty,
-            matchedIngredients = kb.ingredients + kb.staples + listOfNotNull(kb.quantities.takeIf { it.isNotBlank() }),
-            steps = listOf(RecipeStep(1, "步骤", kb.stepsBrief.ifBlank { kb.title }, tip = kb.quantities))
-        )
-        return SafetyFilter.isRecipeSafeForProfile(probe, profile)
+    private fun isSafe(kb: KbRecipe, blocked: (String) -> Boolean): Boolean =
+        !blocked(kb.title) && !blocked(kb.summary) && !blocked(kb.category) &&
+            !kb.flavors.any(blocked) && !kb.methods.any(blocked) &&
+            !kb.ingredients.any(blocked) && !kb.staples.any(blocked) &&
+            !blocked(kb.quantities) && !blocked(kb.stepsBrief)
+
+    private val coreByRecipe by lazy {
+        recipes.associate { kb ->
+            kb.id to kb.ingredients.filterNot(SafetyFilter::isDefaultPantryStaple)
+                .distinctBy(SafetyFilter::cleanIngredientKey)
+                .associateBy(SafetyFilter::cleanIngredientKey)
+        }
     }
 
     fun retrieveForRecommend(
@@ -102,7 +95,8 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
     ): List<RagRecipeHit> {
         if (recipes.isEmpty() || ingredients.isEmpty() || topK <= 0) return emptyList()
 
-        val userIngs = ingredients.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct()
+        val blocked = matcher(profile)
+        val userIngs = ingredients.map { SafetyFilter.cleanIngredientKey(it.name) }.filter { it.isNotEmpty() }.toSet()
         val excludedSet = excludeTitles.map { it.trim().lowercase() }.toSet()
         val preferredFlavors = tasteSummary?.topFlavors?.take(3)?.map { it.first }?.toSet().orEmpty()
         val preferredMethods = tasteSummary?.topMethods?.take(2)?.map { it.first }?.toSet().orEmpty()
@@ -110,21 +104,20 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
 
         val candidates = recipes.mapNotNull { kb ->
             if (kb.title.trim().lowercase() in excludedSet) return@mapNotNull null
-            if (!isSafeForProfile(kb, profile)) return@mapNotNull null
-
-            val coreIngs = kb.ingredients.filterNot { SafetyFilter.isDefaultPantryStaple(it) }
+            val byName = coreByRecipe.getValue(kb.id)
+            val coreIngs = byName.values
             if (coreIngs.isEmpty()) return@mapNotNull null
 
-            val matched = coreIngs.filter { kbIng -> userIngs.any { u -> isIngredientMatch(u, kbIng) } }
+            val matched = byName.filterKeys { it in userIngs }.values.toList()
             val missing = coreIngs.filterNot { it in matched }
 
             // 至少要命中 1 样现有食材
-            if (matched.isEmpty()) return@mapNotNull null
+            if (matched.isEmpty() || !isSafe(kb, blocked)) return@mapNotNull null
 
             val overlapRatio = matched.size.toDouble() / coreIngs.size.toDouble()
             val hitFlavorTags = kb.flavors.filter { it in preferredFlavors }
             val hitMethodTags = kb.methods.filter { it in preferredMethods }
-            val hitPrefIng = coreIngs.any { ci -> preferredIngs.any { pi -> isIngredientMatch(pi, ci) } }
+            val hitPrefIng = preferredIngs.any { SafetyFilter.cleanIngredientKey(it) in byName }
 
             // 口味偏好作为部分权重（约 30% 量级，不淹没食材匹配）
             val tasteBonus = (hitFlavorTags.size * 0.14 + hitMethodTags.size * 0.10 + if (hitPrefIng) 0.08 else 0.0)
@@ -181,9 +174,9 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
         val query = "${currentRecipeTitle.orEmpty()} $question".trim().lowercase()
         if (query.isEmpty()) return emptyList()
 
+        val blocked = matcher(profile)
         return recipes.mapNotNull { kb ->
             if (kb.title.isBlank()) return@mapNotNull null
-            if (!isSafeForProfile(kb, profile)) return@mapNotNull null
             var score = 0.0
             val titleLow = kb.title.lowercase()
             if (!currentRecipeTitle.isNullOrBlank() &&
@@ -201,7 +194,7 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
             kb.methods.forEach { md ->
                 if (query.contains(md.lowercase())) score += 1.0
             }
-            if (score <= 0.0) null else (kb to score)
+            if (score <= 0.0 || !isSafe(kb, blocked)) null else (kb to score)
         }.sortedByDescending { it.second }.take(topK).map { it.first }
     }
 

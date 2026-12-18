@@ -20,30 +20,14 @@ CATEGORY_MAP = {
     "vegetable_dish": "素菜",
 }
 
-# 与客户端 SafetyFilter / 后端 safety.py 对齐的厨房默认常备油盐干香料
-DEFAULT_STAPLES = {
-    "油", "食用油", "植物油", "菜籽油", "玉米油", "葵花籽油", "调和油", "色拉油", "大豆油", "橄榄油", "猪油", "香油", "芝麻油", "麻油",
-    "盐", "食盐", "细盐", "海盐",
-    "糖", "白糖", "白砂糖", "冰糖", "红糖", "绵白糖",
-    "生抽", "老抽", "酱油", "味极鲜", "蒸鱼豉油",
-    "醋", "米醋", "陈醋", "白醋", "香醋", "镇江香醋",
-    "料酒", "黄酒", "花雕酒",
-    "鸡精", "味精", "蚝油", "耗油", "鸡粉",
-    "淀粉", "玉米淀粉", "生粉", "红薯淀粉", "土豆淀粉", "水淀粉", "芡粉",
-    "干辣椒", "辣椒干", "辣椒粉", "辣椒面", "干红辣椒", "红干椒", "辣椒段", "辣椒油",
-    "花椒", "花椒粒", "花椒粉", "麻椒", "青花椒",
-    "八角", "大料", "桂皮", "香叶", "小茴香", "草果", "丁香", "白芷",
-    "孜然", "孜然粉", "孜然粒", "五香粉", "十三香",
-    "胡椒粉", "白胡椒粉", "黑胡椒粉", "黑胡椒", "白胡椒",
-    "豆瓣酱", "郫县豆瓣酱", "黄豆酱", "甜面酱", "辣酱", "番茄酱", "番茄沙司",
-    "水", "清水", "温水", "开水", "热水", "凉白开", "冷水", "纯净水",
-}
+RULE_PATH = Path(__file__).resolve().parents[1] / "contracts/food/lingchu-rules.json"
+DEFAULT_STAPLES = set(json.loads(RULE_PATH.read_text(encoding="utf-8"))["staples"])
 
 # 剔除「必备原料和工具」中混入的纯厨具词
 TOOL_WORDS = (
     "锅", "铲", "勺", "碗", "盘", "刀", "砧板", "菜板", "筷", "烤箱", "微波炉",
     "空气炸锅", "电磁炉", "燃气灶", "电饭煲", "电饭锅", "高压锅", "蒸笼", "打蛋器",
-    "保鲜膜", "锡纸", "油纸", "厨房纸", "漏勺", "滤网", "盆", "搅拌机", "破壁机",
+    "冰箱", "擦丝器", "耐热容器", "容器", "保鲜袋", "烤架", "保鲜膜", "锡纸", "油纸", "厨房纸", "漏勺", "滤网", "盆", "搅拌机", "破壁机",
     "料理机", "擀面杖", "模具", "温度计", "电子秤", "量杯", "夹子", "刷子", "削皮器",
 )
 
@@ -84,7 +68,9 @@ def normalize_ingredient_name(raw: str) -> str:
     s = clean_md(raw)
     # 去掉括号说明、冒号后数量、数字单位等
     s = re.split(r"[（(：:，,、/]", s)[0].strip()
-    s = re.sub(r"^[0-9０-９一二三四五六七八九十两半\.\-~～]+\s*(克|g|kg|斤|两|毫升|ml|升|L|勺|汤匙|茶匙|个|颗|根|片|块|把|朵|瓣|段|只|条|碗|杯|滴|盒|袋|包|支)?\s*", "", s, flags=re.IGNORECASE)
+    # “五花肉、三文鱼、八角、十三香”中的数字是食材名的一部分。
+    s = re.sub(r"^\d+(?:\.\d+)?\s*cm\s*", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"^(?:[0-9０-９.\-~～]+|[一二三四五六七八九十两半]+)\s*(?:克|kg|g|斤|两|毫升|ml|升|L|勺|汤匙|茶匙|个|颗|根|片|块|把|朵|瓣|段|只|条|碗|杯|滴|盒|袋|包|支)\s*(?=\S)", "", s, flags=re.IGNORECASE)
     s = re.sub(r"\s*[0-9０-９\.]+.*$", "", s)
     s = re.sub(r"(适量|少许|若干|可选|即可|左右|约)$", "", s).strip()
     return s.strip(" -·•*+=")
@@ -150,9 +136,13 @@ def parse_markdown_recipe(md_path: Path, category_key: str, idx: int) -> dict | 
             for l in sec_lines:
                 stripped = l.strip()
                 if stripped.startswith(("*", "-", "+")):
-                    item = normalize_ingredient_name(stripped[1:].strip())
-                    if item and not is_tool_item(item):
-                        raw_ings.append(item)
+                    entry = stripped[1:].strip()
+                    # 带长度和多种用量的备料行，按并列项拆分；括号内的解释不作为原料。
+                    parts = re.split(r"[、，]", entry) if re.match(r"^\d+\s*cm\b", entry, re.I) else [entry]
+                    for part in parts:
+                        item = normalize_ingredient_name(re.sub(r"各\s*\d+.*$", "", part))
+                        if item and not is_tool_item(item):
+                            raw_ings.append(item)
 
     # 提取量化配比
     qty_items: list[str] = []

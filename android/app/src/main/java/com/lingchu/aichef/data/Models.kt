@@ -55,6 +55,15 @@ data class RecommendRequest(
     @SerialName("taste_preferences") val tastePreferences: List<String> = emptyList()
 )
 
+object RecommendationLimits {
+    const val INGREDIENTS = 40
+    const val EXCLUSIONS = 20
+
+    fun exclusions(current: List<String>, dismissed: Collection<String>) =
+        (current + dismissed).map { it.trim() }.filter { it.isNotEmpty() }
+            .asReversed().distinctBy(SafetyFilter::titleKey).take(EXCLUSIONS).reversed()
+}
+
 enum class MealComboMode(val label: String, val subtitle: String, val promptHint: String) {
     SINGLE(
         label = "随心单菜",
@@ -140,7 +149,8 @@ data class ChatMessage(
     val role: String, // "user" or "assistant"
     val content: String,
     @SerialName("error_message") val errorMessage: String? = null,
-    @SerialName("was_stopped") val wasStopped: Boolean = false
+    @SerialName("was_stopped") val wasStopped: Boolean = false,
+    @SerialName("context_step_id") val contextStepId: Int? = null
 ) {
     val isCompleteSuccess: Boolean
         get() = errorMessage == null && !wasStopped && content.isNotBlank()
@@ -432,21 +442,7 @@ object RecipeFavoritesMutations {
     /** 检测收藏的历史菜谱是否触碰用户最新修改的过敏原或忌口 */
     fun findConflictingRestrictions(recipe: Recipe, profile: UserProfile?): List<String> {
         if (profile == null) return emptyList()
-        val watchList = (profile.allergens + profile.excludedFoods)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
-        if (watchList.isEmpty()) return emptyList()
-
-        val corpus = buildString {
-            append(recipe.title).append(' ')
-            append(recipe.summary).append(' ')
-            recipe.matchedIngredients.forEach { append(it).append(' ') }
-            recipe.missingIngredients.forEach { append(it).append(' ') }
-            recipe.steps.forEach { append(it.instruction).append(' ') }
-        }.lowercase()
-
-        return watchList.filter { corpus.contains(it.lowercase()) }
+        return SafetyFilter.conflictingTerms(recipe, profile)
     }
 }
 
@@ -622,13 +618,26 @@ object RecipeNormalizer {
         if (prepOnlyRegex.containsMatchIn(text) && !activeCookRegex.containsMatchIn(text)) {
             return null
         }
+        // 保留与明确说明一致的计时。拆开单位避免把“8分钟”误读成秒。
+        val duration = Regex("""(?<![\d.])(\d+)\s*(分钟|秒钟|秒)""").findAll(text).toList()
+        if (duration.isNotEmpty()) {
+            val seconds = duration.sumOf {
+                (it.groupValues[1].toLongOrNull() ?: 0L).coerceAtMost(14400L) *
+                    if (it.groupValues[2] == "分钟") 60L else 1L
+            }
+            if (seconds == raw.toLong()) return raw
+            // 多段动作、区间或与原文矛盾的时间不自动截短，避免倒计时与朗读相反。
+            if (duration.size == 1 && seconds in 1L..14400L &&
+                !Regex("""\d\s*[-~～至到]\s*\d""").containsMatchIn(text)) return seconds.toInt()
+            return null
+        }
         // 爆香步骤一般 10~45 秒，超过 90 秒明显不合理
         if ((text.contains("爆香") || text.contains("炝锅")) && !slowCookRegex.containsMatchIn(text) && raw > 90) {
             return 30
         }
         // 非慢炖/蒸烤/腌制类的单步快炒，不应超过 6 分钟或超过整菜预计耗时
         val isSlow = slowCookRegex.containsMatchIn(text)
-        if (!isSlow && raw > 360) {
+        if (!isSlow && raw > 360 && Regex("(快炒|翻炒|滑炒|爆炒|煎制)").containsMatchIn(text)) {
             val cap = (cookMinutes.coerceIn(5, 30) * 60 / 2).coerceIn(90, 240)
             return cap
         }
@@ -643,7 +652,9 @@ object RecipeNormalizer {
             if (validSteps.isEmpty()) return@mapIndexedNotNull null
 
             val rawId = recipe.id.trim().ifEmpty { "recipe_${rIdx + 1}" }
-            val uniqueRecipeId = if (seenRecipeIds.add(rawId)) rawId else "${rawId}_${rIdx + 1}"
+            var uniqueRecipeId = rawId
+            var suffix = rIdx + 1
+            while (!seenRecipeIds.add(uniqueRecipeId)) uniqueRecipeId = rawId + "_" + suffix++
 
             val seenStepIds = HashSet<Int>()
             val normalizedSteps = validSteps.mapIndexed { sIdx, step ->

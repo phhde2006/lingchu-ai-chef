@@ -43,7 +43,7 @@ from app.rag import (
     retrieve_for_chef_ask,
     retrieve_for_recommend,
 )
-from app.safety import contains_allergen_term, filter_recipes
+from app.safety import AnswerGuard, filter_recipes
 from app.sol_client import SolClient, default_http_client
 
 INTERNAL_ERROR = (500, "internal_error", "服务暂时无法处理请求。", True)
@@ -53,11 +53,6 @@ TRUSTED_LOCAL_CLIENTS = frozenset({"127.0.0.1", "::1", "testclient"})
 
 IMAGE_SEM = asyncio.Semaphore(2)
 MODEL_SEM = asyncio.Semaphore(4)
-
-ALLERGEN_REMINDER = (
-    "\n\n⚠️ 过敏安全提示：上述内容提及了与你过敏原相关的食材或衍生调料词，实际操作前请仔细核对配料表。"
-)
-
 
 def error_response(error: ServiceError, request_id: str) -> JSONResponse:
     body = ErrorResponse(error=error.detail, request_id=request_id)
@@ -162,7 +157,7 @@ async def lifespan(app: FastAPI):
         await http_client.aclose()
 
 
-app = FastAPI(title="LingChu API", version="1.0.1", lifespan=lifespan)
+app = FastAPI(title="LingChu API", version="1.4.0", lifespan=lifespan)
 app.add_middleware(SecurityAndContextMiddleware)
 
 # 仅当显式配置了白名单域名时才在外层启用 CORS（原生 Android 无需通配 CORS）
@@ -265,7 +260,7 @@ class ChefEventStream(Response):
         client: SolClient,
         dev_prompt: str,
         user_text: str,
-        allergens: list[str],
+        guard: AnswerGuard,
         request_id: str,
     ):
         super().__init__(headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
@@ -274,12 +269,11 @@ class ChefEventStream(Response):
         self.client = client
         self.dev_prompt = dev_prompt
         self.user_text = user_text
-        self.allergens = allergens
+        self.guard = guard
         self.request_id = request_id
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         started = False
-        collected: list[str] = []
         async with create_task_group() as group:
             async def listen_disconnect() -> None:
                 while True:
@@ -300,11 +294,12 @@ class ChefEventStream(Response):
                         await send({"type": "http.response.start", "status": 200, "headers": self.raw_headers})
                         started = True
                         async for delta in deltas:
-                            collected.append(delta)
-                            await send_chunk(_sse("delta", {"text": delta}))
-                full_answer = "".join(collected)
-                if self.allergens and contains_allergen_term(full_answer, self.allergens):
-                    await send_chunk(_sse("delta", {"text": ALLERGEN_REMINDER}))
+                            safe = self.guard.feed(delta)
+                            if safe:
+                                await send_chunk(_sse("delta", {"text": safe}))
+                tail = self.guard.feed("", final=True)
+                if tail:
+                    await send_chunk(_sse("delta", {"text": tail}))
                 await send_chunk(_sse("done", {"request_id": self.request_id}), False)
             except Exception as exc:
                 error = exc if isinstance(exc, ServiceError) else ServiceError(*INTERNAL_ERROR)
@@ -412,7 +407,10 @@ async def recommend(
     )
     async with MODEL_SEM:
         result = await client.structured(dev_prompt, _json(body.model_dump()), RecommendationResult)
-    safe = filter_recipes(result.recipes, body.profile, available_ingredients=body.ingredients)
+    safe = filter_recipes(
+        result.recipes, body.profile, body.ingredients,
+        exclude_titles=body.exclude_titles, unlock_mode=unlock_mode,
+    )
     rag_titles = [h.recipe.title for h in rag_hits]
     enriched = []
     for rec in safe:
@@ -439,9 +437,7 @@ async def ask(
     dev_prompt, user_text = _chef_prompts(body)
     async with MODEL_SEM:
         answer_text = await client.answer(dev_prompt, user_text)
-    allergens = body.profile.allergens if body.profile else []
-    if allergens and contains_allergen_term(answer_text, allergens):
-        answer_text += ALLERGEN_REMINDER
+    answer_text = AnswerGuard(body.profile).feed(answer_text, final=True)
     return ChefAskResponse(answer=answer_text, request_id=request.state.request_id)
 
 
@@ -456,8 +452,7 @@ async def ask_stream(
     client: SolClient = Depends(get_sol_client),
 ):
     dev_prompt, user_text = _chef_prompts(body)
-    allergens = body.profile.allergens if body.profile else []
-    return ChefEventStream(client, dev_prompt, user_text, allergens, request.state.request_id)
+    return ChefEventStream(client, dev_prompt, user_text, AnswerGuard(body.profile), request.state.request_id)
 
 
 if __name__ == "__main__":

@@ -12,8 +12,8 @@ if not defined ADB if defined ANDROID_SDK_ROOT if exist "%ANDROID_SDK_ROOT%\plat
 if not defined ADB if defined ANDROID_HOME if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "ADB=%ANDROID_HOME%\platform-tools\adb.exe"
 if not defined ADB if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
 
-set "APK=%~dp0release\灵厨-v1.3.1.apk"
-if not exist "%APK%" if exist "%~dp0release\LingChu-v1.3.1.apk" set "APK=%~dp0release\LingChu-v1.3.1.apk"
+set "APK=%~dp0release\灵厨-v1.4.0.apk"
+if not exist "%APK%" if exist "%~dp0release\LingChu-v1.4.0.apk" set "APK=%~dp0release\LingChu-v1.4.0.apk"
 
 if not defined ADB (
     echo [错误] 未找到 adb.exe，请安装 Android SDK Platform-Tools 或配置环境变量 ADB_PATH / ANDROID_SDK_ROOT。
@@ -51,21 +51,26 @@ if "%COUNT%"=="0" (
     exit /b 1
 )
 
-if not "%COUNT%"=="1" (
-    echo [提示] 检测到多台在线设备，将默认操作最后识别到的设备: %SERIAL%
+if "%COUNT%"=="1" goto install
+echo [提示] 有多台设备在线，请输入上面列出的目标设备序列号。
+set "SERIAL="
+set /p "SERIAL=目标序列号（直接回车退出）: "
+if not defined SERIAL goto cancelled
+setlocal EnableDelayedExpansion
+for /f "skip=1 tokens=1,2" %%A in ('"%ADB%" devices') do (
+    if "%%B"=="device" if "%%A"=="!SERIAL!" goto install
 )
+:cancelled
+echo [取消] 未选择有效设备。
+exit /b 1
 
-echo [2/4] 正在向设备 %SERIAL% 安装 灵厨-v1.3.1.apk ...
+:install
+echo [2/4] 正在向设备 %SERIAL% 安装 灵厨-v1.4.0.apk ...
 "%ADB%" -s "%SERIAL%" install -r "%APK%"
 if errorlevel 1 (
-    echo [提示] 覆盖安装若提示签名不一致，将先卸载旧测试版再全新安装...
-    "%ADB%" -s "%SERIAL%" uninstall com.lingchu.aichef >nul 2>nul
-    "%ADB%" -s "%SERIAL%" install "%APK%"
-    if errorlevel 1 (
-        echo [安装失败] 请确认手机开发者选项已开启「USB 安装」，并在手机弹窗点击允许安装。
-        pause
-        exit /b 1
-    )
+    echo [安装失败] 已停止，不会卸载旧应用。请检查上方错误、剩余空间、USB 授权和应用签名。
+    pause
+    exit /b 1
 )
 
 echo [3/4] 正在建立 USB 端口转发 (手机 127.0.0.1:18790 → 电脑 127.0.0.1:18790) ...
@@ -85,5 +90,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo [完成] 已成功安装并启动「灵厨」v1.3.1！请确保同时双击运行 启动灵厨后端.bat。
+echo [完成] 已成功安装并启动「灵厨」v1.4.0！请确保同时双击运行 启动灵厨后端.bat。
 pause

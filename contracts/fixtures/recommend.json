@@ -1,0 +1,60 @@
+{
+  "request": {
+    "ingredients": [
+      {
+        "name": "土豆",
+        "amount": null
+      }
+    ],
+    "profile": {
+      "allergens": [],
+      "excluded_foods": [],
+      "spice_level": "微辣",
+      "cuisines": [],
+      "goals": [],
+      "equipment": [],
+      "max_minutes": 30
+    },
+    "combo_mode": "补料解锁",
+    "exclude_titles": [
+      "前菜"
+    ],
+    "taste_preferences": [
+      "口味:酸甜"
+    ]
+  },
+  "response": {
+    "recipes": [
+      {
+        "id": "1",
+        "title": "土豆烧牛肉",
+        "summary": "",
+        "cook_minutes": 12,
+        "difficulty": "简单",
+        "equipment_used": [],
+        "calories_kcal": 120,
+        "match_percent": 50,
+        "matched_ingredients": [
+          "土豆"
+        ],
+        "missing_ingredients": [
+          "牛肉"
+        ],
+        "substitutions": [],
+        "steps": [
+          {
+            "id": 1,
+            "title": "烧制",
+            "heat": "中火",
+            "instruction": "翻炒",
+            "tip": "",
+            "timer_seconds": 90
+          }
+        ],
+        "rag_source": "HowToCook",
+        "preference_match": "酸甜"
+      }
+    ],
+    "request_id": "fixture"
+  }
+}

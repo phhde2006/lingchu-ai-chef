@@ -67,6 +67,7 @@ class PreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("app_theme_mode")
         val LEGACY_PLAIN_API_KEY = stringPreferencesKey("direct_api_key")
         val PANTRY_JSON = stringPreferencesKey("persisted_pantry_json")
+        val RECENT_MODE = stringPreferencesKey("recent_recipe_mode")
         val RECENT_RECIPES_JSON = stringPreferencesKey("recent_recipes_json")
         val FAVORITE_RECIPES_JSON = stringPreferencesKey("favorite_recipes_json")
         val SHOPPING_LIST_JSON = stringPreferencesKey("shopping_list_json")
@@ -149,7 +150,8 @@ class PreferencesRepository(private val context: Context) {
     }
 
     /** 在 DataStore 单一事务内原子读取并修改档案；若原档案已损坏则中止写入避免误清过敏原。 */
-    suspend fun updateProfileAtomic(transform: (UserProfile) -> UserProfile) {
+    suspend fun updateProfileAtomic(transform: (UserProfile) -> UserProfile): Long? {
+        var savedVersion: Long? = null
         context.dataStore.edit { prefs ->
             val raw = prefs[Keys.PROFILE_JSON]
             val current = if (raw.isNullOrBlank()) {
@@ -167,7 +169,9 @@ class PreferencesRepository(private val context: Context) {
             val nextVer = (prefs[Keys.PROFILE_VERSION] ?: 1L) + 1L
             prefs[Keys.PROFILE_JSON] = json.encodeToString(updated)
             prefs[Keys.PROFILE_VERSION] = nextVer
+            savedVersion = nextVer
         }
+        return savedVersion
     }
 
     suspend fun resetCorruptedProfile() {
@@ -237,17 +241,19 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun loadRecentRecipes(): List<Recipe> {
+    suspend fun loadRecentRecipes(): Pair<MealComboMode, List<Recipe>> {
         val prefs = context.dataStore.data.first()
-        return prefs[Keys.RECENT_RECIPES_JSON]?.let { raw ->
+        val mode = MealComboMode.entries.firstOrNull { it.name == prefs[Keys.RECENT_MODE] } ?: MealComboMode.SINGLE
+        return mode to (prefs[Keys.RECENT_RECIPES_JSON]?.let { raw ->
             runCatching {
                 RecipeNormalizer.normalizeRecipes(json.decodeFromString<List<Recipe>>(raw))
             }.getOrNull()
-        } ?: emptyList()
+        } ?: emptyList())
     }
 
-    suspend fun saveRecentRecipes(recipes: List<Recipe>) {
+    suspend fun saveRecentRecipes(recipes: List<Recipe>, mode: MealComboMode) {
         context.dataStore.edit { prefs ->
+            prefs[Keys.RECENT_MODE] = mode.name
             prefs[Keys.RECENT_RECIPES_JSON] = json.encodeToString(recipes.take(10))
         }
     }

@@ -30,10 +30,13 @@ android {
         applicationId = "com.lingchu.aichef"
         minSdk = 29
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.3.1"
+        versionCode = 9
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    sourceSets.getByName("main").resources.srcDir("../../contracts/food")
+    sourceSets.getByName("test").resources.srcDir("../../contracts/fixtures")
 
     signingConfigs {
         create("release") {
@@ -72,6 +75,11 @@ android {
             )
         }
         debug {
+            if (providers.gradleProperty("preview").orNull == "true") {
+                applicationIdSuffix = ".preview"
+                versionNameSuffix = "-preview"
+                resValue("string", "app_name", "灵厨预览")
+            }
             isMinifyEnabled = false
         }
     }

@@ -217,7 +217,7 @@ class LocalBackendGateway(
             throw IllegalStateException(parseError(text, "菜谱推荐失败 ($code)").message)
         }
         val decoded = json.decodeFromString<RecommendResponse>(text)
-        SafetyFilter.filterAndScore(decoded.recipes, profile, ingredients)
+        SafetyFilter.filterAndScore(decoded.recipes, profile, ingredients, comboMode, excludeTitles)
     }
 
     override fun streamChefAsk(request: ChefAskRequest): Flow<StreamEvent> = callbackFlow {

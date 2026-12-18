@@ -65,6 +65,9 @@ fun RecipesScreen(vm: MainViewModel) {
     val recommending by vm.recommending.collectAsStateWithLifecycle()
     val recipes by vm.recipes.collectAsStateWithLifecycle()
     val ingredients by vm.ingredients.collectAsStateWithLifecycle()
+    val resultMode by vm.resultMode.collectAsStateWithLifecycle()
+    val ragRecipeCount by vm.ragRecipeCount.collectAsStateWithLifecycle()
+    val omitted by vm.omitted.collectAsStateWithLifecycle()
     val selectedComboMode by vm.selectedComboMode.collectAsStateWithLifecycle()
     val selectedComboRecipes by vm.selectedComboRecipes.collectAsStateWithLifecycle()
     val favorites by vm.favoriteRecipes.collectAsStateWithLifecycle()
@@ -141,8 +144,8 @@ fun RecipesScreen(vm: MainViewModel) {
                             RecipesSubTab.RECOMMENDED -> listOf(
                                 FeatureGuideItem(
                                     title = "食谱库参考",
-                                    detail = if (vm.ragRecipeCount > 0) {
-                                        "内置 ${vm.ragRecipeCount} 道离线开源食谱 RAG 检索，结合现有食材生成靠谱菜谱"
+                                    detail = if (ragRecipeCount > 0) {
+                                        "内置 ${ragRecipeCount} 道离线开源食谱 RAG 检索，结合现有食材生成靠谱菜谱"
                                     } else {
                                         "结合现有食材与口味档案智能生成菜谱"
                                     }
@@ -236,7 +239,7 @@ fun RecipesScreen(vm: MainViewModel) {
                 item(key = "combo_reroll_panel") {
                     ComboAndRerollCard(
                         selectedMode = selectedComboMode,
-                        ingredientCount = ingredients.size,
+                        ingredientCount = ingredients.count { it.id !in omitted },
                         hasExistingRecipes = recipes.isNotEmpty(),
                         recommending = recommending,
                         onSelectMode = { vm.selectComboMode(it) },
@@ -353,8 +356,11 @@ fun RecipesScreen(vm: MainViewModel) {
                                 recipe = recipe,
                                 isFavorite = RecipeFavoritesMutations.isFavorite(favorites, recipe),
                                 isInCombo = MealComboMutations.isInCombo(selectedComboRecipes, recipe),
-                                isUnlockMode = selectedComboMode == MealComboMode.UNLOCK_NEW,
-                                conflictRestrictions = emptyList(),
+                                isUnlockMode = resultMode == MealComboMode.UNLOCK_NEW,
+                                conflictRestrictions = remember(recipe, currentProfile) {
+                                    RecipeFavoritesMutations.findConflictingRestrictions(recipe, currentProfile)
+                                },
+                                profileReady = currentProfile != null,
                                 onToggleFavorite = { vm.toggleFavoriteRecipe(recipe) },
                                 onToggleCombo = { vm.toggleRecipeInMealCombo(recipe) },
                                 onDismissRecipe = { vm.dismissRecommendedRecipe(recipe) },
@@ -432,6 +438,7 @@ fun RecipesScreen(vm: MainViewModel) {
                             isInCombo = MealComboMutations.isInCombo(selectedComboRecipes, recipe),
                             isUnlockMode = false,
                             conflictRestrictions = conflicts,
+                            profileReady = currentProfile != null,
                             onToggleFavorite = { vm.toggleFavoriteRecipe(recipe) },
                             onToggleCombo = { vm.toggleRecipeInMealCombo(recipe) },
                             onAddMissingToCart = { vm.addMissingIngredientsToShoppingList(recipe) },

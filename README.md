@@ -55,9 +55,19 @@ lingchu-ai-chef/
 
 ---
 
-## 快速体验（直接下载安装包）
+## v1.4.0 源码与预览包
 
-前往仓库右侧 **[Releases](../../releases)** 页面下载编译好的安装包放入仓库根目录 `release/` 文件夹（或直接传到手机安装）：
+在 Android Studio 中打开仓库的 `android/` 目录，保留同级的 `contracts/`。两端都读取 `contracts/food/lingchu-rules.json`，后端部署时也要带上这个目录。测试用的双端样例在 `contracts/fixtures/`。
+
+- 预览版可在 `android/` 执行 `.\gradlew.bat -Ppreview=true assembleDebug` 构建。安装包位于 `app/build/outputs/apk/debug/app-debug.apk`，包名 `com.lingchu.aichef.preview`，可和正式版共存，数据独立。
+- 食材篮超过 40 种时可勾选本餐食材。生成结果会核对已有食材、缺料、排重和补料数量。按名称核对，暂不换算库存重量。
+- 收藏、组合、从菜谱添加缺料和跟做共用档案检查。主厨问答有饮食限制时按句检查。词表只能识别已收录的写法，仍需自行核对实际配料。
+- 食谱数据取自 HowToCook 提交 `d9766cbec47531dd500a3b4585a2d89115606c2e`。可在仓库根目录执行 `python scripts/build_howtocook_kb.py <HowToCook目录>` 重新生成。
+- USB 脚本用于已签名的同包名正式版，需将其放在 `release/灵厨-v1.4.0.apk`。多台设备时需选择序列号，安装失败后保留旧应用。预览版请直接安装。
+
+## 历史安装包（v1.3.1）
+
+旧版本可在 **[Releases](../../releases)** 页面查看，以下为旧版安装包说明。本次源码更新未发布新的 Release。
 
 - **`灵厨-v1.3.1.apk`（推荐正式版）**：V3 签名构建，默认禁止公网与局域网明文 HTTP（仅放行 USB `127.0.0.1` 回环与 `https://`），安全性最高。
 - **`灵厨-v1.3.1-局域网联调版.apk`（家庭 Wi-Fi 联调版）**：允许连接家庭私有局域网 `http://192.168.x.x:18790`（代码层仍拦截公网明文地址），配合局域网访问口令使用。
@@ -65,7 +75,7 @@ lingchu-ai-chef/
 ### 方式 A：USB 一键装机联调（零网络暴露）
 1. 配置并启动后端（见下方「后端环境配置」），或双击运行 `启动灵厨后端.bat`。
 2. 手机开启「开发者选项 → USB 调试 & USB 安装」，连接电脑并授权调试。
-3. 双击 `一键USB装机联调.bat`（自动安装最新 APK、执行 `adb reverse tcp:18790 tcp:18790` 并启动应用）。
+3. 准备好上述 v1.4.0 正式包后双击 `一键USB装机联调.bat`（执行覆盖安装、 `adb reverse tcp:18790 tcp:18790` 并启动应用）。
 
 ### 方式 B：家庭同 Wi-Fi 局域网联调
 1. 双击运行 `启动灵厨后端-局域网模式.bat`，终端会输出电脑局域网 IP 与自动生成的 **局域网访问口令**。
@@ -80,7 +90,7 @@ lingchu-ai-chef/
 
 ### 1. 启动与测试 Python 后端 (`backend/`)
 
-环境要求：Python 3.12+ 与 [`uv`](https://docs.astral.sh/uv/)。
+环境要求：Python 3.12.x 与 [`uv`](https://docs.astral.sh/uv/)。
 
 ```powershell
 cd backend
@@ -91,7 +101,9 @@ $env:AI_CHEF_BASE_URL = "https://api.openai.com/v1"
 $env:AI_CHEF_API_KEY  = "sk-your-api-key"
 
 # 运行离线契约与安全单元测试
-uv run pytest -v tests/test_contracts_and_safety.py
+uv run pytest -v
+# 如果改动接口模型，重新生成契约并检查差异
+uv run python export_contract.py
 
 # 启动本地回环服务
 uv run uvicorn app.main:app --host 127.0.0.1 --port 18790

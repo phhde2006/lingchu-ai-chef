@@ -434,7 +434,8 @@ fun ChefChatScreen(vm: MainViewModel) {
                                 color = if (msg.errorMessage != null) t.danger else t.textSecondary,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
-                            if (isLastAssistant && !streaming) {
+                            if (isLastAssistant && !streaming &&
+                                messages.getOrNull(messages.lastIndex - 1)?.role == "user") {
                                 Row(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
