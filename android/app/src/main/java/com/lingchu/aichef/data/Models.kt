@@ -253,7 +253,8 @@ data class PersistedIngredient(
     val name: String,
     val amount: String = "",
     val category: String = "其他",
-    @SerialName("needs_review") val needsReview: Boolean = false
+    @SerialName("needs_review") val needsReview: Boolean = false,
+    val omitted: Boolean = false
 )
 
 @Serializable

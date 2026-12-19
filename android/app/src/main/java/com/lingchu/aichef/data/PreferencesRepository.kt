@@ -83,7 +83,7 @@ class PreferencesRepository(private val context: Context) {
     val themeMode: Flow<AppThemeMode> = context.dataStore.data.map { prefs ->
         prefs[Keys.THEME_MODE]?.let { raw ->
             runCatching { AppThemeMode.valueOf(raw) }.getOrNull()
-        } ?: AppThemeMode.DARK
+        } ?: AppThemeMode.LIGHT
     }
 
     suspend fun saveThemeMode(mode: AppThemeMode) {
@@ -237,7 +237,8 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun savePantry(items: List<PersistedIngredient>) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.PANTRY_JSON] = json.encodeToString(items.take(80))
+            // Meal size is checked when recommending. The basket must round-trip every saved row.
+            prefs[Keys.PANTRY_JSON] = json.encodeToString(items)
         }
     }
 

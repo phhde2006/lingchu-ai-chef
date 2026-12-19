@@ -33,6 +33,7 @@ import com.lingchu.aichef.data.LocalBackendGateway
 import com.lingchu.aichef.data.MealComboMode
 import com.lingchu.aichef.data.MealComboMutations
 import com.lingchu.aichef.data.PersistedIngredient
+import com.lingchu.aichef.data.PantryCatalog
 import com.lingchu.aichef.data.PreferencesRepository
 import com.lingchu.aichef.data.ProfileLoadState
 import com.lingchu.aichef.data.ProfileMutations
@@ -224,7 +225,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val themeMode: StateFlow<AppThemeMode> = prefs.themeMode.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
-        AppThemeMode.DARK
+        AppThemeMode.LIGHT
     )
 
     val favoriteRecipes: StateFlow<List<Recipe>> = prefs.favoriteRecipes.stateIn(
@@ -345,14 +346,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleMealIngredient(id: String) {
         _omitted.update { if (id in it) it - id else it + id }
+        persistPantrySnapshot()
     }
 
     fun selectAllIngredients(select: Boolean) {
         _omitted.value = if (select) emptySet() else _ingredients.value.mapTo(hashSetOf()) { it.id }
+        persistPantrySnapshot()
     }
 
     private val _scanNotice = MutableStateFlow<String?>(null)
     val scanNotice: StateFlow<String?> = _scanNotice.asStateFlow()
+
+    fun dismissScanNotice() {
+        if (_recognizing.value) return
+        _scanNotice.value = null
+        _previewBytes.value = null
+    }
 
     private val _recommending = MutableStateFlow(false)
     val recommending: StateFlow<Boolean> = _recommending.asStateFlow()
@@ -427,6 +436,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val savedPantry = prefs.loadSavedPantry()
             if (savedPantry.isNotEmpty() && _ingredients.value.isEmpty()) {
+                _omitted.value = savedPantry.filter { it.omitted }.mapTo(hashSetOf()) { it.id }
                 _ingredients.value = savedPantry.map {
                     EditableIngredient(
                         id = it.id,
@@ -462,13 +472,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun persistPantrySnapshot() {
+        val omittedIds = _omitted.value
         val snapshot = _ingredients.value.map {
             PersistedIngredient(
                 id = it.id,
                 name = it.name,
                 amount = it.amount,
                 category = it.category,
-                needsReview = it.needsReview
+                needsReview = it.needsReview,
+                omitted = it.id in omittedIds
             )
         }
         viewModelScope.launch { prefs.savePantry(snapshot) }
@@ -707,10 +719,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         } else {
                             var addedCount = 0
                             _ingredients.update { existing ->
-                                val seen = existing.map { it.name.trim().lowercase() }.toHashSet()
+                                val seen = existing.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) }
                                 val newlyAdded = items.mapNotNull { raw ->
                                     val cleanName = raw.name.trim()
-                                    if (cleanName.isEmpty() || !seen.add(cleanName.lowercase())) {
+                                    if (cleanName.isEmpty() || !seen.add(PantryCatalog.identity(cleanName))) {
                                         null
                                     } else {
                                         addedCount++
@@ -755,7 +767,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (clean.isEmpty() || clean.length > 40) return false
         var added = false
         _ingredients.update { current ->
-            if (current.any { it.name.equals(clean, ignoreCase = true) }) {
+            if (current.any { PantryCatalog.identity(it.name) == PantryCatalog.identity(clean) }) {
                 current
             } else {
                 added = true
@@ -773,10 +785,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateIngredient(id: String, newName: String, newAmount: String): Boolean {
         val clean = newName.trim()
-        if (clean.isEmpty()) return false
+        if (clean.isEmpty() || clean.length > 40) return false
+        val key = PantryCatalog.identity(clean)
+        if (_ingredients.value.any { it.id != id && PantryCatalog.identity(it.name) == key }) return false
         _ingredients.update { list ->
             list.map {
-                if (it.id == id) it.copy(name = clean, amount = newAmount.trim().take(30), needsReview = false) else it
+                if (it.id != id) it else it.copy(
+                    name = clean,
+                    amount = newAmount.trim().take(30),
+                    category = if (PantryCatalog.identity(it.name) == key) it.category else "手动",
+                    needsReview = false
+                )
             }
         }
         persistPantrySnapshot()

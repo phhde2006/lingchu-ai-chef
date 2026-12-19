@@ -1,731 +1,285 @@
 package com.lingchu.aichef.ui.screens
 
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.Manifest
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Kitchen
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Checkbox
-import com.lingchu.aichef.data.RecommendationLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import com.lingchu.aichef.data.PantryCatalog
+import com.lingchu.aichef.data.PantryFood
+import com.lingchu.aichef.data.RecommendationLimits
+import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.EditableIngredient
 import com.lingchu.aichef.ui.MainViewModel
-import com.lingchu.aichef.ui.components.BentoCard
-import com.lingchu.aichef.ui.components.CraftTextField
-import com.lingchu.aichef.ui.components.GeminiChefAvatar
-import com.lingchu.aichef.ui.components.GradientPrimaryButton
-import com.lingchu.aichef.ui.components.IconSquircle
-import com.lingchu.aichef.ui.components.InteractiveTagPill
-import com.lingchu.aichef.ui.components.PulsingStatusPill
-import com.lingchu.aichef.ui.components.SectionHeaderRow
-import com.lingchu.aichef.ui.components.ShimmerBlock
-import com.lingchu.aichef.ui.components.TagTone
 import com.lingchu.aichef.ui.theme.AppThemeMode
 import com.lingchu.aichef.ui.theme.LingChuDesign
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
-private val quickStaples = listOf("鸡蛋", "西红柿", "土豆", "鸡胸肉", "嫩豆腐", "青椒", "洋葱", "大蒜", "五花肉", "生菜")
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PantryScanScreen(
-    vm: MainViewModel,
-    onOpenSettings: () -> Unit
-) {
-    val t = LingChuDesign.tokens
+fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
+    val c = pantryColors
+    val dark = LingChuDesign.tokens.isDark
     val health by vm.healthState.collectAsStateWithLifecycle()
     val recognizing by vm.recognizing.collectAsStateWithLifecycle()
     val ingredients by vm.ingredients.collectAsStateWithLifecycle()
     val omitted by vm.omitted.collectAsStateWithLifecycle()
+    val previewBytes by vm.previewBytes.collectAsStateWithLifecycle()
+    val notice by vm.scanNotice.collectAsStateWithLifecycle()
+    val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
     val mealSize = ingredients.count { it.id !in omitted }
     val mealLimit = RecommendationLimits.INGREDIENTS
     val selecting = ingredients.size > mealLimit || omitted.isNotEmpty()
-    val previewBytes by vm.previewBytes.collectAsStateWithLifecycle()
-    val notice by vm.scanNotice.collectAsStateWithLifecycle()
-    val themeMode by vm.themeMode.collectAsStateWithLifecycle()
-    val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
-    val uncheckedShopCount = shoppingList.count { !it.checked }
+    val selectedNames = remember(ingredients) { ingredients.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) } }
 
     var showCamera by remember { mutableStateOf(false) }
-    var permissionDeniedTip by remember { mutableStateOf(false) }
-    var manualName by remember { mutableStateOf("") }
-    var manualAmount by remember { mutableStateOf("") }
-    var manualHint by remember { mutableStateOf<String?>(null) }
-    var editingItem by remember { mutableStateOf<EditableIngredient?>(null) }
+    var permissionDeniedTip by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var hint by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCatalog by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.recognizeFromUri(uri)
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionDeniedTip = !granted
+        showCamera = granted
+    }
 
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            vm.recognizeFromUri(uri, tempCaptureFile = null)
+    fun add(raw: String) {
+        val value = raw.trim()
+        hint = when {
+            value.isBlank() -> "请先输入食材名称"
+            value.length > 40 -> "食材名不能超过 40 个字"
+            vm.addManualIngredient(value, amount) -> {
+                name = ""
+                amount = ""
+                null
+            }
+            else -> "食材篮里已有这一项，可点铅笔修改份量。"
         }
     }
 
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            permissionDeniedTip = false
-            showCamera = true
+    fun toggle(food: PantryFood) {
+        // A sheet and the quick grid can outlive each other's composition. Read the current row on tap.
+        val key = PantryCatalog.identity(food.name)
+        val existing = vm.ingredients.value.firstOrNull { PantryCatalog.identity(it.name) == key }
+        if (existing != null) {
+            vm.removeIngredient(existing.id)
+        } else if (name.isBlank() || PantryCatalog.choices(name).any { it.photo == food.photo }) {
+            add(food.name)
+            return
         } else {
-            permissionDeniedTip = true
+            // Browsing another food in the catalog should keep an unrelated draft intact.
+            vm.addManualIngredient(food.name)
         }
+        hint = null
+    }
+
+    // Bring the visible result back into view even if the user scrolled while waiting.
+    LaunchedEffect(notice, recognizing) {
+        if (notice != null && listState.firstVisibleItemIndex > 1) listState.animateScrollToItem(1)
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
+        Modifier.fillMaxSize().background(c.paper).imePadding(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            state = listState,
+            modifier = Modifier.weight(1f).widthIn(max = 620.dp).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, top = 5.dp, end = 16.dp, bottom = 8.dp)
         ) {
-            // 1. 顶部 21st.dev 品牌栏（专属 Gemini 煎蛋徽标） + 买菜清单 + 主题切换 + 呼吸灯连接胶囊
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(11.dp)
-                    ) {
-                        GeminiChefAvatar(size = 44.dp, cornerRadius = 14.dp)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "今天吃什么？",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = t.textPrimary
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        // 买菜清单入口图标（带待买角标）
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (uncheckedShopCount > 0) t.accentSoftBg else t.subtleSurface, CircleShape)
-                                .border(
-                                    1.dp,
-                                    if (uncheckedShopCount > 0) t.accentPrimary.copy(alpha = 0.45f) else t.borderHairline,
-                                    CircleShape
-                                )
-                                .clickable(role = Role.Button) { vm.openShoppingSheet() },
-                            contentAlignment = Alignment.Center
+            item(key = "header") {
+                PantryHeader(
+                    health, shoppingList.count { !it.checked }, onOpenSettings, vm::openShoppingSheet
+                ) { vm.setThemeMode(if (dark) AppThemeMode.LIGHT else AppThemeMode.DARK) }
+                Spacer(Modifier.height(8.dp))
+                CaptureBar(
+                    enabled = !recognizing,
+                    camera = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
+                            == PackageManager.PERMISSION_GRANTED
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.ShoppingCart,
-                                contentDescription = "打开买菜清单",
-                                tint = if (uncheckedShopCount > 0) t.accentPrimary else t.textSecondary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            if (uncheckedShopCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = 5.dp, end = 5.dp)
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(t.accentPrimary)
-                                )
-                            }
+                            permissionDeniedTip = false
+                            showCamera = true
+                        } else {
+                            permission.launch(Manifest.permission.CAMERA)
                         }
-
-                        // 一键切换明暗模式
-                        val iconShape = CircleShape
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(iconShape)
-                                .background(t.subtleSurface, iconShape)
-                                .border(1.dp, t.borderHairline, iconShape)
-                                .clickable(role = Role.Button) {
-                                    vm.setThemeMode(
-                                        if (t.isDark) AppThemeMode.LIGHT else AppThemeMode.DARK
-                                    )
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (t.isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = if (t.isDark) "切换浅色模式" else "切换暗色模式",
-                                tint = t.textSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        val badgeLabel = when {
-                            health.checking -> "测活中"
-                            health.connected == true -> "已就绪"
-                            else -> "配网关"
-                        }
-                        PulsingStatusPill(
-                            connected = health.connected,
-                            checking = health.checking,
-                            text = badgeLabel,
-                            onClick = onOpenSettings
-                        )
-                    }
-                }
-            }
-
-            // 2. 21st.dev 非对称 Bento 双核心入口卡片（拍照主卡 + 相册副卡）
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // 主视觉 Bento 卡：拍照识食材
-                    val heroShape = RoundedCornerShape(22.dp)
-                    Box(
-                        modifier = Modifier
-                            .weight(1.22f)
-                            .height(118.dp)
-                            .clip(heroShape)
-                            .background(t.heroCardGradient, heroShape)
-                            .border(1.dp, t.accentPrimary.copy(alpha = 0.42f), heroShape)
-                            .clickable(enabled = !recognizing, role = Role.Button) {
-                                val granted = ContextCompat.checkSelfPermission(
-                                    context, Manifest.permission.CAMERA
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (granted) {
-                                    showCamera = true
-                                } else {
-                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                                }
-                            }
-                            .padding(16.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            IconSquircle(
-                                icon = Icons.Default.CameraAlt,
-                                tint = t.accentPrimary,
-                                containerColor = t.accentSoftBg,
-                                size = 42.dp,
-                                iconSize = 22.dp
-                            )
-                            Text(
-                                text = "拍照识食材",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = t.textPrimary
-                            )
-                        }
-                    }
-
-                    // 副视觉 Bento 卡：相册选图
-                    BentoCard(
-                        modifier = Modifier
-                            .weight(0.95f)
-                            .height(118.dp),
-                        enabled = !recognizing,
-                        onClick = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        IconSquircle(
-                            icon = Icons.Default.PhotoLibrary,
-                            tint = t.emerald,
-                            containerColor = t.emeraldSoftBg,
-                            size = 42.dp,
-                            iconSize = 21.dp
-                        )
-                        Text(
-                            text = "相册选图",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = t.textPrimary
-                        )
-                    }
-                }
-            }
-
-            if (permissionDeniedTip) {
-                item {
-                    BentoCard(
-                        containerColor = t.dangerSoftBg,
-                        borderColor = t.danger.copy(alpha = 0.4f),
-                        contentPadding = PaddingValues(14.dp)
-                    ) {
-                        Text(
-                            text = "未开启相机权限，可改用相册选图或前往设置开启",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = t.danger
-                        )
-                        TextButton(
-                            onClick = {
-                                runCatching {
-                                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = Uri.fromParts("package", context.packageName, null)
-                                    }
-                                    context.startActivity(intent)
-                                }
-                            },
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text("去设置", color = t.danger, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-
-            // 3. 视觉识别实时状态 / 流光骨架反馈卡
-            if (recognizing || previewBytes != null || notice != null) {
-                item {
-                    val isErrorNotice = notice?.startsWith("识别失败") == true || notice?.startsWith("图片处理失败") == true
-                    BentoCard(
-                        containerColor = if (isErrorNotice) t.dangerSoftBg else t.cardElevated,
-                        borderColor = when {
-                            isErrorNotice -> t.danger.copy(alpha = 0.45f)
-                            recognizing -> t.accentPrimary.copy(alpha = 0.5f)
-                            else -> t.borderHairline
-                        },
-                        contentPadding = PaddingValues(14.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            if (previewBytes != null) {
-                                AsyncImage(
-                                    model = previewBytes,
-                                    contentDescription = "食材照片预览",
-                                    modifier = Modifier
-                                        .size(62.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .border(1.dp, t.borderStrong, RoundedCornerShape(14.dp)),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (recognizing) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(16.dp),
-                                            strokeWidth = 2.dp,
-                                            color = t.accentPrimary
-                                        )
-                                        Text(
-                                            text = "正在识别食材...",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = t.accentPrimary
-                                        )
-                                    }
-                                    ShimmerBlock(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.82f)
-                                            .height(10.dp),
-                                        cornerRadius = 5.dp
-                                    )
-                                } else if (!notice.isNullOrBlank()) {
-                                    Text(
-                                        text = notice!!,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = if (isErrorNotice) t.danger else t.textPrimary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. 手动补充与厨房常备快选 Bento 面板
-            item {
-                BentoCard(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    SectionHeaderRow(title = "添加食材")
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        CraftTextField(
-                            value = manualName,
-                            onValueChange = {
-                                manualName = it
-                                manualHint = null
-                            },
-                            placeholder = "食材名",
-                            modifier = Modifier.weight(1.35f)
-                        )
-                        CraftTextField(
-                            value = manualAmount,
-                            onValueChange = { manualAmount = it },
-                            placeholder = "份量",
-                            modifier = Modifier.weight(0.85f)
-                        )
-                        val addBtnShape = RoundedCornerShape(14.dp)
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(addBtnShape)
-                                .background(t.accentSoftBg, addBtnShape)
-                                .border(1.dp, t.accentPrimary.copy(alpha = 0.45f), addBtnShape)
-                                .clickable(role = Role.Button) {
-                                    if (manualName.isBlank()) {
-                                        manualHint = "请先输入食材名称"
-                                    } else if (vm.addManualIngredient(manualName, manualAmount)) {
-                                        manualName = ""
-                                        manualAmount = ""
-                                        manualHint = null
-                                    } else {
-                                        manualHint = "该食材已在清单中"
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "添加食材",
-                                tint = t.accentPrimary
-                            )
-                        }
-                    }
-
-                    if (!manualHint.isNullOrBlank()) {
-                        Text(
-                            text = manualHint!!,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = t.danger
-                        )
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        quickStaples.forEach { staple ->
-                            val alreadyIn = ingredients.any { it.name.equals(staple, ignoreCase = true) }
-                            InteractiveTagPill(
-                                text = staple,
-                                selected = alreadyIn,
-                                leadingPrefix = "+",
-                                tone = TagTone.EMERALD,
-                                onClick = {
-                                    if (alreadyIn) {
-                                        ingredients.firstOrNull { it.name.equals(staple, ignoreCase = true) }
-                                            ?.let { vm.removeIngredient(it.id) }
-                                    } else {
-                                        vm.addManualIngredient(staple)
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 5. 待用食材篮标题栏
-            item {
-                SectionHeaderRow(
-                    title = "食材篮 (${ingredients.size})",
-                    trailing = {
-                        if (ingredients.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable(role = Role.Button) { vm.clearIngredients() }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.DeleteSweep,
-                                    contentDescription = null,
-                                    tint = t.textMuted,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "清空",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = t.textMuted
-                                )
-                            }
-                        }
-                    }
+                    },
+                    album = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 )
+                Spacer(Modifier.height(10.dp))
             }
-
-            if (ingredients.isEmpty()) {
-                item {
-                    BentoCard(
-                        containerColor = t.subtleSurface.copy(alpha = 0.55f),
-                        contentPadding = PaddingValues(22.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            IconSquircle(
-                                icon = Icons.Default.Kitchen,
-                                tint = t.textSecondary,
-                                containerColor = t.cardSurface,
-                                size = 44.dp
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    text = "食材篮为空",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = t.textPrimary
-                                )
-                                Text(
-                                    text = "拍照或点选上方标签",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = t.textSecondary
-                                )
+            if (permissionDeniedTip) {
+                item(key = "permission") {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("未开启相机权限，可改用相册选图。", Modifier.weight(1f), color = c.warning, fontSize = 14.sp)
+                        TextButton(onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.fromParts("package", context.packageName, null)
+                                })
                             }
+                        }) { Text("去设置", color = c.active) }
+                        IconButton(onClick = { permissionDeniedTip = false }) {
+                            Icon(Icons.Default.Close, "关闭权限提示", tint = c.muted)
                         }
                     }
                 }
-            } else {
-                if (selecting) item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("本餐已选 $mealSize 种，最多 $mealLimit 种", Modifier.weight(1f),
-                            color = if (mealSize > mealLimit) t.danger else t.textPrimary)
-                        TextButton(onClick = { vm.selectAllIngredients(mealSize == 0) }) {
-                            Text(if (mealSize == 0) "全选" else "取消全选")
-                        }
-                    }
+            }
+            if (recognizing || previewBytes != null || notice != null) {
+                item(key = "recognition") {
+                    ScanFeedback(previewBytes, recognizing, notice, vm::dismissScanNotice)
                 }
-                items(ingredients, key = { it.id }) { item ->
-                    BentoCard(
-                        cornerRadius = 18.dp,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
+            }
+            item(key = "add") {
+                QuickPantryPicker(
+                    name = name, changeName = { name = it; hint = null },
+                    amount = amount, changeAmount = { amount = it.take(30) },
+                    hint = hint, selected = selectedNames,
+                    add = ::add, toggle = ::toggle, openCatalog = { showCatalog = true }
+                )
+                Spacer(Modifier.height(10.dp))
+            }
+            item(key = "basket") {
+                Row(Modifier.fillMaxWidth().heightIn(min = 42.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PantrySectionTitle("食材篮（${ingredients.size}）", Modifier.weight(1f))
+                    if (ingredients.isNotEmpty()) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            Modifier.clip(RoundedCornerShape(12.dp))
+                                .clickable(role = Role.Button) { vm.clearIngredients(); hint = null }
+                                .heightIn(min = 42.dp).padding(horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (selecting) {
-                                Checkbox(checked = item.id !in omitted,
-                                    onCheckedChange = { vm.toggleMealIngredient(item.id) })
-                            }
-                            // 分类色点底座
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(t.accentSoftBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = item.name.take(1),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = t.accentPrimary
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = item.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = t.textPrimary
-                                    )
-                                    if (item.amount.isNotBlank()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(t.emeraldSoftBg)
-                                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = item.amount,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = t.emerald
-                                            )
-                                        }
-                                    }
-                                    if (item.needsReview) {
-                                        Row(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(t.amberSoftBg)
-                                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                Icons.Default.WarningAmber,
-                                                contentDescription = null,
-                                                tint = t.amber,
-                                                modifier = Modifier.size(12.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text(
-                                                text = "待核对",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = t.amber
-                                            )
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = item.category,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = t.textMuted
-                                )
-                            }
-                            IconButton(
-                                onClick = { editingItem = item },
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = "修改",
-                                    tint = t.textSecondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = { vm.removeIngredient(item.id) },
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = "移除",
-                                    tint = t.textMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(19.dp), tint = c.muted)
+                            Spacer(Modifier.width(5.dp))
+                            Text("清空", color = c.muted, fontFamily = pantryText, fontSize = 14.sp)
                         }
                     }
                 }
+            }
+            if (ingredients.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        "拍照识别，或点选上方食材。", Modifier.fillMaxWidth().padding(vertical = 13.dp),
+                        color = c.muted, fontSize = 14.sp
+                    )
+                }
+            }
+            if (selecting) {
+                item(key = "meal") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("本餐已选 $mealSize 种，最多 $mealLimit 种", Modifier.weight(1f),
+                            color = if (mealSize > mealLimit) c.error else c.ink)
+                        TextButton(onClick = { vm.selectAllIngredients(mealSize == 0) }) {
+                            Text(if (mealSize == 0) "全选" else "取消全选", color = c.active)
+                        }
+                    }
+                }
+            }
+            items(ingredients, key = { it.id }) { ingredient ->
+                BasketRow(
+                    item = ingredient, selecting = selecting, included = ingredient.id !in omitted,
+                    toggle = { vm.toggleMealIngredient(ingredient.id) },
+                    edit = { editingId = ingredient.id },
+                    remove = { vm.removeIngredient(ingredient.id); hint = null }
+                )
             }
         }
 
-        // 底部主操作栏（悬浮胶囊上方）
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            val ctaText = when {
-                ingredients.isEmpty() -> "请先添加食材"
-                mealSize == 0 -> "请勾选本餐食材"
-                mealSize > mealLimit -> "请勾选不超过 $mealLimit 种食材"
-                else -> "生成菜谱 ($mealSize)"
+        Box(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
+            RecommendBar(mealSize, mealLimit, recognizing) {
+                vm.recommendRecipes()
             }
-            GradientPrimaryButton(
-                text = ctaText,
-                icon = Icons.Default.AutoAwesome,
-                enabled = mealSize in 1..mealLimit && !recognizing,
-                onClick = { vm.recommendRecipes() },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 
+    if (showCatalog) {
+        PantryCatalogSheet(name, selectedNames, ::toggle) { showCatalog = false }
+    }
     if (showCamera) {
         CameraCaptureDialog(
             onDismiss = { showCamera = false },
@@ -735,52 +289,113 @@ fun PantryScanScreen(
             }
         )
     }
-
-    editingItem?.let { target ->
-        var editName by remember(target.id) { mutableStateOf(target.name) }
-        var editAmount by remember(target.id) { mutableStateOf(target.amount) }
-        val nameValid = editName.trim().isNotEmpty()
+    ingredients.firstOrNull { it.id == editingId }?.let { target ->
+        var editName by rememberSaveable(target.id) { mutableStateOf(target.name) }
+        var editAmount by rememberSaveable(target.id) { mutableStateOf(target.amount) }
+        val error = when {
+            editName.isBlank() -> "请输入食材名"
+            editName.trim().length > 40 -> "食材名不能超过 40 个字"
+            ingredients.any { it.id != target.id && PantryCatalog.identity(it.name) == PantryCatalog.identity(editName) } ->
+                "食材篮里已有这一项"
+            else -> null
+        }
         AlertDialog(
-            onDismissRequest = { editingItem = null },
-            containerColor = t.cardSurface,
-            title = {
-                Text("编辑食材", fontWeight = FontWeight.Bold, color = t.textPrimary)
-            },
+            onDismissRequest = { editingId = null }, containerColor = c.paper,
+            title = { Text("编辑食材", color = c.ink, fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CraftTextField(
-                        value = editName,
-                        onValueChange = { editName = it },
-                        label = "食材名称",
-                        isError = !nameValid
-                    )
-                    CraftTextField(
-                        value = editAmount,
-                        onValueChange = { editAmount = it },
-                        label = "份量（选填）",
-                        placeholder = "例如：2个"
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PantryField(editName, { editName = it }, "食材名", Modifier.fillMaxWidth(), next = true)
+                    PantryField(editAmount, { editAmount = it.take(30) }, "份量", Modifier.fillMaxWidth())
+                    if (error != null) Text(error, color = c.error, fontSize = 13.sp)
                 }
             },
             confirmButton = {
                 TextButton(
-                    enabled = nameValid,
-                    onClick = {
-                        if (vm.updateIngredient(target.id, editName, editAmount)) {
-                            editingItem = null
-                        }
-                    }
-                ) {
-                    Text("保存", fontWeight = FontWeight.Bold, color = t.accentPrimary)
-                }
+                    enabled = error == null,
+                    onClick = { if (vm.updateIngredient(target.id, editName, editAmount)) editingId = null }
+                ) { Text("保存", color = if (error == null) c.active else c.muted) }
             },
             dismissButton = {
-                TextButton(onClick = { editingItem = null }) {
-                    Text("取消", color = t.textSecondary)
-                }
+                TextButton(onClick = { editingId = null }) { Text("取消", color = c.muted) }
             }
         )
     }
+}
+
+@Composable
+private fun ScanFeedback(bytes: ByteArray?, busy: Boolean, notice: String?, dismiss: () -> Unit) {
+    val c = pantryColors
+    val failure = notice?.contains("失败") == true
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp))
+            .background(c.wash).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (bytes != null) {
+            AsyncImage(bytes, "食材照片预览", Modifier.size(54.dp).clip(RoundedCornerShape(11.dp)),
+                contentScale = ContentScale.Crop)
+        }
+        if (busy) CircularProgressIndicator(Modifier.size(19.dp), color = c.active, strokeWidth = 2.dp)
+        Text(
+            if (busy) "正在识别食材…" else notice.orEmpty(), Modifier.weight(1f),
+            color = if (failure) c.error else c.ink, fontSize = 14.sp, lineHeight = 21.sp
+        )
+        if (!busy) {
+            IconButton(onClick = dismiss) { Icon(Icons.Default.Close, "收起识别结果", tint = c.muted) }
+        }
+    }
+}
+
+@Composable
+private fun BasketRow(
+    item: EditableIngredient,
+    selecting: Boolean,
+    included: Boolean,
+    toggle: () -> Unit,
+    edit: () -> Unit,
+    remove: () -> Unit
+) {
+    val c = pantryColors
+    val food = remember(item.name) { PantryCatalog.photoFor(item.name) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (selecting) {
+            Checkbox(
+                checked = included, onCheckedChange = { toggle() },
+                colors = CheckboxDefaults.colors(checkedColor = c.button, checkmarkColor = Color.White)
+            )
+        }
+        if (food != null) {
+            PantryThumbnail(food, Modifier.size(50.dp))
+        } else {
+            Box(Modifier.size(50.dp).background(c.wash, RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Eco, null, Modifier.size(25.dp), tint = c.active)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(item.name, color = c.ink, fontSize = 16.sp, lineHeight = 22.sp,
+                fontFamily = if (item.name == food?.name) pantryText else null,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOf(item.category, item.amount).filter { it.isNotBlank() }.joinToString(" · "),
+                color = c.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
+            if (item.needsReview) {
+                Text("待核对", fontWeight = FontWeight.Medium, color = c.warning, fontSize = 13.sp)
+            }
+        }
+        IconButton(onClick = edit) {
+            Icon(Icons.Outlined.Edit, "修改${item.name}", tint = c.muted, modifier = Modifier.size(20.dp))
+        }
+        IconButton(onClick = remove) {
+            Icon(Icons.Default.Close, "移除${item.name}", tint = c.muted, modifier = Modifier.size(21.dp))
+        }
+    }
+    HorizontalDivider(color = c.line.copy(alpha = 0.66f), thickness = 0.75.dp)
 }
 
 @Composable

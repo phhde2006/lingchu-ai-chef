@@ -11,10 +11,24 @@
 
 ---
 
+## 识材首页
+
+<p>
+  <img src="docs/images/pantry-home.webp" width="31%" alt="识材首页，食材篮里有西红柿和土豆">
+  <img src="docs/images/pantry-catalog.webp" width="31%" alt="按分类或名字搜索食材">
+  <img src="docs/images/pantry-dark.webp" width="31%" alt="深色识材首页">
+</p>
+
+点选常用食材，或打开「全部食材」按分类浏览。食材名支持中文、别名、拼音和首字母。输入 `xhs` 后点西红柿的图片，就能把它和填写的份量一起放进食材篮。图库没有的食材也能用加号手动添加。
+
+9 类共 457 张食材图保存在安装包里，图片约 5.3 MiB。浏览、搜索和按名称配图可离线使用。拍照识别与生成菜谱仍要连接已配置的服务。图片包括开放图库的写实 AI 图、公开实拍照片和项目补图，见[图片与字体来源](android/app/src/main/assets/licenses/Pantry-notices.md)。
+
+运行 `python scripts/pantry_coverage.py` 可复核覆盖率。374 道内置菜谱里，至少出现两次的食材和常备调料原名共 259 个，256 个可配图。其余「肉」「新鲜绿叶」「调味料」保留原名和通用图标。这个比例只统计名称能否配图。
+
 ## 核心特性
 
-1. **21st.dev 现代 Bento 视觉系统与深浅双色**
-   - 暗色曜石 / 纯净浅色 / 跟随系统三态切换，悬浮毛玻璃胶囊底栏与流畅骨架屏，搭配原创 Q 版煎蛋平底锅自适应桌面图标。
+1. **浅色、暗色与跟随系统**
+   - 首次使用默认为浅色，已保存的主题沿用原设置。识材页使用固定操作栏，荐菜、主厨和设置页保留原有悬浮导航。
 2. **多模态食材识别 + 人工微调**
    - 按需调用 CameraX 拍照或 Android 系统级 `PickVisualMedia`（零存储权限读取相册）。
    - 双端支持全部 8 种 EXIF 旋转/镜像方向矫正与像素预算压缩，关闭相机即解绑释放并自动清理临时原图。
@@ -46,7 +60,7 @@ lingchu-ai-chef/
 ├── android/                     # 原生 Kotlin + Jetpack Compose 安卓客户端 (com.lingchu.aichef)
 ├── backend/                     # Python 3.12 + FastAPI 本地模型代理、RAG 与安全过滤服务 (端口 18790)
 ├── contracts/                   # 前后端共享 API v1 JSON Schema 契约
-├── scripts/                     # 公开食谱库结构化构建脚本 (build_howtocook_kb.py)
+├── scripts/                     # 食谱库构建及食材图库覆盖率检查
 ├── docs/                        # 架构与协议细节说明 (docs/spec.md)
 ├── 启动灵厨后端.bat               # Windows 一键启动后端（127.0.0.1 本机安全回环模式）
 ├── 启动灵厨后端-局域网模式.bat     # Windows 一键启动后端（0.0.0.0 局域网自动口令保护模式）

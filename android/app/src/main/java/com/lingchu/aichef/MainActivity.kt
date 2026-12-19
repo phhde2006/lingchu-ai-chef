@@ -63,6 +63,8 @@ import com.lingchu.aichef.ui.components.AmbientMeshBackground
 import com.lingchu.aichef.ui.components.ShoppingListBottomSheet
 import com.lingchu.aichef.ui.screens.ChefChatScreen
 import com.lingchu.aichef.ui.screens.PantryScanScreen
+import com.lingchu.aichef.ui.screens.PantryNavigation
+import com.lingchu.aichef.ui.screens.pantryColors
 import com.lingchu.aichef.ui.screens.ProfileSettingsScreen
 import com.lingchu.aichef.ui.screens.RecipesScreen
 import com.lingchu.aichef.ui.theme.LingChuDesign
@@ -103,11 +105,13 @@ class MainActivity : ComponentActivity() {
                 AmbientMeshBackground {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
-                        containerColor = Color.Transparent,
+                        containerColor = if (selectedTab == AppTab.SCAN) pantryColors.paper else Color.Transparent,
                         contentWindowInsets = WindowInsets.statusBars,
                         bottomBar = {
                             // 进入沉浸式大字跟做详情页时自动收起悬浮底栏，腾出完整厨房视野
-                            if (!(selectedTab == AppTab.RECIPES && activeRecipe != null)) {
+                            if (selectedTab == AppTab.SCAN) {
+                                PantryNavigation(recipes.size, vm::selectTab)
+                            } else if (!(selectedTab == AppTab.RECIPES && activeRecipe != null)) {
                                 FloatingCapsuleDock(
                                     selectedTab = selectedTab,
                                     ingredientCount = ingredients.size,
