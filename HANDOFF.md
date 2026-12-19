@@ -1,94 +1,101 @@
-# 灵厨 v1.4.0 交接记录
+# 灵厨 v1.4.0 识材首页交接记录
 
-2026-12-18 23:18:29 +08:00 · main · 代码快照 `a900789c8d9af6740be586b13112174470a5e324` · 写文档前无未提交改动
+2026-12-19 14:52:50 +08:00 · main · 代码快照 `e1f8476443ee94f383cd8b55d801aa16f9217b81` · 写文档前无未提交改动
 
-[项目背景与复现步骤](PROJECT_CONTEXT.md) · [任务及验收标准](TODO.md) · [本轮代码差异](https://github.com/phhde2006/lingchu-ai-chef/compare/4727a1d89f35d67cd0dd9de9f8c1459ef02263d8...a900789c8d9af6740be586b13112174470a5e324)
+[项目背景与复现步骤](PROJECT_CONTEXT.md) · [任务及验收标准](TODO.md) · [本轮代码差异](https://github.com/phhde2006/lingchu-ai-chef/compare/97863a8f44815d3ba93b96014da94801447a9480...e1f8476443ee94f383cd8b55d801aa16f9217b81) · [上一轮交接原文](https://github.com/phhde2006/lingchu-ai-chef/blob/97863a8f44815d3ba93b96014da94801447a9480/HANDOFF.md)
 
 ## 当前目标
 
-让用户在两种连接模式下看到一致的食材、档案检查和跟做计时结果，并让装机失败时的旧应用保持原样。基线为 v1.3.1 的 `4727a1d`。本次代码已推送并核对 GitHub `main`，还没有发布 v1.4.0 Release。
+让家人能从首页直接选食材，也能拍照、从相册识别或按名称搜索。同一种食材在这些入口使用相同配图。家庭网络不可用时也能浏览图库和维护食材篮。目标为常用食材名称配图覆盖率至少 95%。
+
+基线为 `97863a8`。已核对远端 `main` 包含本轮代码 `e1f8476`。版本仍为 1.4.0，versionCode 9。只有调试预览包，未发布新 Release，未部署腾讯静态托管。
 
 ## 本轮实际完成
 
-- 对应上次审查 13 项发现，修改 31 个文件。新增 8 个 Android JVM 测试与 9 个后端测试用例，原测试保留。
-- 两端读取同一份配料词表。根据库存重新划分“已有”和“缺料”，按实际缺料执行补料模式，并在模型生成后再次核对排重。
-- 重新解析 374 道菜，修正中文数字截断和厨具混入。两份食谱文件的 SHA-256 均为 `14F64383DA925C506283383E5EFE4E5CC6AE3C6E26AC8764FFBFAB090D7D72D3`。
-- 独立包名预览版已在隔离模拟器安装和覆盖安装。应用启动、联调、数据保留均有实测。设备未连接真实模型。
+- 首屏采用米色底、绿色操作栏和番茄土豆主图，保留入口状态、采购、主题切换、相机、系统选图和四个标签。常用区有 10 项，下方显示可编辑食材篮。其余三个页面继续使用已有导航。[查看模拟器截图](README.md#识材首页)。
+- 内置 9 类共 457 张 WebP，支持中文、别名、拼音和首字母。图像来源包括 382 张 Ingredient Atlas 开放 AI 图、3 张 Wikimedia Commons 实拍照片、72 张项目生成补图。首页另有一张生成主图。[图片和字体许可](android/app/src/main/assets/licenses/Pantry-notices.md)随包提供。
+- 名称查图在设备上完成。保留识别原名、份量和待核对标记，未匹配时显示叶子图标。「番茄」与「西红柿」按同义词去重。「生抽」与「老抽」可单独添加。识别图片和生成菜谱仍走用户已配置的网关。
+- 修复食材超过 80 项后重启丢失尾部的问题。同一份食材记录保存本餐排除状态。每轮推荐仍限 1 至 40 种，未选项留在篮里。
 
 ## 进度与验证矩阵
 
-下表中的“本轮通过”仅指证据列列出的检查。未覆盖部分见任务编号。
+| 任务 | 实现状态 | 验证状态 | 实测证据与边界 |
+|---|---|---|---|
+| LC-19 识材交互 | 已实现 | 本轮通过 | Android 15 模拟器按图加入、取消，修改为 250g，移除和清空。输入 `xhs`、填写 300g 再点西红柿，份量正确。分类页和首页互相勾选、取消通过 |
+| LC-19 屏幕适配 | 已实现 | 本轮通过 | 1080×2400，宽约 411、360、320 dp，另测 1.35 和 1.6 倍字号。默认屏宽下两个示例篮项完整可见，窄屏可滚动。已还原 420 dpi 和原字号 |
+| LC-20 离线图库 | 已实现 | 本轮通过 | 从交付 APK 逐张解码 457 张 WebP，与仓库逐文件比对。长边 240 像素，合计 5,564,082 字节，文件内容无重复。名称及别名共 1,359 个 |
+| LC-21 本餐选择和持久化 | 已实现 | 本轮通过 | 40 项时生成按钮可用，41 项提示上限。两次固定回填和手动选择共加入 81 项，取消全选后只勾 1 项，重启仍为 81/1。移除 1 项再重启为 80/1 |
+| LC-22 选图及相机链路 | 已实现 | 本轮通过 | 系统选图使用专门生成的图片。固定接口返回番茄、马铃薯、西红柿、自制蘸汁，去重后 3 项，保留待核对与未知图回退。模拟摄像头实际拍摄并压缩 JPEG，接口回放马铃薯和土豆，荐菜请求只提交原名马铃薯，显示契约样例土豆烧牛肉 |
+| LC-14 真实识别与真机体验 | 已实现 | 未测试 | 回放仅检验客户端处理，未测任一真实模型的识别准确率、真实镜头、语音、振动和硬件帧时 |
+| LC-15 正式版升级和发布 | 部分实现 | 未测试 | 只验证预览版原位更新。正式包、正式签名及商店发布不在本轮范围 |
+| LC-01 至 LC-13 既有修复 | 已实现 | 本轮通过 | 原 20 项 Android 单测和 19 项后端测试本轮均回归通过。上一轮模拟装机、计时及问答界面记录仅历史验证 |
 
-| 编号 | 事项 | 实现状态 | 验证状态 | 证据与边界 |
-|---|---|---|---|---|
-| 01 | 安装失败保留旧应用 | 已实现 | 本轮通过 | 模拟 ADB 共 7 种情况，取消、空间不足、签名不符和无效目标均停止，0 次卸载。真机升级见 LC-15 |
-| 02 | 收藏、组合、跟做和采购一致检查 | 已实现 | 本轮通过 | `restrictionChangesApplyToSavedRecipes`。模拟器把鸡蛋加入限制后，旧收藏显示冲突，跟做和整菜采购入口消失 |
-| 03 | 主厨答复展示前检查 | 已实现 | 本轮通过 | `test_guard_before_publish`、`outputCheckedBeforeDisplay`。模拟 SSE 分两帧返回限制词，界面显示替代提示。真实直连见 LC-14 |
-| 04 | 明确时长的计时 | 已实现 | 本轮通过 | `timerAndGeneratedIds`。模拟器煮面指令为 8 分钟，界面从 08:00 开始，暂停显示 07:59 |
-| 05 | 统一库存、评分、采购 | 已实现 | 本轮通过 | `inventoryAndAliases`、`test_correct_ingredient_lists_and_score`。模拟器显示缺面条，加入后清单计数为 1 |
-| 06 | 食谱库清洗 | 已实现 | 本轮通过 | `test_shared_rules_and_kb`、`test_parser_preserves_numeric_names`。回锅肉保留五花肉，糖拌西红柿不再缺冰箱。长尾数据见 LC-17 |
-| 07 | 40 种食材和 20 个排重标题的边界 | 已实现 | 本轮通过 | `test_request_edges`、`unlockExclusionsAndLimits`。服务端仍拒绝超限输入，大食材篮交互见 LC-16 |
-| 08 | 补料与换菜结果复核 | 已实现 | 本轮通过 | `test_final_recommendation_constraints`、`unlockExclusionsAndLimits`，覆盖缺 0 至 3 样和上一批同名菜 |
-| 09 | 限制词检索耗时 | 已实现 | 本轮通过 | 同一桌面 JVM 条件下的测量见下文，手机帧耗时见 LC-14 |
-| 10 | 失败会话恢复与重试 | 已实现 | 本轮通过 | `restoredRetryUsesLatestProfileAndOriginalStep`。跨进程界面复验见 LC-16 |
-| 11 | 重复菜谱编号 | 已实现 | 本轮通过 | `timerAndGeneratedIds` 覆盖重复编号、修正后碰撞和空编号 |
-| 12 | 同帧正文与结束原因 | 已实现 | 本轮通过 | `lastDeltaAndFinishReason` 验证先交付正文，再交付 length 或 stop 对应的终态 |
-| 13 | 契约与跨端样例 | 已实现 | 本轮通过 | `test_contract_and_android_sample`、`sharedContractFixture`。仓库暂未配置自动运行这些检查的 CI，见 LC-18 |
+### 配图统计口径
+
+`scripts/pantry_coverage.py` 从 374 道内置食谱读取 `ingredients` 和 `staples`。同一道菜中重复原名只计一次，至少两道菜提及才算常用。剔除 10 个工具和栏目词，保留「肉」「新鲜绿叶」「调味料」三项模糊原名。按字面主名、别名匹配，未借用模糊搜索结果填补缺项。
+
+| 范围 | 命中原名 | 覆盖率 | 命中出现次数 |
+|---|---|---|---|
+| 食材栏 | 187 / 190 | 98.42% | 1,139 / 1,146 |
+| 常备调料栏 | 69 / 69 | 100% | 1,221 / 1,221 |
+| 两栏合并 | 256 / 259 | 98.84% | 2,360 / 2,367 |
+
+该比例仅适用于上述食谱和统计口径。单次出现的长尾原料、家庭自制品和任意新名称不保证有图。
 
 ### 本轮执行记录
 
+Windows，JDK 17.0.21.1，Gradle 8.10.2，Android SDK 35，Build Tools 35.0.0。下表命令均退出 0。
+
 | 目录 | 命令或工具 | 结果 |
 |---|---|---|
-| `backend/` | `uv run --frozen pytest -q` | 退出码 0，19 通过，0 失败，0 跳过，1 条 Starlette 弃用警告 |
-| `android/` | `.\gradlew.bat --console=plain --max-workers=4 -Ppreview=true testDebugUnitTest assembleDebug lintDebug` | 退出码 0，12 个原用例和 8 个新增用例通过，0 失败，0 跳过。Lint 0 错误、17 警告 |
-| 仓库根目录 | `python scripts/build_howtocook_kb.py <HowToCook目录>` | 退出码 0，Android 和后端各写入 374 道菜 |
-| 本地预览包 | Android Build Tools 35.0.0 的 `apksigner verify --verbose` | 退出码 0，V2 调试签名通过。未验证正式签名 |
-| 临时测试环境 | Android 35 x86_64、FastAPI、模拟上游 | 安装和冷启动成功，健康检查、推荐、流式问答返回 200。最终预览包覆盖安装后仍有食材、收藏和购物项，复测冲突菜未返回 |
+| 仓库根目录 | `python scripts/pantry_coverage.py` | Python 3.14.0，9 类，457 张图，256/259。可用 `--csv pantry-coverage.csv` 导出 |
+| `android/` | `.\gradlew.bat --offline --console=plain --max-workers=3 -Ppreview=true --no-watch-fs '-Pkotlin.compiler.execution.strategy=in-process' assembleDebug testDebugUnitTest lintDebug` | 28 通过，0 失败，0 跳过，其中 8 项为新增的 `PantryCatalogTest`。Lint 0 错误、17 警告 |
+| `backend/` | `.\.venv\Scripts\python.exe -m pytest -q tests/test_quality.py tests/test_contracts_and_safety.py` | Python 3.12.13，19 通过，0 失败，0 跳过，1 条 Starlette 弃用提示。仅本地测试配置 |
+| 预览包 | `apksigner verify --verbose`、`aapt2 dump badging`、定向 ADB 覆盖安装 | V2 调试签名有效，包名 `com.lingchu.aichef.preview`。升级前后食材篮均有原来的 1 项，设备 APK 和交付包 SHA-256 一致 |
 
-测试环境为 Windows、JDK 17.0.21.1、Gradle 8.10.2、Python 3.12.13、uv 0.11.16。模拟器联调分两阶段，先验证完整操作，再对最后一次构建验证覆盖安装、冷启动和档案过滤。模拟 ADB、计时脚本、模拟上游及构建报告仅留本地，没有随仓库分发。
+交付预览包共 72,634,812 字节，SHA-256 为 `18E21CC0BCAA1464344A8496B8D9C7690156AD577B8F240FE9D9D16E5ACEBE6C`。这是本机这次调试构建的校验值，其他机器重建可能使用不同调试证书。
 
 ## 修改文件与逐项变化
 
-以下 Android 源码相对 `android/app/src/main/java/com/lingchu/aichef/`。
+相对 `android/app/src/main/`，下表中 Kotlin 文件位于 `java/com/lingchu/aichef/`。本轮代码提交含 478 个文件，未改动后端、API 契约、正式包签名、网络配置或食谱数据。
 
 | 文件 | 变化 |
 |---|---|
-| `data/SafetyFilter.kt`、`data/Models.kt` | 加载共享规则，核实库存与别名，计算一致的分数和清单，处理编号、时间与请求上限 |
-| `data/RecipeRagEngine.kt` | 延迟建立食材索引，先选相交菜谱，单次检索复用匹配器 |
-| `data/ChatPolicy.kt`、`data/DirectResponsesGateway.kt`、`data/LocalBackendGateway.kt` | 恢复失败轮次、过滤分句、解析结束帧，两种网关复核生成结果 |
-| `data/PreferencesRepository.kt`、`ui/MainViewModel.kt` | 保存生成时模式，跟踪档案版本，取消失效请求，统一菜谱入口检查，后台运行检索 |
-| `ui/screens/PantryScanScreen.kt`、`ui/screens/RecipesScreen.kt`、`ui/screens/RecipeRecommendationComponents.kt`、`ui/screens/ChefChatScreen.kt` | 选择本餐食材、提示冲突、隐藏不可用入口、限制重试显示 |
-| `android/app/build.gradle.kts`、`android/app/src/test/java/com/lingchu/aichef/QualityRegressionTest.kt` | 版本与预览包、共享资源、跨端样例和八个回归测试 |
-| `backend/app/main.py`、`backend/app/rag.py`、`backend/app/safety.py` | 后端检索、结果核对、流式和非流式答复展示前检查 |
-| `backend/export_contract.py`、`backend/tests/test_quality.py`、`backend/pyproject.toml`、`backend/uv.lock` | 生成契约、后端回归及版本同步 |
-| `contracts/api-v1.schema.json`、`contracts/fixtures/recommend.json`、`contracts/food/lingchu-rules.json` | 接口结构、双端读写样例和配料规则 |
-| `scripts/build_howtocook_kb.py`、`android/app/src/main/assets/recipes_kb.json`、`backend/data/recipes_kb.json` | 修复解析并从相同上游版本重建 |
-| `一键USB装机联调.bat`、`启动灵厨后端-局域网模式.bat`、`README.md`、`.gitignore` | 安装失败退出、多设备选择、使用说明与忽略本地 IDE 目录 |
+| `MainActivity.kt`、`ui/screens/PantryDesign.kt` | 识材页的底栏、主题、字体、主视觉与操作按钮 |
+| `ui/screens/PantryScanScreen.kt`、`ui/screens/PantryPicker.kt` | 复用原相机对话框与选图入口，提供常用食材、分类搜索、识别反馈和食材篮 |
+| `data/PantryCatalog.kt`、`resources/pantry.tsv` | 本地查图、检索排序、明确同义词去重、原名保留 |
+| `ui/MainViewModel.kt`、`data/Models.kt`、`data/PreferencesRepository.kt` | 手动与识别去重、修改后分类、本餐选择保存、兼容旧行、默认浅色 |
+| `assets/pantry/`、`assets/licenses/`、`res/font/`、`res/drawable-nodpi/pantry_hero.webp` | 食材图、许可、字体子集、首页主图 |
+| 仓库根目录下的 `android/app/src/test/java/com/lingchu/aichef/PantryCatalogTest.kt`、`scripts/pantry_coverage.py` | 资源和检索回归、按原名统计与导出 |
+| `README.md`、`docs/images/` | 搜索、离线边界、三张模拟器示例图 |
 
 ## 已验证有效方案及适用范围
 
-使用同一台电脑、同一批输入“鸡蛋、番茄”、374 道候选、随心单菜取前三项。每组预热 3 次、采样 9 次。无约束时中位耗时从 3.27 降至 1.12 毫秒，海鲜和花生两项从 210.56 降至 8.64 毫秒，再加大豆和坚果后从 229.96 降至 7.40 毫秒。数据包含食谱和算法更新影响，仅适用于本机 JVM 的检索阶段。
+- 家用版直接内置约 5.3 MiB 的食材缩略图。使用 Coil 从 APK 按需解码，分类页只呈现可见网格。离线选材不依赖图床。腾讯静态托管作为未来公开补图的可选方案，尚未接入。
+- 独立测试包完成选图、临时接口和大食材篮回放。临时服务只监听本机，结束后停止并移除测试端口映射。已清理独立测试包，保留可调试的预览版。离线时状态显示「未连接」。
+- 两份食谱 SHA-256 仍同为 `14F64383DA925C506283383E5EFE4E5CC6AE3C6E26AC8764FFBFAB090D7D72D3`。上一轮 `a900789` 的装机保护、双端库存、档案、问答、计时和检索修复见[历史交接](https://github.com/phhde2006/lingchu-ai-chef/blob/97863a8f44815d3ba93b96014da94801447a9480/HANDOFF.md)。
+- LC-09 的历史 JVM 测量使用鸡蛋、番茄和 374 道候选，预热 3 次、采样 9 次。无约束检索中位数从 3.27 降至 1.12 毫秒，两项约束从 210.56 降至 8.64 毫秒，四项约束从 229.96 降至 7.40 毫秒。该结果不代表手机绘制或拍照耗时。
 
 ## 尚未解决的问题
 
-- **LC-14** 真机相机、TTS、振动、帧时及真实模型双模式未测试。
-- **LC-15** 正式签名升级和发行未测试，当前仅有本地预览包。
-- **LC-16** 大食材篮、进程重建重试及多种流结束事件还要补界面自动化。
-- **LC-17** 词表无法覆盖全部复合配料和语境，库存按名称判断，尚未换算分量。
-- **LC-18** 仍有 17 条 Android Lint 警告、1 条后端测试弃用提示，仓库无 CI 工作流。
+- **LC-14** 真实设备、真实双网关、相机画质、TTS、振动和帧时仍需联调。配图命中和视觉识别应分开记录。
+- **LC-15** 正式签名升级与发行尚未验证。
+- **LC-16** 大食材篮已验证，问答中断后的跨进程恢复与多种流终态仍待界面回归。
+- **LC-17** 复合配料、长尾名称、否定语境、分量换算仍需实际样例。图库和名称核对无法替代用户确认成分。
+- **LC-18** 17 条 Lint 警告包括依赖版本 11 条、备份规则 1 条、网络基础配置 1 条、Compose 参数 1 条、单色启动图标 2 条、冗余版本判断 1 条。另有 1 条测试客户端弃用提示，暂未配置 CI。
 
 ## 下一步最优先任务
 
-先做 **LC-14**。使用独立包名预览版在 Android 真机验证选图、拍照、跟做计时、语音和振动。真实模型请求需要可用的测试配置和调用授权。
+先做 **LC-14**。真机安装预览包，先断网验证搜索与选取，再用获准的测试照片分别验证本地后端和 HTTPS 直连。逐项对照照片中的食材、识别原名、配图、待核对标记和最终提交的食材。随后复测荐菜、跟做与主厨问答。
 
 ## 尝试失败的方案、原因与重试条件
 
-- 原始无界面模拟器进程退出 `-1073741515`。在工作区 SDK 副本补齐同版本运行库后，Vulkan 初始化又退出 `-1073741819`。独立副本上禁用 Vulkan 并使用软件渲染后启动成功。仅在相同故障时考虑这一环境处理，不必改全局 SDK。
-- 收紧食材主名匹配后一度出现 `expected:<[蒜瓣 3粒]> but was:<[包菜 半颗, 蒜瓣 3粒]>`。补齐中文数量词处理后全套复测通过。
-- 离线 Lint 曾因 `No cached version of androidx.collection:collection:1.4.0` 失败，联网取得依赖后复验通过。看最终联网报告，不要用离线警告数替代。
+- 仅按背景亮度生成透明通道会误伤鸭蛋、牛奶和部分器皿。改用本地前景分割并对照深浅底复核。新增浅色素材时仍需检查内部是否透明。分割工具只用于打包前的素材处理。
+- 旧网格在系统字号放大到 1.6 倍时会切掉勾选标记。改为限制缩略图宽度后复测通过。切换图库再回首页曾触发重复添加提示，改成点击时查询最新食材篮后，两个入口的增删复测通过。
+- 历史模拟器错误 `-1073741515`、`-1073741819` 通过隔离运行库副本、禁用 Vulkan 和软件渲染解决。仅在同类故障时复用。历史 Lint 缺少 `androidx.collection:collection:1.4.0` 已补齐缓存，本轮离线构建成功。新环境首次构建需获取依赖。
 
 ## 接手注意事项
 
-保留 `contracts/` 和两份食谱文件。正式升级需要原签名持有人提供受控签名环境，不要把签名配置、用户数据或服务密钥提交到仓库。预览包使用独立存储，不会自动迁移正式版数据。历史说明以 `PROJECT_REPORT.md` 和 `docs/spec.md` 当时的版本为准。
+保留 `contracts/`、两份食谱、图库索引、图片和许可。构建可直接使用仓库内的已处理图片，无需原始生图配置。预览 APK、原始补图、临时 QA 脚本、完整模拟器截图和 CSV 明细仅在本地。仓库含三张示例截图和可重新导出 CSV 的脚本。不要将私有签名、服务密钥、家庭相册或用户数据提交到仓库。
 
-> 接手时先读 PROJECT_CONTEXT.md 的复现步骤，执行后端测试和 Android 预览构建，预期分别为 19 和 20 个通过。再读 TODO.md 的 LC-14，在真机上用模拟输入验证“8 分钟”和冲突收藏，最后按授权复核两种模型连接。
+> 接手时先按 PROJECT_CONTEXT.md 在根目录运行 `python scripts/pantry_coverage.py`，应看到 256/259。随后执行 Android 和后端回归，预期分别为 28 项和 19 项通过。对照 TODO.md 的 LC-14 继续真机联调。
