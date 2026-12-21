@@ -6,6 +6,8 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.util.AtomicFile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,10 +29,30 @@ data class StoredSecrets(
     override fun toString(): String = "StoredSecrets(redacted)"
 }
 
-class CredentialStore(context: Context) {
+/** Only publish a complete, committed pair. A failed load locks writes until a successful retry. */
+internal class ConnectionSnapshots(
+    private val load: suspend () -> ConnectionConfig,
+    private val commit: suspend (ConnectionConfig) -> Unit
+) {
+    private val mutex = Mutex()
+    private val loaded = MutableStateFlow<ConnectionConfig?>(null)
+    val current = loaded.asStateFlow()
+
+    suspend fun initialize() = mutex.withLock {
+        loaded.value = null
+        loaded.value = load()
+    }
+
+    suspend fun save(next: ConnectionConfig) = mutex.withLock {
+        checkNotNull(loaded.value) { "请先恢复连接配置" }
+        commit(next)
+        loaded.value = next
+    }
+}
+
+internal class CredentialStore(context: Context) {
     private val secretFile = File(context.noBackupFilesDir, "lingchu_secrets_v1.enc")
     private val atomicSecretFile = AtomicFile(secretFile)
-    private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     companion object {
@@ -62,50 +84,34 @@ class CredentialStore(context: Context) {
         return keyGen.generateKey()
     }
 
-    suspend fun loadSecrets(): StoredSecrets = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            if (!secretFile.exists()) return@withLock StoredSecrets()
-            runCatching {
-                val existingKey = getExistingKey() ?: error("keystore key missing")
-                val rawText = atomicSecretFile.readFully().toString(Charsets.UTF_8).trim()
-                val combined = Base64.decode(rawText, Base64.NO_WRAP)
-                require(combined.size > GCM_IV_BYTES) { "invalid encrypted payload" }
-                val iv = combined.copyOfRange(0, GCM_IV_BYTES)
-                val cipherBytes = combined.copyOfRange(GCM_IV_BYTES, combined.size)
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.DECRYPT_MODE, existingKey, GCMParameterSpec(GCM_TAG_BITS, iv))
-                val plain = cipher.doFinal(cipherBytes).toString(Charsets.UTF_8)
-                json.decodeFromString<StoredSecrets>(plain)
-            }.getOrElse {
-                // 保留密文文件，避免偶发 Keystore 暂不可用导致用户凭据永久丢失
-                StoredSecrets()
-            }
-        }
+    /** Migration only. A missing key or corrupt file must never be interpreted as a blank credential. */
+    suspend fun legacy(): StoredSecrets = withContext(Dispatchers.IO) {
+        if (!secretFile.exists() && !File(secretFile.path + ".bak").exists()) return@withContext StoredSecrets()
+        val text = atomicSecretFile.readFully().toString(Charsets.UTF_8).trim()
+        json.decodeFromString<StoredSecrets>(decrypt(text, legacy = true))
     }
 
-    suspend fun saveSecrets(secrets: StoredSecrets) = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            if (secrets.directApiKey.isBlank() && secrets.lanToken.isBlank()) {
-                atomicSecretFile.delete()
-                return@withLock
-            }
-            val plainBytes = json.encodeToString(secrets).toByteArray(Charsets.UTF_8)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val iv = cipher.iv
-            val encrypted = cipher.doFinal(plainBytes)
-            val combined = ByteArray(iv.size + encrypted.size)
-            System.arraycopy(iv, 0, combined, 0, iv.size)
-            System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
-            val encodedBytes = Base64.encodeToString(combined, Base64.NO_WRAP).toByteArray(Charsets.UTF_8)
-            val fos = atomicSecretFile.startWrite()
-            try {
-                fos.write(encodedBytes)
-                atomicSecretFile.finishWrite(fos)
-            } catch (t: Throwable) {
-                atomicSecretFile.failWrite(fos)
-                throw t
-            }
-        }
+    private fun decrypt(text: String, legacy: Boolean): String {
+        val existingKey = getExistingKey() ?: error("keystore key missing")
+        val combined = Base64.decode(text, Base64.NO_WRAP)
+        require(combined.size > GCM_IV_BYTES) { "invalid encrypted payload" }
+        val iv = combined.copyOfRange(0, GCM_IV_BYTES)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, existingKey, GCMParameterSpec(GCM_TAG_BITS, iv))
+        if (!legacy) cipher.updateAAD("lingchu.connection.v2".toByteArray())
+        return cipher.doFinal(combined, GCM_IV_BYTES, combined.size - GCM_IV_BYTES).toString(Charsets.UTF_8)
+    }
+
+    suspend fun open(text: String): ConnectionConfig = withContext(Dispatchers.IO) {
+        json.decodeFromString<ConnectionConfig>(decrypt(text, legacy = false))
+    }
+
+    suspend fun seal(config: ConnectionConfig): String = withContext(Dispatchers.IO) {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.updateAAD("lingchu.connection.v2".toByteArray())
+        check(cipher.iv.size == GCM_IV_BYTES)
+        val bytes = cipher.iv + cipher.doFinal(json.encodeToString(config).toByteArray())
+        Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 }

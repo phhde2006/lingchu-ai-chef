@@ -348,6 +348,23 @@ internal fun CookedDishShowcaseCard(
     onDelete: () -> Unit
 ) {
     val t = LingChuDesign.tokens
+    var confirmDelete by remember(record.id) { mutableStateOf(false) }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("删除作品？") },
+            text = { Text("将移除「" + record.recipeTitle + "」的打卡记录和展柜照片。需要保留时，请先导出。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDelete()
+                }) { Text("删除", color = t.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("取消") }
+            }
+        )
+    }
     val formattedDate = remember(record.cookedAtMs) {
         if (record.cookedAtMs <= 0L) "刚刚完成"
         else SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date(record.cookedAtMs))
@@ -441,12 +458,13 @@ internal fun CookedDishShowcaseCard(
                     color = t.textPrimary
                 )
                 Text(
-                    text = "$formattedDate · ${record.recipeSnapshot.cookMinutes}m · ${record.recipeSnapshot.caloriesKcal} kcal",
+                    text = "$formattedDate · " + record.recipeSnapshot.cookMinutes + " 分钟" +
+                        (record.recipeSnapshot.caloriesKcal.takeIf { it > 0 }?.let { " · $it kcal" } ?: ""),
                     style = MaterialTheme.typography.labelSmall,
                     color = t.textMuted
                 )
             }
-            IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = { confirmDelete = true }, modifier = Modifier.size(34.dp)) {
                 Icon(
                     Icons.Default.DeleteOutline,
                     contentDescription = "删除作品",

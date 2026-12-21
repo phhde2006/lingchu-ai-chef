@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.models import Ingredient, Recipe, UserProfile
-from app.safety import _clean_ing_key, _matcher, is_default_pantry_staple
+from app.safety import RULES, _clean_ing_key, _matcher, is_default_pantry_staple
 
 KB_PATH = Path(__file__).resolve().parent.parent / "data" / "recipes_kb.json"
 
@@ -26,6 +26,8 @@ class KbRecipe:
     summary: str
     quantities: str
     steps_brief: str
+    optional_ingredients: tuple[str, ...] = ()
+    source_path: str = ""
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,8 @@ def load_kb() -> tuple[KbRecipe, ...]:
                     summary=str(item.get("summary", "")),
                     quantities=str(item.get("quantities", "")),
                     steps_brief=str(item.get("steps_brief", "")),
+                    optional_ingredients=tuple(item.get("optional_ingredients", [])),
+                    source_path=str(item.get("source_path", "")),
                 )
             )
         return tuple(out)
@@ -80,6 +84,7 @@ def _is_safe(kb: KbRecipe, blocked_fn) -> bool:
         *kb.methods,
         *kb.ingredients,
         *kb.staples,
+        *kb.optional_ingredients,
         kb.quantities,
         kb.steps_brief,
     ]
@@ -122,7 +127,7 @@ def retrieve_for_recommend(
             continue
         by_key = {}
         for item in kb.ingredients:
-            if not is_default_pantry_staple(item):
+            if item not in kb.optional_ingredients and not is_default_pantry_staple(item):
                 by_key.setdefault(_clean_ing_key(item), item)
         core = list(by_key.values())
         if not core:
@@ -154,14 +159,36 @@ def retrieve_for_recommend(
                 mode_bonus = 0.18
             elif combo_mode == "一荤一素" and kb.category in {"荤菜", "素菜", "水产"}:
                 mode_bonus = 0.15
+            elif combo_mode == "一人快手" and (kb.difficulty == "简单" or kb.category in {"主食", "早餐"}):
+                mode_bonus = 0.18
             elif combo_mode == "减脂轻食" and ("清淡" in kb.flavors or "凉拌" in kb.methods or "蒸煮" in kb.methods):
                 mode_bonus = 0.22
             score = 0.55 * overlap + 0.10 * min(len(matched), 4) - 0.06 * len(missing) + mode_bonus + taste_bonus
 
         hits.append(RagHit(kb, score, matched, missing))
 
-    hits.sort(key=lambda h: h.score, reverse=True)
+    hits.sort(key=lambda h: (
+        len(h.missing_core_ingredients),
+        -len(h.matched_ingredients) / (len(h.matched_ingredients) + len(h.missing_core_ingredients)),
+        -h.score,
+    ))
+    if combo_mode == "两菜一汤" and len(hits) > top_k:
+        soups = [h for h in hits if h.recipe.category == "汤粥"][:2]
+        others = [h for h in hits if h not in soups][:max(1, top_k - len(soups))]
+        return (others + soups)[:top_k]
     return hits[:top_k]
+
+
+def model_source(recipe: Recipe, hits: list[RagHit]) -> str:
+    title = RULES["titleAliases"].get(recipe.title.strip(), recipe.title.strip())
+    names = {_clean_ing_key(s) for s in recipe.matched_ingredients + recipe.missing_ingredients}
+    matches = [
+        h.recipe for h in hits if h.recipe.title == title and
+        all(_clean_ing_key(x) in names for x in h.matched_ingredients + h.missing_core_ingredients)
+    ]
+    if len(matches) != 1:
+        return "AI 生成"
+    return f"AI 生成 · 同菜参考 HowToCook #{matches[0].id}"
 
 
 def format_hits_for_recommend(hits: list[RagHit], unlock_mode: bool = False) -> str:
@@ -174,11 +201,12 @@ def format_hits_for_recommend(hits: list[RagHit], unlock_mode: bool = False) -> 
         lines.append("以下为本地食谱库召回的高相关真实菜谱，请优先参考其精准用量、火候与真实耗时：")
     for idx, h in enumerate(hits, start=1):
         r = h.recipe
+        optional = f"可选：{'、'.join(r.optional_ingredients)}。" if r.optional_ingredients else ""
         miss = f"需补买:{'、'.join(h.missing_core_ingredients)}" if h.missing_core_ingredients else "主料已齐"
         qty = f" 配比参考:{r.quantities}。" if r.quantities else ""
         lines.append(
             f"{idx}.《{r.title}》[{r.category}/{'/'.join(r.flavors)}/{'/'.join(r.methods)}] "
-            f"已有:{'、'.join(h.matched_ingredients)}；{miss}。{qty} 步骤参考:{r.steps_brief}"
+            f"已有:{'、'.join(h.matched_ingredients)}；{miss}。{optional}{qty} 步骤参考:{r.steps_brief}"
         )
     return "\n".join(lines)
 

@@ -37,6 +37,29 @@ fun Flow<StreamEvent>.guardAnswers(profile: UserProfile?): Flow<StreamEvent> {
 }
 
 object ChatPolicy {
+    fun questions(recipe: Recipe?, stepId: Int?): List<String> {
+        if (recipe == null) return listOf(
+            "厨房常用调味料怎么替换？", "锅温太高该怎么处理？", "怎样判断食材已经熟透？", "家常菜怎么少用油？"
+        )
+        val step = recipe.steps.firstOrNull { it.id == stepId }
+        val target = step?.title?.takeIf { it.isNotBlank() } ?: recipe.title
+        val text = recipe.title + step?.instruction.orEmpty()
+        val missing = recipe.missingIngredients.firstOrNull()?.take(12)
+        val doneness = when {
+            "炒蛋" in text || "炒鸡蛋" in text || "蛋液" in text -> "怎样把蛋炒嫩又炒熟？"
+            "蒸" in text -> "怎么判断蒸透了？"
+            "鸡翅" in text || "鸡胸" in text -> "怎么用温度计检查鸡肉？"
+            "汤" in text -> "怎样让汤更鲜？"
+            else -> "这一步做到什么程度合适？"
+        }
+        val time = step?.timerSeconds
+        return listOf(
+            missing?.let { "没有" + it + "可以换什么？" } ?: "做" + recipe.title.take(10) + "要先准备什么？",
+            if (step?.heat == "无需开火") target.take(10) + "时有什么技巧？" else target.take(10) + "时怎么把握火候？",
+            doneness, if (time == null) "怎么调整这道菜的口味？" else "计时结束还没熟怎么办？"
+        )
+    }
+
     fun restore(messages: List<ChatMessage>): List<ChatMessage> {
         val last = messages.lastOrNull() ?: return messages
         if (last.role != "assistant" || last.content.isNotBlank() || last.wasStopped || last.errorMessage != null) {

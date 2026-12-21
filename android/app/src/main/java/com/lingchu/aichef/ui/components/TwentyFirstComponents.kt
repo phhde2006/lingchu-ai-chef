@@ -529,8 +529,8 @@ fun PulsingStatusPill(
     connected: Boolean?,
     checking: Boolean,
     text: String,
-    onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
 ) {
     val t = LingChuDesign.tokens
     val dotColor = when {

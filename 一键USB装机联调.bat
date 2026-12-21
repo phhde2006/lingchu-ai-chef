@@ -3,6 +3,18 @@ chcp 65001 >nul
 setlocal
 title 灵厨 (LingChu) 一键 USB 装机与联调
 
+set "APK="
+for %%F in ("LingChu-v1.5.0.apk" "灵厨-v1.5.0.apk" "-v1.5.0.apk" "LingChu-v1.4.0.apk" "灵厨-v1.4.0.apk" "-v1.4.0.apk") do (
+    if not defined APK if exist "%~dp0release\%%~F" set "APK=%~dp0release\%%~F"
+)
+if not defined APK (
+    echo [错误] 请将 LingChu-v1.5.0.apk 放在脚本旁的 release 目录。兼容 v1.4.0 原名 -v1.4.0.apk。
+    if /i not "%~1"=="--check-apk" pause
+    exit /b 1
+)
+echo [安装包] "%APK%"
+if /i "%~1"=="--check-apk" exit /b 0
+
 set "ADB="
 if defined ADB_PATH if exist "%ADB_PATH%" set "ADB=%ADB_PATH%"
 if not defined ADB (
@@ -12,17 +24,8 @@ if not defined ADB if defined ANDROID_SDK_ROOT if exist "%ANDROID_SDK_ROOT%\plat
 if not defined ADB if defined ANDROID_HOME if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "ADB=%ANDROID_HOME%\platform-tools\adb.exe"
 if not defined ADB if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
 
-set "APK=%~dp0release\灵厨-v1.4.0.apk"
-if not exist "%APK%" if exist "%~dp0release\LingChu-v1.4.0.apk" set "APK=%~dp0release\LingChu-v1.4.0.apk"
-
 if not defined ADB (
     echo [错误] 未找到 adb.exe，请安装 Android SDK Platform-Tools 或配置环境变量 ADB_PATH / ANDROID_SDK_ROOT。
-    pause
-    exit /b 1
-)
-
-if not exist "%APK%" (
-    echo [错误] 未找到安装包: %APK%
     pause
     exit /b 1
 )
@@ -65,7 +68,7 @@ echo [取消] 未选择有效设备。
 exit /b 1
 
 :install
-echo [2/4] 正在向设备 %SERIAL% 安装 灵厨-v1.4.0.apk ...
+echo [2/4] 正在向设备 %SERIAL% 安装 "%APK%" ...
 "%ADB%" -s "%SERIAL%" install -r "%APK%"
 if errorlevel 1 (
     echo [安装失败] 已停止，不会卸载旧应用。请检查上方错误、剩余空间、USB 授权和应用签名。
@@ -90,5 +93,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo [完成] 已成功安装并启动「灵厨」v1.4.0！请确保同时双击运行 启动灵厨后端.bat。
+echo [完成] 已成功安装并启动「灵厨」！离线菜谱无需配置。使用 USB 后端时请运行 启动灵厨后端.bat。
 pause

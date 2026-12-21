@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lingchu.aichef.R
 import com.lingchu.aichef.ui.AppTab
+import com.lingchu.aichef.ui.MealRoute
 import com.lingchu.aichef.ui.HealthBadgeState
 import com.lingchu.aichef.ui.components.GeminiChefAvatar
 import com.lingchu.aichef.ui.theme.LingChuDesign
@@ -82,11 +83,12 @@ internal fun PantryHeader(
     val c = pantryColors
     val dark = LingChuDesign.tokens.isDark
     val status = when {
-        health.checking || health.connected == null -> "连接中"
-        health.connected == true -> "已就绪"
-        else -> "未连接"
+        health.checking -> "检测中"
+        health.modelVerified -> "模型已验证"
+        health.connected == true -> "服务已连接"
+        else -> "本地可用"
     }
-    val statusColor = if (health.connected == false) c.warning else c.active
+    val statusColor = c.active
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GeminiChefAvatar(size = 41.dp, cornerRadius = 13.dp)
@@ -183,9 +185,32 @@ internal fun PantrySectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onClick: () -> Unit) {
+internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (MealRoute) -> Unit) {
     val c = pantryColors
     val enabled = !busy && mealSize in 1..limit
+    if (enabled) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MealRoute.entries.forEach { route ->
+                val primary = route == MealRoute.READY
+                val tint = if (primary) Color.White else c.active
+                Row(
+                    Modifier.weight(if (primary) 1.32f else 1f).heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(15.dp)).background(if (primary) c.button else c.wash)
+                        .clickable(role = Role.Button) { onSelect(route) }.padding(vertical = 7.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(route.label, fontFamily = pantryTitle, color = tint,
+                        fontSize = (15f / LocalDensity.current.fontScale.coerceAtLeast(1f) *
+                            LocalDensity.current.fontScale.coerceIn(1f, 1.14f)).sp, lineHeight = 22.sp)
+                }
+            }
+        }
+        return
+    }
     val label = when {
         busy -> "正在识别食材"
         mealSize > limit -> "请选择不超过 ${limit} 种食材"
@@ -196,7 +221,6 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onClick: () 
         Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 7.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(if (enabled) c.button else c.wash)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 52.dp).padding(vertical = 10.dp, horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {

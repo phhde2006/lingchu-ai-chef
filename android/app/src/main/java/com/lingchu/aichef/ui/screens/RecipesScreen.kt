@@ -44,6 +44,7 @@ import com.lingchu.aichef.data.ProfileLoadState
 import com.lingchu.aichef.data.RecipeFavoritesMutations
 import com.lingchu.aichef.ui.AppTab
 import com.lingchu.aichef.ui.MainViewModel
+import com.lingchu.aichef.ui.MealRoute
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
@@ -64,9 +65,12 @@ fun RecipesScreen(vm: MainViewModel) {
     val t = LingChuDesign.tokens
     val recommending by vm.recommending.collectAsStateWithLifecycle()
     val recipes by vm.recipes.collectAsStateWithLifecycle()
+    val mealHint by vm.mealHint.collectAsStateWithLifecycle()
+    val mealRoute by vm.mealRoute.collectAsStateWithLifecycle()
     val ingredients by vm.ingredients.collectAsStateWithLifecycle()
     val resultMode by vm.resultMode.collectAsStateWithLifecycle()
     val ragRecipeCount by vm.ragRecipeCount.collectAsStateWithLifecycle()
+    val homeRecipeCount by vm.homeRecipeCount.collectAsStateWithLifecycle()
     val omitted by vm.omitted.collectAsStateWithLifecycle()
     val selectedComboMode by vm.selectedComboMode.collectAsStateWithLifecycle()
     val selectedComboRecipes by vm.selectedComboRecipes.collectAsStateWithLifecycle()
@@ -75,11 +79,19 @@ fun RecipesScreen(vm: MainViewModel) {
     val useTasteWeight by vm.useTasteWeight.collectAsStateWithLifecycle()
     val tasteSummary by vm.tastePreferenceSummary.collectAsStateWithLifecycle()
     val cookedDishes by vm.cookedDishes.collectAsStateWithLifecycle()
+    val galleryBusy by vm.galleryBusy.collectAsStateWithLifecycle()
+    val galleryUnreadable by vm.galleryUnreadable.collectAsStateWithLifecycle()
+    val galleryStatus by vm.galleryStatus.collectAsStateWithLifecycle()
+    val exportGallery = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")
+    ) { it?.let(vm::exportCookedDishes) }
     val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
     val chefSessions by vm.chefSessions.collectAsStateWithLifecycle()
     val profileState by vm.profileState.collectAsStateWithLifecycle()
     val staleNotice by vm.recipesStaleNotice.collectAsStateWithLifecycle()
     val errorMsg by vm.recipeError.collectAsStateWithLifecycle()
+    val savedTimers by vm.savedTimers.collectAsStateWithLifecycle()
+    val timerMessage by vm.timerMessage.collectAsStateWithLifecycle()
     val activeRecipe by vm.activeRecipe.collectAsStateWithLifecycle()
     val activeDetailSessionId by vm.activeDetailSessionId.collectAsStateWithLifecycle()
 
@@ -145,14 +157,14 @@ fun RecipesScreen(vm: MainViewModel) {
                                 FeatureGuideItem(
                                     title = "食谱库参考",
                                     detail = if (ragRecipeCount > 0) {
-                                        "内置 ${ragRecipeCount} 道离线开源食谱 RAG 检索，结合现有食材生成靠谱菜谱"
+                                        "离线可以跟做 $homeRecipeCount 道家常菜。AI 定制能从 $ragRecipeCount 条记录中查找参考。"
                                     } else {
                                         "结合现有食材与口味档案智能生成菜谱"
                                     }
                                 ),
                                 FeatureGuideItem(
                                     title = "安全硬过滤",
-                                    detail = "过敏原（含衍生酱料）与个人忌口在双端程序化硬拦截，不会出现在推荐中"
+                                    detail = "已按档案筛查过敏原和忌口，请核对实际配料。"
                                 ),
                                 FeatureGuideItem(
                                     title = "换一批与移除",
@@ -160,7 +172,7 @@ fun RecipesScreen(vm: MainViewModel) {
                                 ),
                                 FeatureGuideItem(
                                     title = "自动留存",
-                                    detail = "推荐结果自动本地保存，关闭应用也不会丢失"
+                                    detail = "推荐结果自动本地保存，重新打开时按本餐食材核对缺料"
                                 )
                             )
                             RecipesSubTab.FAVORITES -> listOf(
@@ -169,14 +181,14 @@ fun RecipesScreen(vm: MainViewModel) {
                                     detail = "点亮菜谱星标或手动添加平时爱吃的菜，自动汇总你的口味与做法画像"
                                 ),
                                 FeatureGuideItem(
-                                    title = "30% 偏好权重",
-                                    detail = "开启加权后，将以约 30% 权重融入日常荐菜（贴合偏爱同时保留新意）；关闭则纯按食材推荐"
+                                    title = "口味偏好",
+                                    detail = "开启后，AI 定制会参考爱吃记录。本地选菜优先看缺少几样主料。"
                                 )
                             )
                             RecipesSubTab.SHOWCASE -> listOf(
                                 FeatureGuideItem(
                                     title = "打卡留存",
-                                    detail = "跟做完成后在底部打卡，即可永久保存成品照片、评分、心得，并关联当次做菜方案与对话"
+                                    detail = "本机可存 60 件作品，满后不会自动删除。导出 ZIP 包含照片、菜谱、评分与心得，不含对话。"
                                 )
                             )
                         }
@@ -233,6 +245,39 @@ fun RecipesScreen(vm: MainViewModel) {
             }
         }
 
+        if (timerMessage.isNotBlank()) item { Text(timerMessage, color = t.amber) }
+        items(savedTimers.values.toList(), key = { "timer_" + it.key }) { saved ->
+            val times by vm.stepTimers.collectAsStateWithLifecycle()
+            val state = times[saved.key] ?: return@items
+            val left = state.remainingSeconds
+            val conflicts = remember(saved.recipe, currentProfile) {
+                RecipeFavoritesMutations.findConflictingRestrictions(saved.recipe, currentProfile)
+            }
+            val stepName = saved.recipe.steps.find { it.id == saved.stepId }?.title.orEmpty()
+            val label = when {
+                state.finished -> "时间到"
+                state.running -> "计时中"
+                else -> "已暂停"
+            }
+            BentoCard(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(saved.recipe.title + " · " + stepName, style = MaterialTheme.typography.titleSmall, color = t.textPrimary)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label + " %02d:%02d".format(left / 60, left % 60), modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium, color = if (state.finished) t.amber else t.accentPrimary)
+                    if (conflicts.isEmpty()) {
+                        androidx.compose.material3.TextButton(
+                            enabled = currentProfile != null,
+                            onClick = { vm.openRecipeDetail(saved.recipe, saved.stepId) }
+                        ) { Text("回到跟做", color = t.accentPrimary) }
+                    } else {
+                        Text("与档案冲突", color = t.danger, style = MaterialTheme.typography.labelSmall)
+                    }
+                    androidx.compose.material3.TextButton(onClick = { vm.resetStepTimer(saved.recipe, saved.stepId) }) {
+                        Text(if (state.finished) "知道了" else "结束计时", color = t.textSecondary)
+                    }
+                }
+            }
+        }
         when (subTab) {
             RecipesSubTab.RECOMMENDED -> {
                 // 顶部：组合搭配模式 + 一键重新选菜控制卡
@@ -248,6 +293,26 @@ fun RecipesScreen(vm: MainViewModel) {
                     )
                 }
 
+                item(key = "meal_source") {
+                    SegmentedPillSwitch(
+                        options = MealRoute.entries,
+                        selected = mealRoute,
+                        labelProvider = { it.label },
+                        onSelect = { if (!recommending) vm.selectMeals(it) }
+                    )
+                }
+                if (!recommending && (mealHint.isNotBlank() || errorMsg != null)) {
+                    item(key = "meal_hint") {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(mealHint.ifBlank { "本地选菜无需联网，AI 功能可在设置中连接。" },
+                                color = t.textSecondary, style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f))
+                            androidx.compose.material3.TextButton(onClick = { vm.selectTab(AppTab.SETTINGS) }) {
+                                Text("去配置", color = t.accentPrimary)
+                            }
+                        }
+                    }
+                }
                 // 若用户已手动勾选「今日餐桌组合」，顶部置顶展示整桌汇总卡
                 if (selectedComboRecipes.isNotEmpty()) {
                     item(key = "meal_combo_tray") {
@@ -262,6 +327,10 @@ fun RecipesScreen(vm: MainViewModel) {
                     }
                 }
 
+                val shortage = com.lingchu.aichef.data.MealRules.shortage(recipes, resultMode)
+                if (!recommending && recipes.isNotEmpty() && shortage.isNotEmpty()) {
+                    item { Text(shortage, color = t.amber, style = MaterialTheme.typography.bodyMedium) }
+                }
                 when {
                     recommending -> {
                         item {
@@ -280,7 +349,7 @@ fun RecipesScreen(vm: MainViewModel) {
                                         color = t.accentPrimary
                                     )
                                     Text(
-                                        text = "正在生成菜谱...",
+                                        text = if (mealRoute == MealRoute.AI) "正在生成菜谱..." else "正在查找本地菜谱...",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = t.accentPrimary
                                     )
@@ -317,7 +386,7 @@ fun RecipesScreen(vm: MainViewModel) {
                             ) {
                                 Text(errorMsg!!, style = MaterialTheme.typography.bodyMedium, color = t.danger)
                                 GradientPrimaryButton(
-                                    text = "重新尝试生成菜谱",
+                                    text = if (mealRoute == MealRoute.AI) "重试 AI 定制" else "重新选菜",
                                     onClick = { vm.recommendRecipes() },
                                     modifier = Modifier.fillMaxWidth(),
                                     height = 46.dp
@@ -334,7 +403,7 @@ fun RecipesScreen(vm: MainViewModel) {
                             ) {
                                 GeminiChefAvatar(size = 54.dp, cornerRadius = 16.dp)
                                 Text(
-                                    text = "暂无推荐菜谱",
+                                    text = "选好食材，离线也能做菜",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = t.textPrimary
                                 )
@@ -450,7 +519,22 @@ fun RecipesScreen(vm: MainViewModel) {
             }
 
             RecipesSubTab.SHOWCASE -> {
-                if (cookedDishes.isEmpty()) {
+                item {
+                    Column {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("本机 " + cookedDishes.size + " / 60 件", color = t.textSecondary)
+                            androidx.compose.material3.TextButton(
+                                enabled = !galleryBusy && !galleryUnreadable && cookedDishes.isNotEmpty(),
+                                onClick = { exportGallery.launch("LingChu-gallery.zip") }
+                            ) { Text("导出作品 ZIP", color = t.accentPrimary) }
+                        }
+                        if (galleryUnreadable) Text("原展柜暂时无法读取，已保留原始记录。", color = t.danger)
+                        if (galleryStatus.isNotEmpty()) Text(galleryStatus, color = t.textSecondary)
+                        if (cookedDishes.size >= 60) Text("展柜已满，请先导出再自行移除旧作品。", color = t.amber)
+                    }
+                }
+                if (cookedDishes.isEmpty() && !galleryUnreadable) {
                     item {
                         BentoCard(
                             contentPadding = PaddingValues(24.dp),

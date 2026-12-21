@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -180,7 +180,7 @@ def _headers(settings: Settings, stream: bool = False) -> dict[str, str]:
         "Authorization": f"Bearer {settings.api_key}",
         "Content-Type": "application/json",
         "Accept": "text/event-stream" if stream else "application/json",
-        "User-Agent": "lingchu-backend/1.0.1",
+        "User-Agent": "lingchu-backend/1.5.0",
     }
 
 

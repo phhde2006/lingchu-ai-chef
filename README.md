@@ -8,60 +8,49 @@
 
 **灵厨 (LingChu)** 是一款基于 **Kotlin + Jetpack Compose (Material 3)** 与 **Python FastAPI** 双模架构的开源家庭厨房助手。
 
-点选或拍下现有食材，结合个人过敏原、忌口、辣度、健康目标与现有厨具，即可从 374 道离线食谱参考中生成匹配度透明的家常菜谱，并进入大字防息屏分步跟做与 AI 主厨实时答疑。
+**main 开发版 1.5.0（versionCode 10）**。打开识材页，点选鸡蛋和西红柿，选择「现在就能做」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
 
-> 更新记录见 [CHANGELOG.md](CHANGELOG.md) · 安装包请前往 [Releases](https://github.com/phhde2006/lingchu-ai-chef/releases) 下载
+本次只更新源码，未发布安装包。[已有正式版本](https://github.com/phhde2006/lingchu-ai-chef/releases) · [更新日志](CHANGELOG.md) · [本次验证记录](docs/verification-1.5.md) · [项目交接](HANDOFF.md)
 
----
-
-## 界面预览
+## 识材首页
 
 <p>
-  <img src="docs/images/pantry-home.webp" width="31%" alt="浅色识材首页">
+  <img src="docs/images/home-1.5.png" width="31%" alt="开发版识材首页">
   <img src="docs/images/pantry-catalog.webp" width="31%" alt="分类搜索全部食材">
-  <img src="docs/images/pantry-dark.webp" width="31%" alt="深色识材首页">
+  <img src="docs/images/pantry-dark.webp" width="31%" alt="1.4 深色主题示例">
 </p>
 
-- **离线食材图库**：内置 9 类共 **457 张** WebP 食材图（约 5.3 MiB），支持中文名、别名、拼音与首字母检索（如输入 `xhs` 即可选择西红柿）。常用食材原名覆盖率达 **256 / 259（98.84%）**，未收录食材支持手动添加并保留原名。
-- **浅色 / 暗色 / 跟随系统**：默认浅色纸感识材首页，保留固定操作栏；荐菜、主厨、设置页支持深浅双色切换。
+图库含 9 类 457 张 WebP 图片，支持中文、别名、拼音与首字母搜索。输入 `xhs` 可以找到西红柿。按 374 道菜中至少出现两次的食材原名统计，图库覆盖 258/263（98.10%）。未命中的名称仍可手动添加。此指标只衡量名称配图。
 
----
+## 选择做什么
 
-## 核心功能
+| 入口 | 适用场景 | 需要联网 |
+|---|---|---|
+| 现在就能做 | 在 36 道完整家常菜里选主料已齐的菜。没有符合条件的菜时，会明确提示是否改看补料方案 | 否 |
+| 再买一样 | 仅显示还缺一种主料的本地菜。把缺料加入清单，买好勾选后一键回填 | 否 |
+| AI 定制 | 结合 374 条检索参考和个人档案生成菜谱，支持单菜、补料、套餐、快手和轻食。接口失败时会提示并尝试本地菜 | 是 |
 
-| 模块 | 主要能力 |
-| :--- | :--- |
-| **识材与食材篮** | CameraX 拍照与系统零权限选图（EXIF 方向矫正与像素压缩）；457 张离线图库点选/搜索；超过 40 项时支持勾选本餐参与食材，80+ 项持久化不丢失。 |
-| **离线 RAG 荐菜** | 内置基于 HowToCook 构建的 **374 道**结构化食谱（双端本地检索）；支持「随心单菜 / 补料解锁 / 一荤一素 / 两菜一汤 / 一人快手 / 减脂轻食」6 种搭配模式。 |
-| **补料解锁 & 排重** | 「补料解锁」只推荐额外缺 1~2 样主配菜的新菜，高亮缺料并支持一键加入买菜清单；支持「换一批」与卡片手动移除排重；常备油盐调料默认已有。 |
-| **爱吃与口味画像** | 「爱吃」栏目合并收藏与手动记菜，自动归纳口味/做法偏好，以约 30% 部分权重辅助推荐（可随时开关）。 |
-| **安全档案硬拦截** | 过敏原与忌口规则统一收敛至共享文件 `contracts/food/lingchu-rules.json`，双端复用同一套规范化与衍生词拦截；收藏、餐桌组合、加买菜清单与跟做共用档案检查。 |
-| **大字跟做与展柜** | 明确火候与真实耗时、中文 TTS 朗读、毫秒级精度单调时钟倒计时与微调、到点震动提示音；出锅拍照打卡存入作品展柜，并支持按菜隔离的 AI 主厨 SSE 流式问答。 |
-| **双模连接与加密** | 支持 **电脑本地 FastAPI 后端**（USB `adb reverse` 或局域网口令）与 **手机独立 HTTPS API 直连**（自动兼容 `/v1/responses` 与 `/v1/chat/completions` 并持久化探测结果，含极速/深度切换）；端侧密钥由 Android Keystore AES-GCM 加密存储。 |
+- 食材按本餐勾选的名称匹配，份量供备菜参考。食用油、盐等常备品默认已有，单列展示。菜谱卡显示已备主料数和需要的总数。调料不会抬高主料覆盖率。
+- 单次推荐最多选择 40 项。主页可手动点选或搜索。拍照、相册识别会把压缩后的照片发往所选服务，识别结果可编辑。
+- 切换厨房档案会重新检查过敏原和忌口。收藏冲突时会提示并阻止跟做。词表只能识别已收录的表达，请核对实际食材和标签。
+- 跟做支持大字步骤、屏幕常亮、中文朗读和倒计时。退出页面可在荐菜页继续，系统结束应用后不保证响铃。作品展柜最多 60 件，可导出照片、菜谱、评分与心得组成的 ZIP，不含聊天内容。
+- 主厨会按当前菜谱和步骤提供快捷问题。「独立新聊」会清除本轮菜谱上下文，历史可在会话列表查看。
 
-> **安全提示**：内置词表仅能识别已收录写法，不能替代人工核对实际配料；有严重过敏风险时请务必以实物标签为准。
+## 安装与可选联网功能
 
----
+从源码构建的预览版包名为 `com.lingchu.aichef.preview`，可与正式应用并存。已有的 1.4.0 下载文件可能叫 `-v1.4.0.apk`，可原名放入 `release/`。后续 1.5.0 正式包约定名为 `LingChu-v1.5.0.apk`，目前没有该版本的 Release。
 
-## 下载与快速上手
+### USB 连接电脑
 
-前往 **[Releases](https://github.com/phhde2006/lingchu-ai-chef/releases)** 下载最新正式版安装包 **`灵厨-v1.4.0.apk`**（V3 正式签名，默认禁止明文 HTTP，仅放行本机 `127.0.0.1` 回环与 `https://`）。
+1. 启动本机 FastAPI 后端，或双击 `启动灵厨后端.bat`。
+2. 已装预览版时，连接已授权的 Android 设备，在终端执行 `adb reverse tcp:18790 tcp:18790`，在「口味与设置」中选择「本地后端」及「USB 默认」。
+3. 需安装正式包时，将对应 APK 放入 `release/`，可先运行 `.\一键USB装机联调.bat --check-apk` 仅核对文件名。双击脚本后依次选择设备、覆盖安装、转发端口并启动正式应用。安装失败会停止，不自动卸载。
 
-### 方式 1：手机独立 HTTPS API 直连（免电脑）
-1. 安装 `灵厨-v1.4.0.apk`。
-2. 打开 App → **「设置」** → 选择 **「自定义 API 直连」**。
-3. 填入兼容 `/v1/responses` 或 `/v1/chat/completions` 的 `https://` Base URL、API Key 与模型名，保存并测试连通性即可使用。
+### 手机直连或其他网络
 
-### 方式 2：USB 连接电脑本地后端（零网络暴露）
-1. 启动电脑端后端（见下方源码运行，或双击 `启动灵厨后端.bat`）。
-2. 手机开启 USB 调试并连接电脑，将正式安装包放入 `release/灵厨-v1.4.0.apk`。
-3. 双击 `一键USB装机联调.bat` 完成覆盖安装、`adb reverse tcp:18790 tcp:18790` 并拉起应用（多设备时按提示选择序列号，失败保留旧应用）。
-
-### 方式 3：家庭同 Wi-Fi 局域网联调
-1. 双击 `启动灵厨后端-局域网模式.bat`，记录终端显示的电脑局域网 IP 与自动生成的访问口令。
-2. 如需使用局域网明文 HTTP，请从源码按调试/局域网模式配置或使用历史局域网联调包；在 App **「设置」** 中填入地址与口令测试连接。
-
-> 若想与正式版并存体验开发版，可在 `android/` 执行 `.\gradlew.bat -Ppreview=true assembleDebug` 构建包名为 `com.lingchu.aichef.preview` 的独立预览包。
+- 在「口味与设置」选择「API 直连」，输入 HTTPS 地址、密钥与模型名。可使用兼容 `/v1/responses` 或 `/v1/chat/completions` 的服务。「仅保存」不会发测试请求，「保存并验证模型」会发送简短请求，可能计费。
+- 正式构建只允许 HTTPS 或本机回环。调试版在可信家庭网络可用 `启动灵厨后端-局域网模式.bat`，按终端提示输入地址与访问口令。明文 HTTP 仅限联调。
+- 地址与凭据由 Android Keystore 加密为一份配置。地址变更后需重新填写对应密钥或口令。后端测试仅核对连通、授权与配置，实际请求成功后才显示模型已验证。
 
 ---
 
@@ -69,17 +58,17 @@
 
 ### 环境要求
 - **Android**：JDK 17、Android SDK 35（`platforms;android-35`、`build-tools;35.0.0`）
-- **后端**：Python 3.12+、[`uv`](https://docs.astral.sh/uv/)
+- **后端**：Python 3.12.x、[`uv`](https://docs.astral.sh/uv/)
 
 ### 1. Python FastAPI 后端 (`backend/`)
 
 ```powershell
 cd backend
-uv sync --frozen
+uv sync --frozen --python 3.12
 
-# 可选：配置上游模型 API（成对设置；亦支持读取本机 ~/.codex/config.toml）
+# 可选，在 PowerShell 7 中成对配置。未提供时后端尝试读取本机 ~/.codex/config.toml
 $env:AI_CHEF_BASE_URL = "https://api.openai.com/v1"
-$env:AI_CHEF_API_KEY  = "sk-your-api-key"
+$env:AI_CHEF_API_KEY  = Read-Host "输入服务密钥" -MaskInput
 
 # 运行离线契约、RAG 与安全回归测试
 uv run --frozen pytest -q
@@ -93,7 +82,7 @@ uv run --frozen uvicorn app.main:app --host 127.0.0.1 --port 18790 --no-access-l
 
 ### 2. Android 客户端 (`android/`)
 
-请保留仓库同级的 `contracts/` 目录（两端共享规则文件与测试样例）。参考 [`android/local.properties.example`](android/local.properties.example) 配置 `sdk.dir`；构建 Release 包时需额外配置签名属性。
+请保留仓库根目录的 `contracts/` 目录（两端共享规则文件与测试样例）。参考 [`android/local.properties.example`](android/local.properties.example) 配置 `sdk.dir`；构建 Release 包时需额外配置签名属性。
 
 ```powershell
 cd android
@@ -108,10 +97,12 @@ cd android
 python scripts/pantry_coverage.py
 
 # 从 HowToCook 源码目录重新生成双端离线食谱库
-python scripts/build_howtocook_kb.py <HowToCook目录>
+python scripts/build_howtocook_kb.py ..\HowToCook
 ```
 
 ---
+
+检索库使用 [HowToCook 固定快照](https://github.com/Anduin2017/HowToCook/tree/d9766cbec47531dd500a3b4585a2d89115606c2e)。`home-recipes.json` 是单独整理的 36 张离线卡，步骤与用量独立维护。更换上游快照时需复核菜名和来源 ID。
 
 ## 仓库结构
 

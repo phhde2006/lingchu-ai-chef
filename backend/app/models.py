@@ -1,4 +1,4 @@
-﻿from typing import Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -19,7 +19,7 @@ class ErrorResponse(ContractModel):
 
 
 class HealthResponse(ContractModel):
-    status: Literal["ok"]
+    status: Literal["ok", "ready"]
     service: Literal["lingchu-backend"]
     model: str
     reasoning_effort: str
@@ -108,6 +108,7 @@ class RecommendationResult(ContractModel):
 
 class RecommendResponse(ContractModel):
     recipes: list[Recipe] = Field(max_length=3)
+    notice: str = ""
     request_id: str
 
 

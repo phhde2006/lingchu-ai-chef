@@ -1,0 +1,113 @@
+package com.lingchu.aichef.data
+
+import kotlin.math.roundToInt
+
+val Recipe.primaryCount: Int get() = matchedIngredients.count { !SafetyFilter.isDefaultPantryStaple(it) }
+val Recipe.primaryTotal: Int get() = primaryCount + missingIngredients.size
+
+/** Shared rule vocabulary lives in contracts/food. Keep the decision order in sync with backend/app/safety.py. */
+object MealRules {
+    private val rules get() = SafetyFilter.rules
+    private val appliances by lazy {
+        buildMap {
+            rules.equipment.forEach { (key, aliases) ->
+                put(key, key)
+                for (name in aliases) put(name, key)
+            }
+        }
+    }
+    private val detectedInStep by lazy {
+        val names = (rules.stepFoods + rules.aliases.filterValues { it in rules.stepFoods }.keys +
+            rules.preparations.filterValues { it in rules.stepFoods }.keys + rules.staples)
+            .filter { it.length >= 2 }.distinct().sortedByDescending { it.length }
+        Regex(names.joinToString("|") { Regex.escape(it) })
+    }
+    private val action = Regex("""(?:加入|下入|倒入|放入|拌入|铺上|加上|撒入|把|将|和|与|、|再加|放|加|下)\s*(?:切好的?|洗净的?|适量|少许|准备好的?)?\s*$""")
+    private val optionalCue = Regex("""可选|可以不|可不|可省|如果|喜欢|也可|可以加|酌情|不加|替代|代替|换成|不用|不要|无需|不放""")
+    private val soup = Regex("""汤$|羹$|汤品$|浓汤|清汤|蛋花汤|煲汤""")
+
+    // Only infer explicit additions. Recognize longer words first so 番茄酱 never silently becomes a fresh 番茄.
+    private fun unlisted(recipe: Recipe): List<String> = buildList {
+        for (step in recipe.steps) {
+            for (clause in step.instruction.split('，', ',', '。', '；', ';', '\n')) {
+                if (optionalCue.containsMatchIn(clause)) continue
+                for (match in detectedInStep.findAll(clause)) {
+                    val name = match.value
+                    if (SafetyFilter.cleanIngredientKey(name) !in rules.stepFoods) continue
+                    if (action.containsMatchIn(clause.substring(0, match.range.first))) add(name)
+                }
+            }
+        }
+    }
+
+    /** Re-evaluate historical dishes without deleting them or trusting claims made for an earlier basket. */
+    fun reconcile(recipe: Recipe, available: Set<String>?): Recipe {
+        val have = linkedMapOf<String, String>()
+        val need = linkedMapOf<String, String>()
+        fun classify(items: List<String>, claimed: Boolean) {
+            for (raw in items) {
+                val key = SafetyFilter.cleanIngredientKey(raw)
+                if (key.isEmpty() || key in have || key in need) continue
+                val present = key in rules.staples || (available?.contains(key) ?: claimed)
+                (if (present) have else need)[key] = raw.trim()
+            }
+        }
+        classify(recipe.matchedIngredients, true)
+        classify(recipe.missingIngredients, false)
+        classify(unlisted(recipe), false)
+        val core = have.keys.count { it !in rules.staples }
+        val total = core + need.size
+        return recipe.copy(
+            matchedIngredients = have.values.toList(), missingIngredients = need.values.toList(),
+            matchPercent = if (total == 0) 0 else (100.0 * core / total).roundToInt()
+        )
+    }
+
+    fun allowed(recipe: Recipe, profile: UserProfile, mode: MealComboMode): Boolean {
+        val limit = if (mode == MealComboMode.QUICK_SOLO) minOf(15, profile.maxMinutes) else profile.maxMinutes
+        if (recipe.cookMinutes !in 1..limit) return false
+        if (profile.equipment.isEmpty()) return true // Empty is an explicitly unfiltered equipment list.
+        val owned = profile.equipment.mapTo(hashSetOf()) { appliances[it.trim().lowercase()] ?: it.trim() }
+        val text = (recipe.equipmentUsed + recipe.steps.map { it.instruction }).joinToString(" ").lowercase()
+        return appliances.none { (keyword, gear) -> keyword in text && gear !in owned }
+    }
+
+    private fun isSoup(recipe: Recipe) = soup.containsMatchIn(recipe.title.trim())
+    private fun protein(recipe: Recipe) = (recipe.matchedIngredients + recipe.missingIngredients)
+        .filterNot(SafetyFilter::isDefaultPantryStaple).any { raw ->
+            val key = SafetyFilter.cleanIngredientKey(raw).replace("鱼腥草", "")
+            rules.proteinFoods.any { it in key }
+        }
+
+    fun arrange(choices: List<Recipe>, mode: MealComboMode, limit: Int = 3): List<Recipe> {
+        val ranked = choices.sortedWith(
+            compareBy<Recipe> { it.missingIngredients.size }.thenByDescending { it.matchPercent }
+                .thenByDescending { it.primaryCount }
+        )
+        return when (mode) {
+            MealComboMode.MEAT_AND_VEG -> {
+                val mains = ranked.filterNot(::isSoup)
+                listOfNotNull(mains.firstOrNull(::protein), mains.firstOrNull { !protein(it) })
+            }
+            MealComboMode.TWO_DISH_SOUP ->
+                ranked.filterNot(::isSoup).take(2) + ranked.filter(::isSoup).take(1)
+            else -> ranked.take(limit)
+        }
+    }
+
+    fun shortage(choices: List<Recipe>, mode: MealComboMode): String {
+        val mains = choices.filterNot(::isSoup)
+        val missing = when (mode) {
+            MealComboMode.MEAT_AND_VEG -> listOfNotNull(
+                "一道主菜".takeIf { mains.none(::protein) },
+                "一道素菜".takeIf { mains.all(::protein) }
+            )
+            MealComboMode.TWO_DISH_SOUP -> listOfNotNull(
+                when (mains.size) { 0 -> "两道菜"; 1 -> "一道菜"; else -> null },
+                "一道汤".takeIf { choices.none(::isSoup) }
+            )
+            else -> emptyList()
+        }
+        return if (missing.isEmpty()) "" else mode.label + "还差" + missing.joinToString("、") + "，可调整食材再试。"
+    }
+}

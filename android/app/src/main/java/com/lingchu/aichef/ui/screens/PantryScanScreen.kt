@@ -271,9 +271,7 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
         }
 
         Box(Modifier.widthIn(max = 620.dp).fillMaxWidth()) {
-            RecommendBar(mealSize, mealLimit, recognizing) {
-                vm.recommendRecipes()
-            }
+            RecommendBar(mealSize, mealLimit, recognizing, vm::selectMeals)
         }
     }
 

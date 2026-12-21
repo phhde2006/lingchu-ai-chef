@@ -21,6 +21,7 @@ import com.lingchu.aichef.data.ConnectionConfig
 import com.lingchu.aichef.data.ConnectionMode
 import com.lingchu.aichef.data.CookedDishMutations
 import com.lingchu.aichef.data.CookedDishRecord
+import com.lingchu.aichef.data.DishArchive
 import com.lingchu.aichef.data.DirectReasoningEffort
 import com.lingchu.aichef.data.DirectResponsesGateway
 import com.lingchu.aichef.data.ChatPolicy
@@ -30,6 +31,9 @@ import com.lingchu.aichef.data.IngredientInput
 import com.lingchu.aichef.data.LikedDishEntry
 import com.lingchu.aichef.data.LikedDishMutations
 import com.lingchu.aichef.data.LocalBackendGateway
+import com.lingchu.aichef.data.MealRules
+import com.lingchu.aichef.data.ShoppingAmount
+import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.data.MealComboMode
 import com.lingchu.aichef.data.MealComboMutations
 import com.lingchu.aichef.data.PersistedIngredient
@@ -40,6 +44,7 @@ import com.lingchu.aichef.data.ProfileMutations
 import com.lingchu.aichef.data.Recipe
 import com.lingchu.aichef.data.RecipeFavoritesMutations
 import com.lingchu.aichef.data.RecipeRagEngine
+import com.lingchu.aichef.data.SavedTimer
 import com.lingchu.aichef.data.SafetyFilter
 import com.lingchu.aichef.data.ShoppingItem
 import com.lingchu.aichef.data.ShoppingListMutations
@@ -158,6 +163,13 @@ data class ConnectionConfigDraft(
     val directModel: String = "gpt-6.2-sol",
     val directReasoningEffort: DirectReasoningEffort = DirectReasoningEffort.LOW
 ) {
+    /** Never attach the previous service's credentials to an edited endpoint. */
+    fun edit(changed: ConnectionConfigDraft): ConnectionConfigDraft = changed.copy(
+        initialized = true, dirty = true,
+        directApiKey = if (changed.directBaseUrl.trim() != directBaseUrl.trim()) "" else changed.directApiKey,
+        lanToken = if (changed.backendUrl.trim() != backendUrl.trim()) "" else changed.lanToken
+    )
+
     fun toConnectionConfig(): ConnectionConfig = ConnectionConfig(
         mode = mode,
         backendUrl = backendUrl,
@@ -169,8 +181,8 @@ data class ConnectionConfigDraft(
     )
 
     override fun toString(): String =
-        "ConnectionConfigDraft(initialized=$initialized, dirty=$dirty, mode=$mode, backendUrl='$backendUrl', " +
-            "lanTokenPresent=${lanToken.isNotBlank()}, directBaseUrl='$directBaseUrl', " +
+        "ConnectionConfigDraft(initialized=$initialized, dirty=$dirty, mode=$mode, " +
+            "lanTokenPresent=${lanToken.isNotBlank()}, " +
             "directApiKeyPresent=${directApiKey.isNotBlank()}, directModel='$directModel', " +
             "directReasoningEffort=$directReasoningEffort)"
 
@@ -189,6 +201,10 @@ data class ConnectionConfigDraft(
     }
 }
 
+enum class MealRoute(val label: String) {
+    READY("现在就能做"), ONE_MORE("再买一样"), AI("AI 定制")
+}
+
 enum class AppTab(val label: String) {
     SCAN("识材"),
     RECIPES("荐菜"),
@@ -199,8 +215,9 @@ enum class AppTab(val label: String) {
 data class HealthBadgeState(
     val checking: Boolean = false,
     val connected: Boolean? = null,
-    val isUnverifiedDirect: Boolean = false,
-    val message: String = "正在初始化配置..."
+    val storageError: Boolean = false,
+    val modelVerified: Boolean = false,
+    val message: String = "本地菜谱可用，按需测试 AI 连接。"
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -209,6 +226,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _ragRecipeCount = MutableStateFlow(0)
     val ragRecipeCount = _ragRecipeCount.asStateFlow()
+    private val _homeRecipeCount = MutableStateFlow(0)
+    val homeRecipeCount = _homeRecipeCount.asStateFlow()
 
     val profileState: StateFlow<ProfileLoadState> = prefs.profileState.stateIn(
         viewModelScope,
@@ -216,11 +235,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ProfileLoadState.Loading
     )
 
-    val connectionConfig: StateFlow<ConnectionConfig?> = prefs.connectionConfig.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        null
-    )
+    val connectionConfig = prefs.connectionConfig
 
     val themeMode: StateFlow<AppThemeMode> = prefs.themeMode.stateIn(
         viewModelScope,
@@ -228,7 +243,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         AppThemeMode.LIGHT
     )
 
-    val favoriteRecipes: StateFlow<List<Recipe>> = prefs.favoriteRecipes.stateIn(
+    private val savedFavorites: StateFlow<List<Recipe>> = prefs.favoriteRecipes.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
         emptyList()
@@ -271,7 +286,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     val tastePreferenceSummary: StateFlow<TastePreferenceSummary> = combine(
-        favoriteRecipes,
+        savedFavorites,
         manualLikedDishes
     ) { favs, manual ->
         TasteProfileAnalyzer.summarize(favs, manual)
@@ -344,6 +359,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _omitted = MutableStateFlow<Set<String>>(emptySet())
     val omitted = _omitted.asStateFlow()
 
+    private var pantryEdited = false
+
+    private fun selectedKeys(
+        basket: List<EditableIngredient> = _ingredients.value, omittedIds: Set<String> = _omitted.value
+    ): Set<String> = basket.filterNot { it.id in omittedIds }.mapTo(hashSetOf()) {
+        SafetyFilter.cleanIngredientKey(it.name)
+    }
+
+    val favoriteRecipes: StateFlow<List<Recipe>> = combine(savedFavorites, ingredients, omitted) { saved, basket, skipped ->
+        val keys = selectedKeys(basket, skipped)
+        RecipeNormalizer.normalizeRecipes(saved).map { MealRules.reconcile(it, keys) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private fun refreshInventory() {
+        val keys = selectedKeys()
+        fun refresh(recipe: Recipe) = MealRules.reconcile(recipe, keys)
+        _recipes.update { it.map(::refresh) }
+        _selectedComboRecipes.update { it.map(::refresh) }
+        _activeRecipe.update { it?.let(::refresh) }
+        _activeChatRecipe.update { it?.let(::refresh) }
+    }
+
     fun toggleMealIngredient(id: String) {
         _omitted.update { if (id in it) it - id else it + id }
         persistPantrySnapshot()
@@ -369,6 +406,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _recipes = MutableStateFlow<List<Recipe>>(emptyList())
     val recipes: StateFlow<List<Recipe>> = _recipes.asStateFlow()
     private val dismissedRecipeTitles = linkedSetOf<String>()
+
+    private val _mealRoute = MutableStateFlow(MealRoute.READY)
+    val mealRoute = _mealRoute.asStateFlow()
+    private val _mealHint = MutableStateFlow("")
+    val mealHint = _mealHint.asStateFlow()
+
+    fun sourceUrl(recipe: Recipe) = ragEngine.sourceUrl(recipe.ragSource)
 
     private val _resultMode = MutableStateFlow(MealComboMode.SINGLE)
     val resultMode = _resultMode.asStateFlow()
@@ -397,6 +441,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _stepTimers = MutableStateFlow<Map<String, StepTimerState>>(emptyMap())
     val stepTimers: StateFlow<Map<String, StepTimerState>> = _stepTimers.asStateFlow()
+    private val boot by lazy {
+        runCatching {
+            android.provider.Settings.Global.getInt(getApplication<Application>().contentResolver,
+                android.provider.Settings.Global.BOOT_COUNT, -1)
+        }.getOrDefault(-1)
+    }
+    private val _savedTimers = MutableStateFlow<Map<String, SavedTimer>>(emptyMap())
+    val savedTimers = _savedTimers.asStateFlow()
+    private val _timerMessage = MutableStateFlow("")
+    val timerMessage = _timerMessage.asStateFlow()
+    private var timerStorageReady = false
     private val timerJobs = mutableMapOf<String, Job>()
     private val timerDeadlinesMs = mutableMapOf<String, Long>()
     private var timerAlertJob: Job? = null
@@ -424,7 +479,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var activeAssistantMsgId: String? = null
 
     init {
+        viewModelScope.launch { restoreTimers() }
         viewModelScope.launch(Dispatchers.IO) {
+            _homeRecipeCount.value = ragEngine.homeCount
             _ragRecipeCount.value = ragEngine.size
             // 清理可能残留的临时拍摄文件
             getApplication<Application>().cacheDir.listFiles()?.forEach { f ->
@@ -435,7 +492,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             val savedPantry = prefs.loadSavedPantry()
-            if (savedPantry.isNotEmpty() && _ingredients.value.isEmpty()) {
+            if (!pantryEdited && savedPantry.isNotEmpty() && _ingredients.value.isEmpty()) {
                 _omitted.value = savedPantry.filter { it.omitted }.mapTo(hashSetOf()) { it.id }
                 _ingredients.value = savedPantry.map {
                     EditableIngredient(
@@ -451,7 +508,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val current = profileState.first { it !is ProfileLoadState.Loading } as? ProfileLoadState.Ready
             if (current != null && savedRecipes.isNotEmpty() && _recipes.value.isEmpty() && recommendGen.get() == 0L) {
                 _resultMode.value = mode
-                _recipes.value = savedRecipes.filter { SafetyFilter.isRecipeSafeForProfile(it, current.profile) }
+                _mealRoute.value = if (savedRecipes.all { it.ragSource.startsWith("离线") }) {
+                    if (mode == MealComboMode.UNLOCK_NEW) MealRoute.ONE_MORE else MealRoute.READY
+                } else MealRoute.AI
+                _selectedComboMode.value = mode
+                val keys = selectedKeys()
+                _recipes.value = savedRecipes.filter {
+                    SafetyFilter.isRecipeSafeForProfile(it, current.profile) && MealRules.allowed(it, current.profile, mode)
+                }.map { MealRules.reconcile(it, keys) }
             }
         }
         viewModelScope.launch {
@@ -462,16 +526,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+        reloadConnection()
+    }
+
+    fun reloadConnection() {
         viewModelScope.launch {
-            val persistedProtocols = prefs.loadDirectProtocolCache()
-            DirectResponsesGateway.seedProtocolCache(persistedProtocols)
-            prefs.initializeSecretsAndMigrate()
-            val initialCfg = connectionConfig.filterNotNull().first()
-            testConnectionWithSnapshot(initialCfg)
+            _connectionDraft.value = ConnectionConfigDraft()
+            try {
+                prefs.initializeSecretsAndMigrate()
+                DirectResponsesGateway.seedProtocolCache(prefs.loadDirectProtocolCache())
+                _healthState.value = HealthBadgeState()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _healthState.value = HealthBadgeState(storageError = true, message =
+                    "连接配置暂时无法读取，已暂停保存和联网。可重试读取或先用本地菜谱。")
+            }
         }
     }
 
     private fun persistPantrySnapshot() {
+        pantryEdited = true
+        if (_recommending.value) {
+            recommendGen.incrementAndGet()
+            recommendJob?.cancel()
+            _recommending.value = false
+            _scanNotice.value = "本餐食材已变动，已停止上次推荐。"
+        }
+        _recipeError.value = null
+        dismissedRecipeTitles.clear()
+        refreshInventory()
+        _mealHint.value = if (_recipes.value.isNotEmpty()) "上次菜谱已按本餐食材重新核对，份量请看配料表。" else ""
         val omittedIds = _omitted.value
         val snapshot = _ingredients.value.map {
             PersistedIngredient(
@@ -523,13 +608,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addMissingIngredientsToShoppingList(recipe: Recipe) {
         if (!permits(recipe)) return
-        val realMissing = recipe.missingIngredients.filterNot { SafetyFilter.isDefaultPantryStaple(it) }
+        val realMissing = MealRules.reconcile(recipe, selectedKeys()).missingIngredients
         if (realMissing.isEmpty()) return
         viewModelScope.launch {
             prefs.updateShoppingListAtomic { list ->
                 ShoppingListMutations.mergeItems(list, realMissing, recipe.title).first
             }
         }
+    }
+
+    fun addPurchasedToBasket(): Int {
+        val additions = shoppingList.value.filter { it.checked }.map { ShoppingAmount.parse(it.name) }
+        val seen = _ingredients.value.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) }
+        val newItems = additions.mapNotNull {
+            if (it.name.isBlank() || !seen.add(it.key)) null else
+                EditableIngredient(name = it.name, amount = it.amount, category = "已购")
+        }
+        if (newItems.isNotEmpty()) {
+            _ingredients.value += newItems
+            persistPantrySnapshot()
+        }
+        return newItems.size
     }
 
     fun addManualShoppingItem(name: String) {
@@ -575,55 +674,121 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun formatShoppingListForShare(): String =
         ShoppingListMutations.formatForShare(shoppingList.value)
 
+    private val galleryDir get() = File(getApplication<Application>().filesDir, "dish_gallery")
+    val galleryUnreadable = prefs.galleryUnreadable.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val _galleryStatus = MutableStateFlow("")
+    val galleryStatus = _galleryStatus.asStateFlow()
+    private val _galleryBusy = MutableStateFlow(false)
+    val galleryBusy = _galleryBusy.asStateFlow()
+
     fun saveCookedDish(
         recipe: Recipe,
         photoUri: Uri?,
         rating: Int,
         note: String,
-        onComplete: () -> Unit = {}
+        onFailure: (String) -> Unit,
+        onComplete: () -> Unit
     ) {
+        if (_galleryBusy.value) return
+        if (cookedDishes.value.size >= CookedDishMutations.MAX_RECORDS) {
+            onFailure(CookedDishMutations.FULL_MESSAGE)
+            return
+        }
+        _galleryBusy.value = true
+        _galleryStatus.value = ""
         viewModelScope.launch {
-            val recordId = "dish_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
-            val savedPhotoPath = if (photoUri != null) {
-                kotlinx.coroutines.withContext(Dispatchers.IO) {
-                    runCatching {
+            val recordId = "dish_" + UUID.randomUUID()
+            val output = File(galleryDir, recordId + ".jpg")
+            var photoReady = photoUri == null
+            var full = false
+            try {
+                if (photoUri != null) {
+                    withContext(Dispatchers.IO) {
                         val bytes = ImageCompressor.compressUriToJpeg(getApplication(), photoUri)
-                        val dir = File(getApplication<Application>().filesDir, "dish_gallery")
-                        if (!dir.exists()) dir.mkdirs()
-                        val outFile = File(dir, "$recordId.jpg")
-                        outFile.writeBytes(bytes)
-                        outFile.absolutePath
-                    }.getOrNull()
+                        check(bytes.isNotEmpty())
+                        galleryDir.mkdirs()
+                        output.writeBytes(bytes)
+                    }
+                    photoReady = true
                 }
-            } else null
-
-            val linkedSession = ChefSessionMutations.findSessionForRecipe(chefSessions.value, recipe.title)
-            val record = CookedDishRecord(
-                id = recordId,
-                recipeTitle = recipe.title,
-                recipeSnapshot = recipe,
-                photoPath = savedPhotoPath,
-                rating = rating.coerceIn(1, 5),
-                note = note.trim().take(300),
-                cookedAtMs = System.currentTimeMillis(),
-                chatSessionId = linkedSession?.id
-            )
-            prefs.updateCookedDishesAtomic { list ->
-                CookedDishMutations.addRecord(list, record)
+                val record = CookedDishRecord(
+                    id = recordId,
+                    recipeTitle = recipe.title,
+                    recipeSnapshot = recipe,
+                    photoPath = if (photoUri != null) output.absolutePath else null,
+                    rating = rating,
+                    note = note,
+                    cookedAtMs = System.currentTimeMillis(),
+                    chatSessionId = ChefSessionMutations.findSessionForRecipe(chefSessions.value, recipe.title)?.id
+                )
+                prefs.updateCookedDishesAtomic { list ->
+                    full = list.size >= CookedDishMutations.MAX_RECORDS
+                    check(!full)
+                    CookedDishMutations.addRecord(list, record)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (photoUri != null) withContext(Dispatchers.IO) { runCatching { output.delete() } }
+                onFailure(when {
+                    full -> CookedDishMutations.FULL_MESSAGE
+                    !photoReady -> "照片未能保存。请重选照片，或点「移除照片」后再保存。"
+                    else -> "作品未保存。请检查存储空间和展柜记录后重试。"
+                })
+                return@launch
+            } finally {
+                _galleryBusy.value = false
             }
             onComplete()
         }
     }
 
-    fun deleteCookedDish(record: CookedDishRecord) {
+    fun exportCookedDishes(uri: Uri) {
+        if (_galleryBusy.value || galleryUnreadable.value) return
+        val records = cookedDishes.value
+        if (records.isEmpty()) return
+        _galleryBusy.value = true
+        _galleryStatus.value = "正在导出…"
         viewModelScope.launch {
-            prefs.updateCookedDishesAtomic { list ->
-                CookedDishMutations.removeRecord(list, record.id)
-            }
-            record.photoPath?.let { path ->
-                kotlinx.coroutines.withContext(Dispatchers.IO) {
-                    runCatching { File(path).delete() }
+            try {
+                val missing = withContext(Dispatchers.IO) {
+                    val output = checkNotNull(getApplication<Application>().contentResolver.openOutputStream(uri, "wt"))
+                    output.use { DishArchive.write(records, galleryDir, it) }
                 }
+                _galleryStatus.value = "已导出 " + records.size + " 件作品" +
+                    if (missing > 0) "，其中 " + missing + " 张原图缺失。" else "，原记录已保留。"
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _galleryStatus.value = "导出未完成，请检查目标位置和可用空间。原记录已保留。"
+            } finally {
+                _galleryBusy.value = false
+            }
+        }
+    }
+
+    fun deleteCookedDish(record: CookedDishRecord) {
+        if (_galleryBusy.value) return
+        _galleryBusy.value = true
+        _galleryStatus.value = ""
+        viewModelScope.launch {
+            try {
+                var removable: String? = null
+                prefs.updateCookedDishesAtomic { list ->
+                    val remaining = CookedDishMutations.removeRecord(list, record.id)
+                    val stored = list.find { it.id == record.id }
+                    removable = stored?.photoPath?.takeIf { path -> remaining.none { it.photoPath == path } }
+                    remaining
+                }
+                removable?.let { path ->
+                    withContext(Dispatchers.IO) { DishArchive.photo(galleryDir, path)?.delete() }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _galleryStatus.value = "删除未完成，请检查展柜后重试。"
+            } finally {
+                _galleryBusy.value = false
             }
         }
     }
@@ -647,6 +812,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _selectedTab.value = tab
     }
 
+    private fun connectionHint(error: Throwable): String = when (error) {
+        is java.net.SocketTimeoutException -> "连接超时，请检查网络"
+        is java.io.IOException -> "暂时连不上 AI 服务，请检查地址或网络"
+        else -> error.message?.takeIf { it.any { ch -> ch.code in 0x3400..0x9fff } }?.trimEnd('。')
+            ?: "服务返回异常，请核对配置"
+    }
+
+    private fun markVerified(config: ConnectionConfig?) {
+        if (config != null && config == connectionConfig.value) {
+            _healthState.value = HealthBadgeState(connected = true, modelVerified = true, message = "模型已验证")
+        }
+    }
+
     fun testConnection() {
         val cfg = connectionConfig.value ?: return
         testConnectionWithSnapshot(cfg)
@@ -666,15 +844,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         _healthState.value = HealthBadgeState(
                             checking = false,
                             connected = true,
-                            isUnverifiedDirect = false,
-                            message = "已连通直连 API (${info.reasoningEffort}) · ${info.model} (${ms}ms)"
+                            modelVerified = true,
+                            message = "模型已验证 (${info.reasoningEffort}) · ${info.model} (${ms}ms)"
                         )
                     } else {
                         _healthState.value = HealthBadgeState(
                             checking = false,
                             connected = true,
-                            isUnverifiedDirect = false,
-                            message = "已连接本地后端 · ${info.model} (${ms}ms)"
+                            message = if (info.status == "ready")
+                                "服务已连接并通过授权 · ${info.model} (${ms}ms)，使用 AI 后验证模型"
+                            else "服务可达，旧版后端尚未验证口令或模型配置"
                         )
                     }
                 }
@@ -683,7 +862,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _healthState.value = HealthBadgeState(
                         checking = false,
                         connected = false,
-                        message = err.message ?: "无法连接后端服务"
+                        message = connectionHint(err)
                     )
                 }
         }
@@ -714,6 +893,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 gatewayFor(cfgSnapshot).recognizeIngredients(jpegBytes)
                     .onSuccess { items ->
                         if (gen != recognizeGen.get()) return@onSuccess
+                        markVerified(cfgSnapshot)
                         if (items.isEmpty()) {
                             _scanNotice.value = "图里暂未识别到明确食材，可换个角度拍或手动添加"
                         } else {
@@ -745,7 +925,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     .onFailure { err ->
                         if (gen != recognizeGen.get()) return@onFailure
-                        _scanNotice.value = "识别失败：${err.message}"
+                        _scanNotice.value = connectionHint(err) + "，可手动添加或前往设置。"
                     }
             } catch (ce: CancellationException) {
                 throw ce
@@ -825,7 +1005,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleRecipeInMealCombo(recipe: Recipe) {
         if (!MealComboMutations.isInCombo(_selectedComboRecipes.value, recipe) && !permits(recipe)) return
-        _selectedComboRecipes.update { MealComboMutations.toggleRecipe(it, recipe) }
+        _selectedComboRecipes.update { MealComboMutations.toggleRecipe(it, MealRules.reconcile(recipe, selectedKeys())) }
     }
 
     fun clearMealCombo() {
@@ -835,12 +1015,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addMealComboMissingToShoppingList() {
         val combo = _selectedComboRecipes.value
         if (combo.isEmpty() || !combo.all(::permits)) return
-        val missing = MealComboMutations.mergedMissingIngredients(combo)
-        if (missing.isEmpty()) return
-        val label = "今日组合(${combo.size}道)"
+        val keys = selectedKeys()
         viewModelScope.launch {
             prefs.updateShoppingListAtomic { list ->
-                ShoppingListMutations.mergeItems(list, missing, label).first
+                combo.fold(list) { cart, recipe ->
+                    ShoppingListMutations.mergeItems(
+                        cart, MealRules.reconcile(recipe, keys).missingIngredients, recipe.title
+                    ).first
+                }
             }
         }
     }
@@ -864,16 +1046,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _selectedTab.value = AppTab.SCAN
             return
         }
-        val currentTitles = _recipes.value.map { it.title }
+        val currentTitles = if (_selectedComboMode.value == _resultMode.value) _recipes.value.map { it.title } else emptyList()
         recommendRecipes(
             comboMode = _selectedComboMode.value,
-            excludeTitles = currentTitles
+            excludeTitles = currentTitles,
+            route = _mealRoute.value
         )
+    }
+
+    fun selectMeals(route: MealRoute) {
+        val mode = when (route) {
+            MealRoute.ONE_MORE -> MealComboMode.UNLOCK_NEW
+            MealRoute.READY -> MealComboMode.SINGLE
+            MealRoute.AI -> _selectedComboMode.value
+        }
+        _selectedComboMode.value = mode
+        recommendRecipes(mode, route = route)
     }
 
     fun recommendRecipes(
         comboMode: MealComboMode = _selectedComboMode.value,
-        excludeTitles: List<String> = emptyList()
+        excludeTitles: List<String> = emptyList(),
+        route: MealRoute = _mealRoute.value
     ) {
         val currentIngredients = _ingredients.value.filterNot { it.id in _omitted.value }
         if (currentIngredients.size !in 1..RecommendationLimits.INGREDIENTS) {
@@ -883,10 +1077,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (pendingProfileEdits > 0) return
         val cfgSnapshot = connectionConfig.value
-        if (cfgSnapshot == null) {
-            _scanNotice.value = "连接配置尚未就绪，请稍候"
-            return
-        }
         val profState = profileState.value
         val (profSnapshot, profVer) = when (profState) {
             is ProfileLoadState.Loading -> {
@@ -907,6 +1097,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _recommending.value = true
             _recipeError.value = null
             _recipesStaleNotice.value = null
+            _mealHint.value = ""
+            _mealRoute.value = route
             _selectedTab.value = AppTab.RECIPES
             closeRecipeDetail()
 
@@ -921,40 +1113,62 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 val mergedExclude = RecommendationLimits.exclusions(excludeTitles, dismissedRecipeTitles)
                 val dismissedKeys = (excludeTitles + dismissedRecipeTitles).map(SafetyFilter::titleKey).toSet()
-                withContext(Dispatchers.Default) {
+                val useAi = route == MealRoute.AI
+                val remote = if (useAi && cfgSnapshot != null) withContext(Dispatchers.Default) {
                     gatewayFor(cfgSnapshot).recommendRecipes(
-                        ingredients = inputs,
-                        profile = profSnapshot,
-                        comboMode = comboMode,
-                        excludeTitles = mergedExclude,
-                        tasteSummary = activeTasteSummary
+                        inputs, profSnapshot, comboMode, mergedExclude, activeTasteSummary
                     )
-                }
-                    .onSuccess { list ->
-                        val latestProfVer = (profileState.value as? ProfileLoadState.Ready)?.version
-                        if (gen != recommendGen.get() || latestProfVer != profVer) return@onSuccess
-                        val filtered = list.filterNot { SafetyFilter.titleKey(it.title) in dismissedKeys }
-                        val tagged = if (activeTasteSummary != null) {
-                            filtered.map { rec ->
-                                val prefLabel = rec.preferenceMatch.ifBlank {
-                                    TasteProfileAnalyzer.describePreferenceMatch(rec, activeTasteSummary)
-                                }
-                                rec.copy(preferenceMatch = prefLabel)
+                } else null
+                if (gen != recommendGen.get()) return@launch
+                val online = remote?.getOrNull()
+                var hint = ""
+                var actualMode = comboMode
+                var actualRoute = route
+                val candidates = if (online != null) {
+                    markVerified(cfgSnapshot)
+                    online
+                } else {
+                    if (useAi) {
+                        val detail = remote?.exceptionOrNull()?.let(::connectionHint) ?: "请先检查连接配置"
+                        hint = "$detail。已切换到本地菜谱。"
+                    }
+                    val needed = if (comboMode == MealComboMode.UNLOCK_NEW) 1 else 0
+                    actualRoute = if (needed == 1) MealRoute.ONE_MORE else MealRoute.READY
+                    withContext(Dispatchers.Default) {
+                        val matches = ragEngine.homeMeals(inputs, profSnapshot, comboMode, needed, dismissedKeys.toList())
+                        if (matches.isEmpty() && comboMode == MealComboMode.SINGLE && excludeTitles.isEmpty()) {
+                            val extra = ragEngine.homeMeals(inputs, profSnapshot, MealComboMode.UNLOCK_NEW, 1, dismissedKeys.toList())
+                            if (extra.isNotEmpty()) {
+                                hint += "现有食材还配不齐，以下各补一样就能做。"
+                                actualMode = MealComboMode.UNLOCK_NEW
+                                actualRoute = MealRoute.ONE_MORE
                             }
-                        } else {
-                            filtered
-                        }
-                        _resultMode.value = comboMode
-                        _recipes.value = tagged
-                        persistRecentRecipesSnapshot()
-                        if (tagged.isEmpty()) {
-                            _recipeError.value = "这次没有符合条件的新菜谱，请调整本餐食材或选择其他搭配模式"
-                        }
+                            extra
+                        } else matches
                     }
-                    .onFailure { err ->
-                        if (gen != recommendGen.get()) return@onFailure
-                        _recipeError.value = err.message ?: "菜谱推荐失败"
+                }
+                val latestProfVer = (profileState.value as? ProfileLoadState.Ready)?.version
+                if (gen != recommendGen.get() || latestProfVer != profVer || pendingProfileEdits > 0) return@launch
+                val checked = candidates.filterNot { SafetyFilter.titleKey(it.title) in dismissedKeys }.map { recipe ->
+                    recipe.copy(preferenceMatch = activeTasteSummary?.let {
+                        TasteProfileAnalyzer.describePreferenceMatch(recipe, it)
+                    }.orEmpty())
+                }
+                if (checked.isEmpty() && excludeTitles.isNotEmpty() && _recipes.value.isNotEmpty()) {
+                    _mealHint.value = hint + "暂时没有其他符合条件的菜，已保留上一批。"
+                    return@launch
+                }
+                _mealHint.value = hint
+                _mealRoute.value = actualRoute
+                _resultMode.value = actualMode
+                _selectedComboMode.value = actualMode
+                _recipes.value = checked
+                persistRecentRecipesSnapshot()
+                if (checked.isEmpty()) {
+                    _recipeError.value = MealRules.shortage(checked, comboMode).ifBlank {
+                        "没找到符合条件的菜谱，请换一组食材或调整搭配模式。"
                     }
+                }
             } catch (ce: CancellationException) {
                 throw ce
             } finally {
@@ -965,14 +1179,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openRecipeDetail(recipe: Recipe) {
-        if (recipe.steps.isEmpty()) return
-        if (!permits(recipe)) return
-        clearAllTimers()
+    fun openRecipeDetail(recipe: Recipe, resumeStep: Int? = null) {
+        val normalized = RecipeNormalizer.normalizeRecipes(listOf(recipe)).singleOrNull() ?: return
+        val current = MealRules.reconcile(normalized, selectedKeys())
+        if (!permits(current)) return
+        val step = current.steps.find { it.id == resumeStep }
+            ?: current.steps.find { SavedTimer.keyFor(current, it.id) in _savedTimers.value }
+            ?: current.steps.first()
         _activeDetailSessionId.value = detailSessionGen.incrementAndGet()
-        _activeRecipe.value = recipe
-        _activeStepId.value = recipe.steps.first().id
-        prepareChatSessionForRecipe(recipe)
+        _activeRecipe.value = current
+        _activeStepId.value = step.id
+        prepareChatSessionForRecipe(current)
     }
 
     private fun prepareChatSessionForRecipe(recipe: Recipe) {
@@ -993,7 +1210,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeRecipeDetail() {
-        clearAllTimers()
         _activeDetailSessionId.value = 0L
         _activeRecipe.value = null
         _activeStepId.value = null
@@ -1009,7 +1225,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _activeStepId.value = stepId
     }
 
-    private fun timerKey(recipeId: String, stepId: Int) = "${recipeId}_$stepId"
+    private suspend fun restoreTimers() {
+        val entries = try {
+            prefs.loadTimers()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _timerMessage.value = "暂时无法读取旧计时，本次仅在应用内计时。请重启后重试。"
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        for (entry in entries) {
+            if (entry.totalSeconds !in 1..14400 || entry.recipe.steps.none { it.id == entry.stepId }) continue
+            val left = entry.left(now, boot)
+            val running = entry.canResume(boot) && left > 0L
+            if (!running && entry.deadlineMs != null && left > 0L) {
+                _timerMessage.value = "设备已重启或无法确认开机时间，计时已暂停，请核对火候再继续。"
+            }
+            val key = entry.key
+            val state = StepTimerState(entry.totalSeconds, StepTimerLogic.displaySeconds(left), left, running, left == 0L)
+            _stepTimers.update { it + (key to state) }
+            _savedTimers.update { it + (key to entry.copy(remainingMs = left, deadlineMs = if (running) now + left else null)) }
+            if (running) scheduleTick(key, entry.totalSeconds, now + left)
+        }
+        timerStorageReady = true
+    }
+
+    private fun rememberTimer(recipe: Recipe, stepId: Int, key: String) {
+        val state = _stepTimers.value[key] ?: return
+        val snapshot = SavedTimer(recipe, stepId, state.totalSeconds, state.remainingMillis, timerDeadlinesMs[key], boot)
+        _savedTimers.update { it + (key to snapshot) }
+        persistTimers()
+    }
+
+    private fun persistTimers() {
+        if (!timerStorageReady) return
+        val snapshot = _savedTimers.value.values.toList()
+        viewModelScope.launch {
+            try {
+                prefs.saveTimers(snapshot)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _timerMessage.value = "计时进度未能保存，退出应用前请记录剩余时间。"
+            }
+        }
+    }
 
     private fun clearAllTimers() {
         timerJobs.values.forEach { it.cancel() }
@@ -1029,78 +1290,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _stepTimers.value = emptyMap()
     }
 
-    fun toggleStepTimer(recipeId: String, stepId: Int, totalSeconds: Int) {
+    fun toggleStepTimer(recipe: Recipe, stepId: Int, totalSeconds: Int) {
         if (totalSeconds !in 1..14400) return
-        val key = timerKey(recipeId, stepId)
+        selectStep(stepId)
+        val key = SavedTimer.keyFor(recipe, stepId)
         val existing = _stepTimers.value[key] ?: StepTimerState(totalSeconds, totalSeconds)
         if (existing.running) {
             timerJobs.remove(key)?.cancel()
-            val deadline = timerDeadlinesMs.remove(key)
-            val paused = StepTimerLogic.pauseState(existing, deadline, SystemClock.elapsedRealtime())
+            val paused = StepTimerLogic.pauseState(existing, timerDeadlinesMs.remove(key), SystemClock.elapsedRealtime())
             _stepTimers.update { it + (key to paused) }
-            if (paused.finished) {
-                vibrateTimerFinished()
-            }
-            return
+            if (paused.finished) vibrateTimerFinished()
+        } else {
+            val startMs = StepTimerLogic.startMillis(existing, totalSeconds)
+            val total = if (existing.finished) totalSeconds else existing.totalSeconds
+            val state = StepTimerState(total, StepTimerLogic.displaySeconds(startMs), startMs, running = true)
+            _stepTimers.update { it + (key to state) }
+            scheduleTick(key, total, SystemClock.elapsedRealtime() + startMs)
         }
-        val startMs = StepTimerLogic.startMillis(existing, totalSeconds)
-        val startSec = StepTimerLogic.displaySeconds(startMs)
-        val deadlineMs = SystemClock.elapsedRealtime() + startMs
-        timerDeadlinesMs[key] = deadlineMs
-        _stepTimers.update {
-            it + (key to StepTimerState(totalSeconds, startSec, startMs, running = true, finished = false))
-        }
+        rememberTimer(recipe, stepId, key)
+    }
+
+    private fun scheduleTick(key: String, totalSeconds: Int, deadlineMs: Long) {
         timerJobs.remove(key)?.cancel()
+        timerDeadlinesMs[key] = deadlineMs
         timerJobs[key] = viewModelScope.launch {
-            try {
-                while (true) {
-                    delay(250)
-                    val leftMs = deadlineMs - SystemClock.elapsedRealtime()
-                    if (leftMs <= 0L) break
-                    val remSec = StepTimerLogic.displaySeconds(leftMs)
-                    _stepTimers.update { map ->
-                        val cur = map[key]
-                        if (cur != null && cur.remainingSeconds == remSec && cur.running) map
-                        else map + (key to StepTimerState(totalSeconds, remSec, leftMs, running = true, finished = false))
-                    }
-                }
-                timerDeadlinesMs.remove(key)
-                _stepTimers.update { map ->
-                    map + (key to StepTimerState(totalSeconds, 0, 0L, running = false, finished = true))
-                }
-                timerJobs.remove(key)
-                vibrateTimerFinished()
-            } finally {
-                if (_stepTimers.value[key]?.running != true) {
-                    timerJobs.remove(key)
+            while (true) {
+                delay(250)
+                val left = deadlineMs - SystemClock.elapsedRealtime()
+                if (left <= 0L) break
+                val seconds = StepTimerLogic.displaySeconds(left)
+                if (_stepTimers.value[key]?.remainingSeconds != seconds) {
+                    _stepTimers.update { it + (key to StepTimerState(totalSeconds, seconds, left, running = true)) }
                 }
             }
+            timerDeadlinesMs.remove(key)
+            timerJobs.remove(key)
+            _stepTimers.update { it + (key to StepTimerState(totalSeconds, 0, finished = true)) }
+            _savedTimers.value[key]?.let { rememberTimer(it.recipe, it.stepId, key) }
+            vibrateTimerFinished()
         }
     }
 
-    fun resetStepTimer(recipeId: String, stepId: Int, totalSeconds: Int) {
-        if (totalSeconds !in 1..14400) return
-        val key = timerKey(recipeId, stepId)
+    fun resetStepTimer(recipe: Recipe, stepId: Int) {
+        val key = SavedTimer.keyFor(recipe, stepId)
         timerJobs.remove(key)?.cancel()
         timerDeadlinesMs.remove(key)
-        _stepTimers.update {
-            it + (key to StepTimerState(totalSeconds, totalSeconds, totalSeconds * 1000L, running = false, finished = false))
-        }
+        _stepTimers.update { it - key }
+        _savedTimers.update { it - key }
+        persistTimers()
     }
 
-    fun adjustStepTimer(recipeId: String, stepId: Int, baseSeconds: Int, deltaSeconds: Int) {
-        val key = timerKey(recipeId, stepId)
+    fun adjustStepTimer(recipe: Recipe, stepId: Int, baseSeconds: Int, deltaSeconds: Int) {
+        if (baseSeconds !in 1..14400) return
+        val key = SavedTimer.keyFor(recipe, stepId)
         val cur = _stepTimers.value[key] ?: StepTimerState(baseSeconds, baseSeconds)
-        val wasRunning = cur.running
         timerJobs.remove(key)?.cancel()
-        val deadline = timerDeadlinesMs.remove(key)
-        val adjusted = StepTimerLogic.adjustState(cur, deadline, SystemClock.elapsedRealtime(), deltaSeconds)
-        _stepTimers.update {
-            it + (key to adjusted)
-        }
-        if (wasRunning) {
-            toggleStepTimer(recipeId, stepId, adjusted.totalSeconds)
-        }
+        val adjusted = StepTimerLogic.adjustState(cur, timerDeadlinesMs.remove(key), SystemClock.elapsedRealtime(), deltaSeconds)
+        _stepTimers.update { it + (key to adjusted) }
+        if (cur.running) toggleStepTimer(recipe, stepId, adjusted.totalSeconds)
+        else rememberTimer(recipe, stepId, key)
     }
 
     private fun vibrateTimerFinished() {
@@ -1136,6 +1384,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startNewChatSession(bindCurrentRecipe: Boolean = false) {
+        stopChefStreaming()
         chatGen.incrementAndGet()
         chatStreamJob?.cancel()
         _streamingAnswer.value = false
@@ -1149,13 +1398,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectChatSession(sessionId: String) {
         val target = chefSessions.value.firstOrNull { it.id == sessionId } ?: return
+        stopChefStreaming()
         chatGen.incrementAndGet()
         chatStreamJob?.cancel()
         _streamingAnswer.value = false
         activeAssistantMsgId = null
         _activeChatSessionId.value = target.id
         _activeChatSessionTitle.value = target.title
-        _activeChatRecipe.value = target.recipeSnapshot
+        _activeChatRecipe.value = target.recipeSnapshot?.let { MealRules.reconcile(it, selectedKeys()) }
         _chatMessages.value = ChatPolicy.restore(target.messages)
         _selectedTab.value = AppTab.CHEF
     }
@@ -1173,7 +1423,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val msgs = _chatMessages.value
         if (msgs.isEmpty()) return
         val sid = _activeChatSessionId.value
-        val recipe = _activeChatRecipe.value ?: _activeRecipe.value
+        val recipe = _activeChatRecipe.value
         val firstUserQ = msgs.firstOrNull { it.role == "user" }?.content
         val derivedTitle = ChefSessionMutations.deriveTitle(recipe?.title, firstUserQ)
         _activeChatSessionTitle.value = derivedTitle
@@ -1193,6 +1443,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun askAboutCurrentStep(presetQuestion: String? = null) {
         val currentRecipe = _activeRecipe.value
         if (currentRecipe != null && !_activeChatRecipe.value?.title.equals(currentRecipe.title, ignoreCase = true)) {
+            stopChefStreaming()
             prepareChatSessionForRecipe(currentRecipe)
         }
         _selectedTab.value = AppTab.CHEF
@@ -1221,7 +1472,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // 仅将完整、无错误的会话消息带入上下文历史，绝不把报错文本或中断半截混入历史
         val cleanHistory = ChatPolicy.history(_chatMessages.value)
 
-        val recipeSnapshot = _activeChatRecipe.value ?: _activeRecipe.value
+        val recipeSnapshot = _activeChatRecipe.value
         if (recipeSnapshot != null && !SafetyFilter.isRecipeSafeForProfile(recipeSnapshot, profReady.profile)) {
             _chatMessages.update { messages ->
                 messages + ChatMessage(UUID.randomUUID().toString(), "assistant", "",
@@ -1299,6 +1550,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         is StreamEvent.Done -> {
                             gotDone = true
+                            if (_chatMessages.value.any { it.id == assistantId && it.content.isNotBlank() }) markVerified(cfgSnapshot)
                             _chatMessages.update { list ->
                                 list.map {
                                     if (it.id == assistantId && it.content.isBlank()) {
@@ -1389,7 +1641,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 closeRecipeDetail()
             }
             if (hadAny) {
-                _recipesStaleNotice.value = "你已更新过敏原或忌口设置，已清空旧推荐与餐桌组合，请重新生成安全菜谱。"
+                _recipesStaleNotice.value = "厨房条件已更新，请按新条件重新选菜。"
             }
         }
         viewModelScope.launch {
@@ -1427,7 +1679,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSpiceLevel(level: String) = mutateProfile { p -> p.copy(spiceLevel = level) }
 
-    fun setMaxMinutes(minutes: Int) = mutateProfile { p -> p.copy(maxMinutes = minutes.coerceIn(5, 240)) }
+    fun setMaxMinutes(minutes: Int) = mutateProfile(markRecipesStale = true) { p -> p.copy(maxMinutes = minutes.coerceIn(5, 240)) }
 
     fun toggleCuisine(item: String) = mutateProfile { p ->
         p.copy(cuisines = ProfileMutations.toggleCaseInsensitive(p.cuisines, item))
@@ -1437,7 +1689,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         p.copy(goals = ProfileMutations.toggleCaseInsensitive(p.goals, item))
     }
 
-    fun toggleEquipment(item: String) = mutateProfile { p ->
+    fun toggleEquipment(item: String) = mutateProfile(markRecipesStale = true) { p ->
         p.copy(equipment = ProfileMutations.toggleCaseInsensitive(p.equipment, item))
     }
 
@@ -1448,20 +1700,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateConnectionDraft(transform: (ConnectionConfigDraft) -> ConnectionConfigDraft) {
+        if (_healthState.value.storageError || _healthState.value.checking) return
         _connectionDraft.update { current ->
-            transform(current).copy(initialized = true, dirty = true)
+            if (!current.initialized) return@update current
+            val changed = transform(current)
+            val next = current.edit(changed)
+            if ((next.directApiKey != changed.directApiKey) || (next.lanToken != changed.lanToken)) {
+                _healthState.value = HealthBadgeState(message = "地址已修改，请为新地址重新填写凭据。")
+            }
+            next
         }
     }
 
-    fun saveConnectionDraft() {
+    fun saveConnectionDraft(verify: Boolean = false) {
         val draft = _connectionDraft.value
-        if (!draft.initialized) return
-        updateConnectionConfig(draft.toConnectionConfig())
-    }
-
-    fun updateConnectionConfig(newConfig: ConnectionConfig) {
-        _connectionDraft.value = ConnectionConfigDraft.fromConfig(newConfig)
-        // 切换连接配置时取消所有在途请求（含旧测活），并使用新配置快照直接探测
+        if (!draft.initialized || _healthState.value.storageError || _healthState.value.checking) return
+        val config = draft.toConnectionConfig().let {
+            it.copy(backendUrl = it.backendUrl.trim(), directBaseUrl = it.directBaseUrl.trim(),
+                lanToken = it.lanToken.trim(), directApiKey = it.directApiKey.trim(),
+                directModel = it.directModel.trim().ifBlank { ConnectionConfig().directModel })
+        }
+        try {
+            if (config.mode == ConnectionMode.LOCAL_BACKEND) {
+                com.lingchu.aichef.data.EndpointValidator.parseAndValidateLocalBackend(config.backendUrl)
+            } else {
+                com.lingchu.aichef.data.EndpointValidator.parseAndValidateDirectApi(config.directBaseUrl)
+            }
+        } catch (e: IllegalArgumentException) {
+            _healthState.value = HealthBadgeState(connected = false, message = e.message ?: "请检查服务地址")
+            return
+        }
         healthGen.incrementAndGet()
         healthJob?.cancel()
         recognizeGen.incrementAndGet()
@@ -1471,10 +1739,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         recommendJob?.cancel()
         _recommending.value = false
         stopChefStreaming()
-
+        _healthState.value = HealthBadgeState(checking = true, message = "正在保存连接配置")
         viewModelScope.launch {
-            prefs.saveConnectionConfig(newConfig)
-            testConnectionWithSnapshot(newConfig)
+            try {
+                prefs.saveConnectionConfig(config)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _healthState.value = HealthBadgeState(connected = false, message = "保存失败，仍在使用上次的完整配置，请重试。")
+                return@launch
+            }
+            _connectionDraft.value = ConnectionConfigDraft.fromConfig(config)
+            if (verify) testConnectionWithSnapshot(config)
+            else _healthState.value = HealthBadgeState(message = "配置已保存，尚未测试。")
         }
     }
 

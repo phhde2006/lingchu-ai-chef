@@ -62,6 +62,8 @@ import com.lingchu.aichef.data.MealComboMutations
 import com.lingchu.aichef.data.Recipe
 import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.data.SafetyFilter
+import com.lingchu.aichef.data.primaryCount
+import com.lingchu.aichef.data.primaryTotal
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
@@ -315,7 +317,7 @@ internal fun MealComboTrayCard(
         }
 
         Text(
-            text = "约 ${totalMin}m · ${totalKcal} kcal",
+            text = if (comboRecipes.all { it.caloriesKcal > 0 }) "约 ${totalMin}m · ${totalKcal} kcal" else "约 ${totalMin} 分钟",
             style = MaterialTheme.typography.labelSmall,
             color = t.textSecondary
         )
@@ -580,7 +582,7 @@ internal fun RecipeBentoCard(
                         .padding(horizontal = 9.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "匹配 $matchPct%",
+                        text = "主料 ${recipe.primaryCount}/${recipe.primaryTotal}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = t.emerald
@@ -624,7 +626,7 @@ internal fun RecipeBentoCard(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = t.textSecondary, modifier = Modifier.size(12.dp))
                         Text(
-                            text = "参考 ${recipe.ragSource}",
+                            text = recipe.ragSource,
                             style = MaterialTheme.typography.labelSmall,
                             color = t.textSecondary
                         )
@@ -675,7 +677,7 @@ internal fun RecipeBentoCard(
             StatMiniCell(
                 icon = Icons.Default.LocalFireDepartment,
                 label = "热量",
-                value = "${recipe.caloriesKcal} kcal",
+                value = if (recipe.caloriesKcal > 0) "${recipe.caloriesKcal} kcal" else "未估算",
                 tint = t.amber,
                 modifier = Modifier.weight(1f)
             )
@@ -753,7 +755,7 @@ internal fun RecipeBentoCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "需调料 · $staple",
+                        text = "常备 · $staple",
                         style = MaterialTheme.typography.labelSmall,
                         color = t.textSecondary
                     )

@@ -1,14 +1,14 @@
-# 「灵厨 (LingChu)」AI 识材荐菜应用技术规范（v1.0）
+# 「灵厨 (LingChu)」AI 识材荐菜应用技术规范（开发版 v1.5.0）
 
 ## 1. 系统架构与运行环境
 - **项目结构**：独立前后端一体仓库（`android/`、`backend/`、`contracts/`、`docs/`）
 - **后端**：Python 3.12 + `uv` + FastAPI（默认监听 `18790` 端口）
 - **模型网关**：运行时动态读取 `~/.codex/config.toml` 中 `[model_providers.custom]` 的 `base_url` 与 `experimental_bearer_token`（并支持环境变量 `AI_CHEF_BASE_URL` / `AI_CHEF_API_KEY` 覆盖）。
   - 严禁将密钥硬编码在代码、日志、测试输出或文档中。
-  - 固定调用模型：`gpt-6.2-sol`，固定推理强度：`reasoning: {"effort": "medium"}`。
+  - 默认模型 `gpt-6.2-sol`，默认推理强度 `medium`。启动前可用 `AI_CHEF_MODEL` 和 `AI_CHEF_REASONING_EFFORT` 覆盖。
   - 多模态限制：`supports_image_detail_original = false`，调用 `input_image` 时**严禁传 `"detail": "original"`**。
 
-## 2. 已实测的 `/responses` 协议约束（重要）
+## 2. 后端使用的 `/responses` 协议约束（重要）
 1. **请求体**：
    - `model`: `"gpt-6.2-sol"`
    - `reasoning`: `{"effort": "medium"}`
@@ -43,6 +43,10 @@
 }
 ```
 
+### 3.1.1 `GET /api/v1/ready`
+
+按业务接口核验访问口令和模型配置。成功返回 `status=ready`，不会向模型发送请求。访问被拒时返回 401 或 403，缺少有效配置时返回 503。客户端遇到旧后端的 404 才回退至 `/healthz` 作为存活提示。启用 `AI_CHEF_REQUIRE_TOKEN=1` 时，回环请求也要带 `X-Chef-Token`。
+
 ### 3.2 `POST /api/v1/ingredients/recognize`
 - 请求：`multipart/form-data`，字段名 `image`。
 - 后端处理：Pillow 校验真实图片格式、`ImageOps.exif_transpose` 纠正方向、转 RGB、等比缩放至长边 `<= 1280px`、保存为 JPEG（quality=82）转 Base64。若文件无效或非图片返回 `400` 统一错误格式。
@@ -74,7 +78,9 @@
 ```
 - 后端安全与程序化计算（`safety.py`）：
   1. **过敏原与忌口硬过滤**：对每道菜的 `title`、`summary`、`matched_ingredients`、`missing_ingredients`、`steps`（含 `title`、`instruction`、`tip`）做归一化包含/别名检测，命中 `allergens` 或 `excluded_foods` 的整道菜直接剔除；对 `substitutions` 中的 `substitute` 和 `note` 同样检测，命中者剔除该条替代方案。
-  2. **程序化匹配率**：不采信模型自报分数，严格按 `round(100 * len(matched_ingredients) / max(1, len(matched_ingredients) + len(missing_ingredients)))` 重算 `match_percent` 并按匹配率降序排列，最多返回 3 道。
+  2. 主料匹配率按 `已备主料数 × 100 / 全部主料数` 四舍五入计算。常备品不进分子或分母。未命中任何主料的候选剔除。可识别的步骤漏料会补入核对范围。优先按缺料少、主料覆盖率高、已备主料多排序。
+  3. 用户指定的时间和设备作为约束。一人快手最多 15 分钟。空厨具列表不限制设备。一荤一素、两菜一汤按角色选择，未凑齐时在 `notice` 中说明。接口最多返回 3 道，手机本地跟做卡可展示最多 10 道。
+  4. 本地入口的「再买一样」要求正好缺一种主料，联网的补料解锁模式可缺一至两种。数量仅供备菜参考。接口返回的参考标签由代码按当次召回的菜名与主料建立关联。
 - 响应：
 ```json
 {
@@ -87,18 +93,17 @@
       "difficulty": "简单",
       "equipment_used": ["炒锅"],
       "calories_kcal": 280,
-      "match_percent": 100,
-      "matched_ingredients": ["鸡蛋", "西红柿"],
-      "missing_ingredients": ["小葱"],
-      "substitutions": [
-        { "missing": "小葱", "substitute": "蒜苗或省略", "note": "仅作点缀增香" }
-      ],
+      "match_percent": 50,
+      "matched_ingredients": ["鸡蛋"],
+      "missing_ingredients": ["西红柿"],
+      "substitutions": [],
       "steps": [
         { "id": 1, "title": "备菜打蛋", "instruction": "西红柿切块，鸡蛋打散加少许温水。", "tip": "加一勺温水炒出来更嫩滑", "timer_seconds": null },
-        { "id": 2, "title": "滑炒鸡蛋", "instruction": "热锅凉油下蛋液，定型后盛出。", "tip": "中大火快炒约45秒即可", "timer_seconds": 45 }
+        { "id": 2, "title": "滑炒鸡蛋", "instruction": "热锅凉油下蛋液，滑炒45秒后盛出。西红柿炒出汁，鸡蛋回锅炒至蛋液凝固。", "tip": "中大火快炒约45秒即可", "timer_seconds": 45 }
       ]
     }
   ],
+  "notice": "",
   "request_id": "..."
 }
 ```
@@ -120,3 +125,10 @@
   - `event: done` / `data: {"request_id": "..."}`
   - `event: error` / `data: {"code": "...", "message": "...", "retryable": true}`
   - 客户端断开连接时必须立即取消/关闭上游 `httpx` 流请求。
+
+## 4. 安卓本地数据
+
+- `home-recipes.json` 单独提供 36 道可跟做配方，`recipes_kb.json` 提供检索摘要。摘要不直接当作跟做步骤。
+- `StepDuration` 识别同一动作中的小时、分钟和秒。多段、区间和含糊表达改为手动判断。保存计时使用设备开机次数与单调时钟。进程结束期间无法保障响铃。
+- `ConnectionSnapshots` 只在整套加密配置写入后发布变更。读失败暂停写入。旧凭据文件不作为新配置失败时的回退源。
+- 展柜最多 60 条，导出 ZIP 内含 `recipes.json` 与可读取的 `photos/*.jpg`。不会删除原始记录，缺失照片在界面提示。

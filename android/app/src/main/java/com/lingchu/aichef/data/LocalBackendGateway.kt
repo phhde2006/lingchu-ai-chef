@@ -99,7 +99,7 @@ object EndpointValidator {
             (a == 100 && b in 64..127) // Tailscale / CGNAT
     }
 
-    fun parseAndValidateLocalBackend(rawUrl: String): HttpUrl {
+    fun parseAndValidateLocalBackend(rawUrl: String, debug: Boolean = com.lingchu.aichef.BuildConfig.DEBUG): HttpUrl {
         val clean = rawUrl.trim()
         require(clean.isNotEmpty() && !clean.contains('?') && !clean.contains('#')) {
             "后端地址格式不正确（请勿包含参数或 #）"
@@ -108,8 +108,8 @@ object EndpointValidator {
         require(parsed.username.isEmpty() && parsed.password.isEmpty()) { "URL 中不允许包含账号密码" }
         val host = parsed.host
         require(host.isNotEmpty()) { "后端主机名不能为空" }
-        if (!parsed.isHttps && !isLoopbackHost(host) && !isPrivateLanIpv4(host)) {
-            throw IllegalArgumentException("安全限制：公网地址必须使用 https://（仅本机回环或私有局域网 IP 允许 http://）")
+        if (!parsed.isHttps && !isLoopbackHost(host) && !(debug && isPrivateLanIpv4(host))) {
+            throw IllegalArgumentException(if (debug) "公网地址必须使用 HTTPS" else "正式版请使用 HTTPS 或 USB 本机回环地址")
         }
         return parsed.newBuilder().query(null).fragment(null).build()
     }
@@ -163,13 +163,29 @@ class LocalBackendGateway(
     }
 
     override suspend fun checkHealth(): Result<HealthInfo> = runCatching {
-        val url = EndpointValidator.appendPath(validatedBase(), "healthz")
-        val req = Request.Builder().url(url).attachLanToken().get().build()
+        val base = validatedBase()
+        val endpoint = EndpointValidator.appendPath(base, "api/v1/ready")
+        val req = Request.Builder().url(endpoint).attachLanToken().get().build()
         val (code, text) = HttpClients.executeCancellable(client, req)
-        if (code !in 200..299) {
-            throw IllegalStateException(parseError(text, "健康检查失败 ($code)").message)
+        when (code) {
+            401, 403 -> error("服务可达，访问口令缺失或不正确")
+            503 -> error("服务已授权，请在电脑后端检查模型配置")
+            404 -> {
+                val ping = Request.Builder().url(EndpointValidator.appendPath(base, "healthz")).get().build()
+                val (status, body) = HttpClients.executeCancellable(client, ping)
+                val info = runCatching { json.decodeFromString<HealthInfo>(body) }.getOrNull()
+                check(status == 200 && info?.service == "lingchu-backend" && info.status == "ok") {
+                    "请检查地址是否为灵厨后端"
+                }
+                return@runCatching checkNotNull(info)
+            }
         }
-        json.decodeFromString<HealthInfo>(text)
+        check(code in 200..299) { "连接检查未通过，请核对后端地址和口令 ($code)" }
+        val info = runCatching { json.decodeFromString<HealthInfo>(text) }.getOrNull()
+        check(info != null && info.service == "lingchu-backend" && info.status == "ready" && info.model.isNotBlank()) {
+            "服务可达，但响应格式不正确，请核对后端地址"
+        }
+        info
     }
 
     override suspend fun recognizeIngredients(jpegBytes: ByteArray): Result<List<RecognizedItem>> = runCatching {

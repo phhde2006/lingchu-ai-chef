@@ -1,4 +1,4 @@
-﻿import os
+import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -6,8 +6,8 @@ from urllib.parse import urlsplit
 
 from app.errors import ServiceError
 
-MODEL_NAME = "gpt-6.2-sol"
-REASONING_EFFORT = "medium"
+MODEL_NAME = os.getenv("AI_CHEF_MODEL", "").strip() or "gpt-6.2-sol"
+REASONING_EFFORT = os.getenv("AI_CHEF_REASONING_EFFORT", "").strip().lower() or "medium"
 PORT = 18790
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
@@ -34,6 +34,8 @@ def validate_server_bind(host: str, lan_token: str) -> None:
 
 
 def load_settings() -> Settings:
+    if REASONING_EFFORT not in {"minimal", "low", "medium", "high", "xhigh"}:
+        raise ServiceError(503, "model_not_configured", "模型推理强度配置无效。")
     env_url = os.getenv("AI_CHEF_BASE_URL")
     env_key = os.getenv("AI_CHEF_API_KEY")
 

@@ -85,13 +85,6 @@ private data class ChefStarterCard(
     val icon: ImageVector
 )
 
-private val starterPrompts = listOf(
-    ChefStarterCard("缺料替代", "家里没料酒用什么代替去腥？", Icons.Default.SwapHoriz),
-    ChefStarterCard("火候急救", "火开大了有点糊味怎么补救？", Icons.Default.LocalFireDepartment),
-    ChefStarterCard("熟度判断", "怎么不用切开判断肉熟没熟？", Icons.Default.Restaurant),
-    ChefStarterCard("轻食改造", "这道菜怎么改得更低脂高蛋白？", Icons.Default.FavoriteBorder)
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChefChatScreen(vm: MainViewModel) {
@@ -109,7 +102,18 @@ fun ChefChatScreen(vm: MainViewModel) {
     var showHistorySheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    val boundRecipe = activeChatRecipe ?: activeRecipe
+    val boundRecipe = activeChatRecipe
+    val starterPrompts = remember(boundRecipe, activeRecipe, activeStepId) {
+        val stepId = activeStepId.takeIf { activeRecipe?.title == boundRecipe?.title }
+        val questions = com.lingchu.aichef.data.ChatPolicy.questions(boundRecipe, stepId)
+        listOf(
+            ChefStarterCard(if (boundRecipe?.missingIngredients.isNullOrEmpty()) "备菜" else "缺料替代", questions[0], Icons.Default.SwapHoriz),
+            ChefStarterCard("操作技巧", questions[1], Icons.Default.LocalFireDepartment),
+            ChefStarterCard("熟度判断", questions[2], Icons.Default.Restaurant),
+            ChefStarterCard("临场调整", questions[3], Icons.Default.FavoriteBorder)
+        )
+    }
+    LaunchedEffect(activeSessionId) { input = "" }
 
     val isPinnedNearBottom by remember {
         derivedStateOf {
@@ -192,7 +196,7 @@ fun ChefChatScreen(vm: MainViewModel) {
                         listOf(
                             FeatureGuideItem(
                                 title = "按菜独立会话",
-                                detail = "每道菜自动建立独立对话并永久保存，点右上角「历史」随时切回"
+                                detail = "跟做时自动关联菜谱。独立新聊不带旧菜和步骤，历史保留最近 30 个会话。"
                             ),
                             FeatureGuideItem(
                                 title = "实时上下文",
@@ -245,7 +249,7 @@ fun ChefChatScreen(vm: MainViewModel) {
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = "新对话",
+                        text = "独立新聊",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = t.accentPrimary
@@ -289,7 +293,7 @@ fun ChefChatScreen(vm: MainViewModel) {
                                         listOf(
                                             FeatureGuideItem(
                                                 title = "按菜独立会话",
-                                                detail = "每道菜自动建立独立对话并永久保存，点右上角「历史」随时切回"
+                                                detail = "跟做时自动关联菜谱。独立新聊不带旧菜和步骤，历史保留最近 30 个会话。"
                                             ),
                                             FeatureGuideItem(
                                                 title = "实时上下文",
@@ -301,6 +305,11 @@ fun ChefChatScreen(vm: MainViewModel) {
                             }
                         }
 
+                        if (activeRecipe != null && boundRecipe == null) {
+                            androidx.compose.material3.TextButton(onClick = { vm.askAboutCurrentStep() }) {
+                                Text("继续问「" + activeRecipe!!.title + "」", color = t.accentPrimary)
+                            }
+                        }
                         starterPrompts.chunked(2).forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

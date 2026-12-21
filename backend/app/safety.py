@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 import re
 import unicodedata
@@ -28,26 +28,44 @@ def _strip_benign_idioms(text: str) -> str:
     return text
 
 
+def ingredient_identity(name: str) -> str:
+    key = unicodedata.normalize("NFKC", name).strip().casefold()
+    return RULES["aliases"].get(key, key)
+
+
+SYNONYMS: dict[str, set[str]] = {}
+for alias, canonical in RULES["aliases"].items():
+    SYNONYMS.setdefault(canonical, set()).add(alias)
+
+
 def _aliases(terms: Iterable[str]) -> set[str]:
     result: set[str] = set()
-    for text in terms:
-        term = normalize(text)
+
+    def include(word: str):
+        key = ingredient_identity(word)
+        result.add(key)
+        result.update(SYNONYMS.get(key, ()))
+
+    for raw in terms:
+        term = ingredient_identity(normalize(raw))
         if not term:
             continue
-        result.add(term)
+        include(term)
         for group, members in GROUPS:
-            norm_group = {normalize(g) for g in group}
-            if term in norm_group:
-                result.update(norm_group)
+            if term in {ingredient_identity(normalize(g)) for g in group}:
+                for word in group:
+                    include(word)
                 for member in members:
-                    result.update(normalize(m) for m in member)
+                    for word in member:
+                        include(word)
             else:
                 for member in members:
-                    norm_member = {normalize(m) for m in member}
-                    if term in norm_member:
-                        result.update(norm_member)
+                    if term in {ingredient_identity(normalize(m)) for m in member}:
+                        for word in member:
+                            include(word)
                         if group[0] == "花生":
-                            result.update(norm_group)
+                            for word in group:
+                                include(word)
     return result
 
 
@@ -61,7 +79,14 @@ def _matcher(terms: Iterable[str]):
     patterns: list[str] = []
     for term in sorted(_aliases(raw_terms), key=len, reverse=True):
         if any("\u3400" <= char <= "\u9fff" for char in term):
-            patterns.append(re.escape(term.replace(" ", "")))
+            if term == "葱":
+                patterns.append(r"(?<![洋圆])葱")
+            elif term in ("鱼", "魚"):
+                patterns.append(term + r"(?!腥草)")
+            elif term in ("牛肝", "羊肚"):
+                patterns.append(term + r"(?!菌)")
+            else:
+                patterns.append(re.escape(term.replace(" ", "")))
         else:
             phrase = r"\s+".join(map(re.escape, term.split()))
             patterns.append(rf"(?<![a-z0-9]){phrase}(?![a-z0-9])")
@@ -85,23 +110,88 @@ def contains_allergen_term(text: str, allergens: Iterable[str]) -> bool:
 
 def _clean_ing_key(raw: str) -> str:
     name = unicodedata.normalize("NFKC", raw).strip().casefold()
-    name = re.sub(r"^\d+(?:\.\d+)?\s*(?:克|千克|kg|g|ml|毫升|个|斤|根|片|颗|只|块|把|勺|瓣)\s*", "", name)
+    name = re.sub(r"^(?:\d+(?:\.\d+)?|[半一二三四五六七八九十两]+)\s*(?:公斤|千克|克|kg|g|ml|毫升|个|斤|根|片|颗|只|块|把|勺|瓣|枚)\s*(?=\S)", "", name)
     name = re.sub(r"\s*(?:[(:，,]|\d|[半一二三四五六七八九十两]+(?:颗|棵|个|粒|把|根|片|斤|克|勺|只|块|瓣|条|碗|杯|袋)|适量|少许|若干).*", "", name).strip()
-    return RULES["aliases"].get(name, name)
+    return ingredient_identity(RULES["preparations"].get(name, name))
+
+
+GEAR = {name: gear for gear, aliases in RULES["equipment"].items() for name in [gear, *aliases]}
+PROTEIN = tuple(RULES["proteinFoods"])
+SOUP = re.compile(r"汤$|羹$|汤品$|浓汤|清汤|蛋花汤|煲汤")
+STEP_FOODS = set(RULES["stepFoods"])
+FOOD_WORDS = STEP_FOODS | DEFAULT_PANTRY_STAPLES | {
+    word for table in ("aliases", "preparations") for word, key in RULES[table].items() if key in STEP_FOODS
+}
+FIND_FOOD = re.compile("|".join(re.escape(w) for w in sorted(FOOD_WORDS, key=len, reverse=True) if len(w) >= 2))
+ACTION = re.compile(r"(?:加入|下入|倒入|放入|拌入|铺上|加上|撒入|把|将|和|与|、|再加|放|加|下)\s*(?:切好的?|洗净的?|适量|少许|准备好的?)?\s*$")
+OPTIONAL = re.compile("可选|可以不|可不|可省|如果|喜欢|也可|可以加|酌情|不加|替代|代替|换成|不用|不要|无需|不放")
+
+
+def _unlisted(recipe: Recipe):
+    for step in recipe.steps:
+        for clause in re.split("[，,。；;\n]", step.instruction):
+            if OPTIONAL.search(clause):
+                continue
+            for match in FIND_FOOD.finditer(clause):
+                if _clean_ing_key(match.group()) in STEP_FOODS and ACTION.search(clause[:match.start()]):
+                    yield match.group()
+
+
+def _allowed(recipe: Recipe, profile: UserProfile, mode: str | None) -> bool:
+    limit = min(15, profile.max_minutes) if mode == "一人快手" else profile.max_minutes
+    if not 1 <= recipe.cook_minutes <= limit:
+        return False
+    if not profile.equipment:
+        return True
+    owned = {GEAR.get(name.strip().lower(), name.strip()) for name in profile.equipment}
+    text = " ".join(recipe.equipment_used + [step.instruction for step in recipe.steps]).lower()
+    return not any(word in text and gear not in owned for word, gear in GEAR.items())
+
+
+def _protein(recipe: Recipe) -> bool:
+    return any(
+        any(word in _clean_ing_key(raw).replace("鱼腥草", "") for word in PROTEIN)
+        for raw in recipe.matched_ingredients + recipe.missing_ingredients if not is_default_pantry_staple(raw)
+    )
+
+
+def _roles(recipes: list[Recipe], mode: str | None) -> tuple[list[Recipe], str]:
+    mains = [r for r in recipes if not SOUP.search(r.title.strip())]
+    missing = []
+    if mode == "一荤一素":
+        chosen = []
+        for protein, label in ((True, "一道主菜"), (False, "一道素菜")):
+            dish = next((r for r in mains if _protein(r) == protein), None)
+            if dish is None:
+                missing.append(label)
+            else:
+                chosen.append(dish)
+    elif mode == "两菜一汤":
+        soups = [r for r in recipes if SOUP.search(r.title.strip())]
+        chosen = mains[:2] + soups[:1]
+        if len(mains) < 2:
+            missing.append("一道菜" if mains else "两道菜")
+        if not soups:
+            missing.append("一道汤")
+    else:
+        return recipes[:3], ""
+    notice = f"{mode}还差{'、'.join(missing)}，可调整食材再试。" if missing else ""
+    return chosen, notice
 
 
 def reconcile_ingredients(recipe: Recipe, available: set[str] | None) -> tuple[list[str], list[str], int]:
     """同一份按食材主名去重的结果用于卡片、购物单和评分，保留显示用量。"""
     have, need = {}, {}
-    for claimed, items in ((True, recipe.matched_ingredients), (False, recipe.missing_ingredients)):
+    for claimed, items in ((True, recipe.matched_ingredients), (False, recipe.missing_ingredients), (False, _unlisted(recipe))):
         for raw in items:
             key = _clean_ing_key(raw)
             if not key or key in have or key in need:
                 continue
             present = key in DEFAULT_PANTRY_STAPLES or (claimed if available is None else key in available)
             (have if present else need)[key] = raw.strip()
-    total = len(have) + len(need)
-    score = (200 * len(have) + total) // (2 * total) if total else 0
+    core = sum(k not in DEFAULT_PANTRY_STAPLES for k in have)
+    total = core + len(need)
+    score = (200 * core + total) // (2 * total) if total else 0
     return list(have.values()), list(need.values()), score
 
 
@@ -112,6 +202,7 @@ def filter_recipes(
     *,
     exclude_titles: Iterable[str] = (),
     unlock_mode: bool = False,
+    combo_mode: str | None = None,
 ) -> list[Recipe]:
     blocked = _matcher([*profile.allergens, *profile.excluded_foods])
     available = None if available_ingredients is None else {_clean_ing_key(i.name) for i in available_ingredients}
@@ -124,6 +215,7 @@ def filter_recipes(
         fields = [
             recipe.title,
             recipe.summary,
+            recipe.preference_match,
             *recipe.matched_ingredients,
             *recipe.missing_ingredients,
         ]
@@ -132,7 +224,7 @@ def filter_recipes(
             fields.append(sub.missing)
         for step in recipe.steps:
             fields.extend((step.title, step.instruction, step.tip, step.heat))
-        if any(map(blocked, fields)):
+        if any(map(blocked, fields)) or not _allowed(recipe, profile, combo_mode):
             continue
         substitutions = [
             item
@@ -140,9 +232,10 @@ def filter_recipes(
             if not (blocked(item.substitute) or blocked(item.note) or is_default_pantry_staple(item.missing))
         ]
         merged_matched, filtered_missing, score = reconcile_ingredients(recipe, available)
-        if unlock_mode and (len(filtered_missing) not in (1, 2) or not any(
-            not is_default_pantry_staple(x) for x in merged_matched
-        )):
+        has_core = any(not is_default_pantry_staple(raw) for raw in merged_matched)
+        if available is not None and not has_core:
+            continue
+        if (unlock_mode or combo_mode == "补料解锁") and (len(filtered_missing) not in (1, 2) or not has_core):
             continue
         seen.add(title)
         safe.append(
@@ -155,7 +248,11 @@ def filter_recipes(
                 }
             )
         )
-    return sorted(safe, key=lambda r: r.match_percent, reverse=True)[:3]
+    safe.sort(key=lambda r: (
+        len(r.missing_ingredients), -r.match_percent,
+        -sum(not is_default_pantry_staple(raw) for raw in r.matched_ingredients),
+    ))
+    return _roles(safe, combo_mode)[0]
 
 
 class AnswerGuard:

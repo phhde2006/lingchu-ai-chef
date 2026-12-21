@@ -8,12 +8,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lingchu.aichef.ui.theme.AppThemeMode
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -54,18 +51,20 @@ object ProfileMutations {
 class PreferencesRepository(private val context: Context) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val credentialStore = CredentialStore(context)
-    private val secretsFlow = MutableStateFlow<StoredSecrets?>(null)
-    private val configMutex = Mutex()
+    private val snapshots = ConnectionSnapshots(::readConnection, ::writeConnection)
+    val connectionConfig = snapshots.current
 
     private object Keys {
         val PROFILE_JSON = stringPreferencesKey("user_profile_json")
         val PROFILE_VERSION = longPreferencesKey("user_profile_version")
+        val CONNECTION_V2 = stringPreferencesKey("connection_v2_enc")
         val CONNECTION_MODE = stringPreferencesKey("connection_mode")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val DIRECT_BASE_URL = stringPreferencesKey("direct_base_url")
         val DIRECT_MODEL = stringPreferencesKey("direct_model")
         val THEME_MODE = stringPreferencesKey("app_theme_mode")
         val LEGACY_PLAIN_API_KEY = stringPreferencesKey("direct_api_key")
+        val TIMERS_JSON = stringPreferencesKey("cooking_timers_v1")
         val PANTRY_JSON = stringPreferencesKey("persisted_pantry_json")
         val RECENT_MODE = stringPreferencesKey("recent_recipe_mode")
         val RECENT_RECIPES_JSON = stringPreferencesKey("recent_recipes_json")
@@ -92,19 +91,40 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun initializeSecretsAndMigrate() = configMutex.withLock {
-        var currentSecrets = credentialStore.loadSecrets()
+    suspend fun initializeSecretsAndMigrate() = snapshots.initialize()
+
+    private suspend fun readConnection(): ConnectionConfig {
+        val prefs = context.dataStore.data.first()
+        prefs[Keys.CONNECTION_V2]?.let { return credentialStore.open(it) }
+        val legacy = credentialStore.legacy()
+        val defaults = ConnectionConfig()
+        val config = defaults.copy(
+            mode = prefs[Keys.CONNECTION_MODE]?.let(ConnectionMode::valueOf) ?: defaults.mode,
+            backendUrl = prefs[Keys.BACKEND_URL]?.ifBlank { null } ?: defaults.backendUrl,
+            lanToken = legacy.lanToken,
+            directBaseUrl = prefs[Keys.DIRECT_BASE_URL]?.ifBlank { null } ?: defaults.directBaseUrl,
+            directApiKey = legacy.directApiKey.ifEmpty { prefs[Keys.LEGACY_PLAIN_API_KEY]?.trim().orEmpty() },
+            directModel = prefs[Keys.DIRECT_MODEL]?.ifBlank { null } ?: defaults.directModel,
+            directReasoningEffort = prefs[Keys.DIRECT_REASONING_EFFORT]?.let(DirectReasoningEffort::valueOf)
+                ?: defaults.directReasoningEffort
+        )
+        // No KeyStore access is needed on a clean install for offline cooking.
+        if (config != defaults || prefs[Keys.LEGACY_PLAIN_API_KEY] != null) writeConnection(config)
+        return config
+    }
+
+    private suspend fun writeConnection(config: ConnectionConfig) {
+        val sealed = credentialStore.seal(config)
+        check(credentialStore.open(sealed) == config)
         context.dataStore.edit { prefs ->
-            val legacyKey = prefs[Keys.LEGACY_PLAIN_API_KEY]?.trim().orEmpty()
-            if (legacyKey.isNotEmpty()) {
-                if (currentSecrets.directApiKey.isEmpty()) {
-                    currentSecrets = currentSecrets.copy(directApiKey = legacyKey)
-                    credentialStore.saveSecrets(currentSecrets)
-                }
-                prefs.remove(Keys.LEGACY_PLAIN_API_KEY)
-            }
+            prefs[Keys.CONNECTION_V2] = sealed
+            prefs.remove(Keys.LEGACY_PLAIN_API_KEY)
+            prefs.remove(Keys.CONNECTION_MODE)
+            prefs.remove(Keys.BACKEND_URL)
+            prefs.remove(Keys.DIRECT_BASE_URL)
+            prefs.remove(Keys.DIRECT_MODEL)
+            prefs.remove(Keys.DIRECT_REASONING_EFFORT)
         }
-        secretsFlow.value = currentSecrets
     }
 
     val profileState: Flow<ProfileLoadState> = context.dataStore.data.map { prefs ->
@@ -125,28 +145,6 @@ class PreferencesRepository(private val context: Context) {
                 ProfileLoadState.Error("本地口味与过敏原档案读取异常，请重新确认后再生成菜谱")
             }
         }
-    }
-
-    val connectionConfig: Flow<ConnectionConfig?> = combine(
-        context.dataStore.data,
-        secretsFlow
-    ) { prefs, secrets ->
-        if (secrets == null) return@combine null
-        val mode = prefs[Keys.CONNECTION_MODE]?.let {
-            runCatching { ConnectionMode.valueOf(it) }.getOrNull()
-        } ?: ConnectionMode.LOCAL_BACKEND
-        val reasoningEffort = prefs[Keys.DIRECT_REASONING_EFFORT]?.let {
-            runCatching { DirectReasoningEffort.valueOf(it) }.getOrNull()
-        } ?: DirectReasoningEffort.LOW
-        ConnectionConfig(
-            mode = mode,
-            backendUrl = prefs[Keys.BACKEND_URL]?.ifBlank { null } ?: "http://127.0.0.1:18790",
-            lanToken = secrets.lanToken,
-            directBaseUrl = prefs[Keys.DIRECT_BASE_URL]?.ifBlank { null } ?: "https://api.openai.com/v1",
-            directApiKey = secrets.directApiKey,
-            directModel = prefs[Keys.DIRECT_MODEL]?.ifBlank { null } ?: "gpt-6.2-sol",
-            directReasoningEffort = reasoningEffort
-        )
     }
 
     /** 在 DataStore 单一事务内原子读取并修改档案；若原档案已损坏则中止写入避免误清过敏原。 */
@@ -182,23 +180,7 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun saveConnectionConfig(config: ConnectionConfig) = configMutex.withLock {
-        val newSecrets = StoredSecrets(
-            directApiKey = config.directApiKey.trim(),
-            lanToken = config.lanToken.trim()
-        )
-        // 先加密落盘，再原子提交 DataStore，最后发布内存态，杜绝“新凭据 + 旧地址”错配快照
-        credentialStore.saveSecrets(newSecrets)
-        context.dataStore.edit { prefs ->
-            prefs[Keys.CONNECTION_MODE] = config.mode.name
-            prefs[Keys.BACKEND_URL] = config.backendUrl.trim().ifBlank { "http://127.0.0.1:18790" }
-            prefs[Keys.DIRECT_BASE_URL] = config.directBaseUrl.trim().ifBlank { "https://api.openai.com/v1" }
-            prefs[Keys.DIRECT_MODEL] = config.directModel.trim().ifBlank { "gpt-6.2-sol" }
-            prefs[Keys.DIRECT_REASONING_EFFORT] = config.directReasoningEffort.name
-            prefs.remove(Keys.LEGACY_PLAIN_API_KEY)
-        }
-        secretsFlow.value = newSecrets
-    }
+    suspend fun saveConnectionConfig(config: ConnectionConfig) = snapshots.save(config)
 
     val favoriteRecipes: Flow<List<Recipe>> = context.dataStore.data.map { prefs ->
         prefs[Keys.FAVORITE_RECIPES_JSON]?.let { raw ->
@@ -211,6 +193,11 @@ class PreferencesRepository(private val context: Context) {
             runCatching { json.decodeFromString<List<ShoppingItem>>(raw) }.getOrNull()
         } ?: emptyList()
     }
+
+    val galleryUnreadable: Flow<Boolean> = context.dataStore.data.map { it[Keys.COOKED_DISHES_JSON] }
+        .distinctUntilChanged().map { raw ->
+            raw != null && runCatching { json.decodeFromString<List<CookedDishRecord>>(raw) }.isFailure
+        }
 
     val cookedDishes: Flow<List<CookedDishRecord>> = context.dataStore.data.map { prefs ->
         prefs[Keys.COOKED_DISHES_JSON]?.let { raw ->
@@ -226,6 +213,16 @@ class PreferencesRepository(private val context: Context) {
 
     val autoSpeakSteps: Flow<Boolean> = context.dataStore.data.map { prefs ->
         prefs[Keys.AUTO_SPEAK_STEPS] ?: false
+    }
+
+    suspend fun loadTimers(): List<SavedTimer> =
+        context.dataStore.data.first()[Keys.TIMERS_JSON]?.let { json.decodeFromString<List<SavedTimer>>(it) }.orEmpty()
+
+    suspend fun saveTimers(timers: List<SavedTimer>) {
+        context.dataStore.edit { prefs ->
+            if (timers.isEmpty()) prefs.remove(Keys.TIMERS_JSON)
+            else prefs[Keys.TIMERS_JSON] = json.encodeToString(timers)
+        }
     }
 
     suspend fun loadSavedPantry(): List<PersistedIngredient> {
@@ -280,7 +277,7 @@ class PreferencesRepository(private val context: Context) {
     suspend fun updateCookedDishesAtomic(transform: (List<CookedDishRecord>) -> List<CookedDishRecord>) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.COOKED_DISHES_JSON]?.let { raw ->
-                runCatching { json.decodeFromString<List<CookedDishRecord>>(raw) }.getOrNull()
+                json.decodeFromString<List<CookedDishRecord>>(raw)
             } ?: emptyList()
             prefs[Keys.COOKED_DISHES_JSON] = json.encodeToString(transform(current))
         }

@@ -59,7 +59,8 @@ METHOD_RULES: list[tuple[str, tuple[str, ...]]] = [
 def clean_md(text: str) -> str:
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
-    text = re.sub(r"[*_`~>#]", "", text)
+    text = re.sub(r"(?<=\d)\s*\*\s*(?=份数|人数|\d)", " × ", text)
+    text = re.sub(r"[*_`>#]", "", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip()
 
@@ -90,6 +91,16 @@ def infer_tags(text: str, rules: list[tuple[str, tuple[str, ...]]], fallback: li
             if len(found) >= limit:
                 break
     return found or fallback
+
+
+def whole_items(parts: list[str], limit: int, separator: str) -> str:
+    """Model context only. Never cut a sentence or numeric range in half."""
+    selected: list[str] = []
+    for part in parts:
+        if len(separator.join([*selected, part])) > limit:
+            break
+        selected.append(part)
+    return separator.join(selected)
 
 
 def parse_markdown_recipe(md_path: Path, category_key: str, idx: int) -> dict | None:
@@ -127,10 +138,12 @@ def parse_markdown_recipe(md_path: Path, category_key: str, idx: int) -> dict | 
         clean_md(l) for l in sections.get("_intro", [])
         if l.strip() and "预估烹饪难度" not in l and "预估卡路里" not in l and not l.strip().startswith("!")
     ]
-    summary = " ".join(intro_lines)[:110].strip()
+    intro = " ".join(intro_lines).strip()
+    summary = whole_items(re.split(r"(?<=[。！？])", intro), 110, "").strip()
 
     # 提取原料
     raw_ings: list[str] = []
+    optional: list[str] = []
     for sec_name, sec_lines in sections.items():
         if "原料" in sec_name or "食材" in sec_name or "材料" in sec_name:
             for l in sec_lines:
@@ -143,6 +156,8 @@ def parse_markdown_recipe(md_path: Path, category_key: str, idx: int) -> dict | 
                         item = normalize_ingredient_name(re.sub(r"各\s*\d+.*$", "", part))
                         if item and not is_tool_item(item):
                             raw_ings.append(item)
+                            if re.search(r"[（(]\s*可选\s*[）)]", part):
+                                optional.append(item)
 
     # 提取量化配比
     qty_items: list[str] = []
@@ -155,7 +170,7 @@ def parse_markdown_recipe(md_path: Path, category_key: str, idx: int) -> dict | 
                     q = re.sub(r"\s*\*\s*份数", "", q)
                     if q:
                         qty_items.append(q)
-    quantities = "；".join(qty_items)[:180]
+    quantities = whole_items(qty_items, 180, "；")
 
     # 提取操作步骤
     step_items: list[str] = []
@@ -170,7 +185,7 @@ def parse_markdown_recipe(md_path: Path, category_key: str, idx: int) -> dict | 
     if not step_items:
         return None
 
-    steps_brief = " ".join(f"{i+1}.{s}" for i, s in enumerate(step_items))[:280]
+    steps_brief = whole_items([f"{i+1}.{s}" for i, s in enumerate(step_items)], 280, " ")
 
     # 区分主配食材与默认常备调料
     ingredients: list[str] = []
@@ -200,8 +215,9 @@ def parse_markdown_recipe(md_path: Path, category_key: str, idx: int) -> dict | 
         "title": title,
         "category": CATEGORY_MAP.get(category_key, "家常菜"),
         "difficulty": difficulty,
-        "ingredients": ingredients[:14],
-        "staples": staples[:12],
+        "ingredients": ingredients,
+        "staples": staples,
+        "optional_ingredients": list(dict.fromkeys(optional)),
         "flavors": flavors,
         "methods": methods,
         "summary": summary or f"{CATEGORY_MAP.get(category_key, '家常菜')}经典做法",
@@ -224,6 +240,7 @@ def main() -> None:
         for md_file in sorted(cat_dir.rglob("*.md")):
             rec = parse_markdown_recipe(md_file, cat_dir.name, idx)
             if rec:
+                rec["source_path"] = md_file.relative_to(src_root.parent).as_posix()
                 recipes.append(rec)
                 idx += 1
 

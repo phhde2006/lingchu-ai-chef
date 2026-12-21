@@ -66,6 +66,7 @@ fun ShoppingListBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var newItemName by remember { mutableStateOf("") }
+    var basketNotice by remember(items) { mutableStateOf("") }
     var copiedNotice by remember { mutableStateOf(false) }
 
     val uncheckedCount = items.count { !it.checked }
@@ -187,6 +188,14 @@ fun ShoppingListBottomSheet(
                 }
             }
 
+            if (checkedCount > 0) {
+                androidx.compose.material3.TextButton(onClick = {
+                    val count = vm.addPurchasedToBasket()
+                    basketNotice = if (count > 0) "已加入 $count 种，保留原清单" else "食材篮已有这些食材"
+                }) {
+                    Text(basketNotice.ifBlank { "已购 $checkedCount 项加入食材篮" }, color = t.accentPrimary)
+                }
+            }
             if (items.isEmpty()) {
                 BentoCard(
                     containerColor = t.subtleSurface,

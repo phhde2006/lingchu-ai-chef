@@ -18,7 +18,9 @@ data class KbRecipe(
     val methods: List<String> = emptyList(),
     val summary: String = "",
     val quantities: String = "",
-    @SerialName("steps_brief") val stepsBrief: String = ""
+    @SerialName("steps_brief") val stepsBrief: String = "",
+    @SerialName("optional_ingredients") val optionalIngredients: List<String> = emptyList(),
+    @SerialName("source_path") val sourcePath: String = ""
 )
 
 @Serializable
@@ -41,7 +43,48 @@ data class RagRecipeHit(
  * 端侧零依赖轻量食谱 RAG 检索引擎（基于 Anduin2017/HowToCook Unlicense 公开食谱库）。
  * 支持：1) 现有食材高匹配召回；2) 补料解锁（仅缺 1~2 样主配菜）；3) 爱吃口味部分权重加分；4) 主厨问答检索。
  */
-class RecipeRagEngine(private val recipes: List<KbRecipe>) {
+class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Recipe> = emptyList()) {
+    private val sources = recipes.associateBy { it.id }
+    private val local = RecipeNormalizer.normalizeRecipes(homeRecipes).mapNotNull { item ->
+        val source = sources[item.id]?.takeIf { it.title == item.title && it.sourcePath.isNotBlank() }
+            ?: return@mapNotNull null
+        item.copy(ragSource = "离线家常改编 · HowToCook #" + source.id)
+    }
+    val homeCount get() = local.size
+
+    fun sourceUrl(label: String): String? {
+        val id = label.substringAfterLast("HowToCook #", "")
+        val path = sources[id]?.sourcePath?.takeIf { it.startsWith("dishes/") && ".." !in it } ?: return null
+        return "https://github.com/Anduin2017/HowToCook/blob/d9766cbec47531dd500a3b4585a2d89115606c2e/" +
+            path.split('/').joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+    }
+
+    /** Only complete, separately edited recipes may enter cooking mode. No network or untrusted model text. */
+    fun homeMeals(
+        ingredients: List<IngredientInput>, profile: UserProfile, mode: MealComboMode,
+        missing: Int? = null, excludeTitles: List<String> = emptyList()
+    ): List<Recipe> {
+        val keys = ingredients.mapTo(hashSetOf()) { SafetyFilter.cleanIngredientKey(it.name) }
+        val excluded = excludeTitles.mapTo(hashSetOf(), SafetyFilter::titleKey)
+        val eligible = local.asSequence()
+            .filter { SafetyFilter.titleKey(it.title) !in excluded && MealRules.allowed(it, profile, mode) }
+            .map { MealRules.reconcile(it, keys) }
+            .filter { it.primaryCount > 0 && it.missingIngredients.size <= 1 }
+            .filter { missing == null || it.missingIngredients.size == missing }
+            .filter { mode != MealComboMode.UNLOCK_NEW || it.missingIngredients.size == 1 }
+            .filter { SafetyFilter.isRecipeSafeForProfile(it, profile) }.toList()
+        return MealRules.arrange(eligible, mode, limit = 10)
+    }
+
+    fun modelSource(recipe: Recipe, hits: List<RagRecipeHit>): String {
+        val title = SafetyFilter.rules.titleAliases[recipe.title.trim()] ?: recipe.title.trim()
+        val names = (recipe.matchedIngredients + recipe.missingIngredients).mapTo(hashSetOf(), SafetyFilter::cleanIngredientKey)
+        val reference = hits.singleOrNull { hit ->
+            hit.recipe.title == title && coreByRecipe[hit.recipe.id]?.keys?.all { it in names } == true
+        } ?: return "AI 生成"
+        return "AI 生成 · 同菜参考 HowToCook #" + reference.recipe.id
+    }
+
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -62,7 +105,12 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
                     json.decodeFromString<RecipeKnowledgeBasePayload>(it.readText()).recipes
                 }
             }.getOrDefault(emptyList())
-            return RecipeRagEngine(loaded)
+            val home = runCatching {
+                context.applicationContext.assets.open("home-recipes.json").bufferedReader(Charsets.UTF_8).use {
+                    json.decodeFromString<List<Recipe>>(it.readText())
+                }
+            }.getOrDefault(emptyList())
+            return RecipeRagEngine(loaded, home)
         }
     }
 
@@ -74,12 +122,12 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
     private fun isSafe(kb: KbRecipe, blocked: (String) -> Boolean): Boolean =
         !blocked(kb.title) && !blocked(kb.summary) && !blocked(kb.category) &&
             !kb.flavors.any(blocked) && !kb.methods.any(blocked) &&
-            !kb.ingredients.any(blocked) && !kb.staples.any(blocked) &&
+            !kb.ingredients.any(blocked) && !kb.staples.any(blocked) && !kb.optionalIngredients.any(blocked) &&
             !blocked(kb.quantities) && !blocked(kb.stepsBrief)
 
     private val coreByRecipe by lazy {
         recipes.associate { kb ->
-            kb.id to kb.ingredients.filterNot(SafetyFilter::isDefaultPantryStaple)
+            kb.id to kb.ingredients.filterNot { it in kb.optionalIngredients || SafetyFilter.isDefaultPantryStaple(it) }
                 .distinctBy(SafetyFilter::cleanIngredientKey)
                 .associateBy(SafetyFilter::cleanIngredientKey)
         }
@@ -153,7 +201,9 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
                 missingCoreIngredients = missing,
                 matchedTasteTags = (hitFlavorTags + hitMethodTags).distinct()
             )
-        }.sortedByDescending { it.score }
+        }.sortedWith(compareBy<RagRecipeHit> { it.missingCoreIngredients.size }
+            .thenByDescending { it.matchedIngredients.size.toDouble() / (it.matchedIngredients.size + it.missingCoreIngredients.size) }
+            .thenByDescending { it.score })
 
         if (comboMode == MealComboMode.TWO_DISH_SOUP && candidates.size > topK) {
             // 保证两菜一汤检索池里一定混入汤粥候选
@@ -216,8 +266,9 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
                 }
                 append("${idx + 1}.《${r.title}》[${r.category}] ")
                 append("已有:${hit.matchedIngredients.joinToString("、")}；$missPart。")
-                if (r.quantities.isNotBlank()) append(" 配比:${r.quantities.take(65)}。")
-                if (r.stepsBrief.isNotBlank()) appendLine(" 要点:${r.stepsBrief.take(110)}") else appendLine()
+                if (r.optionalIngredients.isNotEmpty()) append(" 可选：" + r.optionalIngredients.joinToString("、"))
+                if (r.quantities.isNotBlank()) append(" 配比：" + r.quantities + "。")
+                if (r.stepsBrief.isNotBlank()) appendLine(" 要点:${r.stepsBrief}") else appendLine()
             }
         }.trimEnd()
     }
@@ -228,8 +279,9 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>) {
             appendLine("【HowToCook 参考】")
             hits.forEachIndexed { idx, r ->
                 append("${idx + 1}.《${r.title}》")
-                if (r.quantities.isNotBlank()) append(" 配比:${r.quantities.take(65)}。")
-                if (r.stepsBrief.isNotBlank()) appendLine(" 做法:${r.stepsBrief.take(120)}") else appendLine()
+                if (r.optionalIngredients.isNotEmpty()) append(" 可选：" + r.optionalIngredients.joinToString("、"))
+                if (r.quantities.isNotBlank()) append(" 配比：" + r.quantities + "。")
+                if (r.stepsBrief.isNotBlank()) appendLine(" 做法:${r.stepsBrief}") else appendLine()
             }
         }.trimEnd()
     }

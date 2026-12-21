@@ -51,6 +51,7 @@ import com.lingchu.aichef.data.ConnectionMode
 import com.lingchu.aichef.data.DirectReasoningEffort
 import com.lingchu.aichef.data.ProfileLoadState
 import com.lingchu.aichef.ui.MainViewModel
+import com.lingchu.aichef.BuildConfig
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.CraftTextField
 import com.lingchu.aichef.ui.components.FeatureGuideItem
@@ -70,7 +71,7 @@ private val commonExclusions = listOf("香菜", "折耳根", "葱", "姜", "蒜"
 private val spiceLevels = listOf("免辣", "微辣", "中辣", "特辣")
 private val cuisineOptions = listOf("家常菜", "川湘风味", "粤式清淡", "减脂轻食", "空气炸锅懒人菜", "快手下饭")
 private val goalOptions = listOf("美味均衡", "减脂低卡", "高蛋白", "控糖低GI", "养胃温和")
-private val equipmentOptions = listOf("炒锅", "空气炸锅", "电饭煲", "微波炉", "汤锅", "烤箱")
+private val equipmentOptions = com.lingchu.aichef.data.SafetyFilter.rules.equipment.keys.toList()
 private val timeOptions = listOf(15, 30, 45, 60)
 
 private fun mergeDisplayOptions(defaults: List<String>, saved: List<String>): List<String> {
@@ -124,7 +125,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                             ),
                             FeatureGuideItem(
                                 title = "凭据硬件加密",
-                                detail = "API Key 与访问口令经 Android Keystore 硬件加密保存在本地，不上传第三方"
+                                detail = "整套连接配置由 Android Keystore 加密保存在本机，仅在请求对应服务时使用。"
                             )
                         )
                     }
@@ -190,7 +191,8 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                                     listOf(
                                         FeatureGuideItem(
                                             title = "电脑本地后端",
-                                            detail = "USB 联调填 http://127.0.0.1:18790 且口令留空；Wi-Fi 联调填电脑局域网 IP 及电脑窗口显示的口令"
+                                            detail = if (BuildConfig.DEBUG) "USB 使用默认回环地址。调试版也可填电脑局域网 IP 和访问口令。"
+                                            else "USB 使用默认回环地址，其他网络请填写 HTTPS 地址和访问口令。"
                                         ),
                                         FeatureGuideItem(
                                             title = "自定义 API 直连",
@@ -210,8 +212,9 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         checking = health.checking,
                         text = when {
                             health.checking -> "检测中"
-                            health.connected == true -> "已连通"
-                            else -> "未连通"
+                            health.modelVerified -> "模型已验证"
+                            health.connected == true -> "服务已连接"
+                            else -> "本地可用"
                         }
                     )
                 }
@@ -247,7 +250,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                                 }
                             }
                         )
-                        QuickPresetChip(
+                        if (BuildConfig.DEBUG) QuickPresetChip(
                             text = "局域网示例",
                             onClick = {
                                 vm.updateConnectionDraft {
@@ -347,15 +350,33 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                     )
                 }
 
-                GradientPrimaryButton(
-                    text = if (health.checking) "检测中..." else "保存并测试连通",
-                    icon = Icons.Default.NetworkCheck,
-                    enabled = draft.initialized && !health.checking,
-                    onClick = { vm.saveConnectionDraft() },
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 48.dp,
-                    cornerRadius = 14.dp
-                )
+                if (health.storageError) {
+                    GradientPrimaryButton(text = "重试读取配置", onClick = vm::reloadConnection, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text(if (draft.mode == ConnectionMode.DIRECT_API)
+                        "验证模型会发送一次简短测试，可能产生费用。修改地址后需重新填写密钥。"
+                    else "测试后端只检查服务、授权和配置，不调用模型。修改地址后需重新填写口令。",
+                        style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.TextButton(
+                            enabled = draft.initialized && !health.checking,
+                            onClick = { vm.saveConnectionDraft() }
+                        ) { Text("仅保存", color = t.accentPrimary) }
+                        GradientPrimaryButton(
+                            text = when {
+                                health.checking -> "处理中…"
+                                draft.mode == ConnectionMode.DIRECT_API -> "保存并验证模型"
+                                else -> "保存并测试后端"
+                            },
+                            icon = Icons.Default.NetworkCheck,
+                            enabled = draft.initialized && !health.checking,
+                            onClick = { vm.saveConnectionDraft(verify = true) },
+                            modifier = Modifier.weight(1f),
+                            height = 48.dp,
+                            cornerRadius = 14.dp
+                        )
+                    }
+                }
             }
         }
 
@@ -559,7 +580,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         }
 
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text("现有厨具", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
+                        Text("现有厨具（不选则不限）", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)

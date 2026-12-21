@@ -22,10 +22,10 @@ set "AI_CHEF_HOST=0.0.0.0"
 
 echo ========================================================
 echo   灵厨 (LingChu) AI 后端服务 [家庭局域网口令保护模式]
-echo   模型: gpt-6.2-sol (reasoning: medium)
+echo   模型与推理强度由后端配置决定
 echo ========================================================
 echo.
-echo [1] 手机端后端地址请填以下任一局域网 IP（需安装 灵厨-v1.4.0-局域网联调版.apk）：
+echo [1] 以下 HTTP 地址仅供受信网络中的 Debug 版联调。正式版请使用 HTTPS 代理或 USB 回环。
 powershell -NoProfile -Command "Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback|vEthernet' -and $_.IPAddress -notmatch '^169\.254\.' } | ForEach-Object { Write-Host ('    http://' + $_.IPAddress + ':18790  (' + $_.InterfaceAlias + ')') }"
 echo.
 echo [2] 手机端「局域网访问口令」请填入：

@@ -22,7 +22,7 @@ def export() -> dict:
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "LingChu API v1 Contracts",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "defs": document["$defs"],
     }
 

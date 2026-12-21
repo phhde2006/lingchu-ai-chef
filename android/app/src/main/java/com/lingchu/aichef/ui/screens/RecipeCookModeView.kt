@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +77,7 @@ import coil.compose.AsyncImage
 import com.lingchu.aichef.data.Recipe
 import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.ui.MainViewModel
+import com.lingchu.aichef.data.SavedTimer
 import com.lingchu.aichef.ui.StepTimerState
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.CraftTextField
@@ -97,6 +100,7 @@ internal fun RecipeCookModeView(
     val view = LocalView.current
     val activeStepId by vm.activeStepId.collectAsStateWithLifecycle()
     val timers by vm.stepTimers.collectAsStateWithLifecycle()
+    val timerMessage by vm.timerMessage.collectAsStateWithLifecycle()
     val autoSpeak by vm.autoSpeakSteps.collectAsStateWithLifecycle()
 
     var ttsReady by remember { mutableStateOf(false) }
@@ -341,18 +345,46 @@ internal fun RecipeCookModeView(
                 }
             }
 
+            val resumedIndex = remember(detailSessionId) {
+                if (timers.isNotEmpty() && activeIndex >= 0 &&
+                    SavedTimer.keyFor(recipe, recipe.steps[activeIndex].id) in timers
+                ) activeIndex + 1 else 0
+            }
             LazyColumn(
+                state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = resumedIndex),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                item(key = "ingredients") {
+                    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                    val url = remember(recipe.ragSource) { vm.sourceUrl(recipe) }
+                    BentoCard(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("用料", color = t.textPrimary, style = MaterialTheme.typography.titleSmall)
+                        Text((recipe.matchedIngredients + recipe.missingIngredients).joinToString(" · "),
+                            color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                        if (recipe.missingIngredients.isNotEmpty()) {
+                            Text("还缺 " + recipe.missingIngredients.joinToString("、"), color = t.amber,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (recipe.ragSource.isNotBlank()) {
+                            Text(recipe.ragSource + if (url == null) "" else "  ↗",
+                                color = t.accentPrimary, style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.clickable(enabled = url != null, role = Role.Button) {
+                                    if (url != null) runCatching { uri.openUri(url) }
+                                }.padding(vertical = 5.dp))
+                        }
+                    }
+                }
                 itemsIndexed(recipe.steps, key = { _, s -> "${recipe.id}_step_${s.id}" }) { idx, step ->
                     val isCurrent = activeStepId == step.id
-                    val timerState: StepTimerState? = step.timerSeconds?.let { sec ->
-                        timers["${recipe.id}_${step.id}"] ?: StepTimerState(sec, sec)
+                    val timerKey = remember(recipe.title, recipe.steps, step.id) {
+                        if (step.timerSeconds != null) SavedTimer.keyFor(recipe, step.id) else null
                     }
+                    val savedTimer = timerKey?.let { timers[it] }
+                    val timerState = step.timerSeconds?.let { sec -> savedTimer ?: StepTimerState(sec, sec) }
 
                     BentoCard(
                         onClick = { vm.selectStep(step.id) },
@@ -497,6 +529,11 @@ internal fun RecipeCookModeView(
                             }
                         }
 
+                        if (step.timerSeconds == null &&
+                            com.lingchu.aichef.data.StepDuration.read(step) == com.lingchu.aichef.data.StepDuration.Manual) {
+                            Text("这一步含区间或多段时长，请按步骤分开计时。", color = t.amber,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
                         // 等宽数字倒计时器舱（到点同步震动 + 响铃提示音）
                         if (step.timerSeconds != null && step.timerSeconds > 0 && timerState != null) {
                             val min = timerState.remainingSeconds / 60
@@ -553,7 +590,7 @@ internal fun RecipeCookModeView(
                                                 .clip(playShape)
                                                 .background(t.primaryGradient, playShape)
                                                 .clickable(role = Role.Button) {
-                                                    vm.toggleStepTimer(recipe.id, step.id, step.timerSeconds)
+                                                    vm.toggleStepTimer(recipe, step.id, step.timerSeconds)
                                                 }
                                                 .padding(horizontal = 14.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -566,7 +603,12 @@ internal fun RecipeCookModeView(
                                                 modifier = Modifier.size(18.dp)
                                             )
                                             Text(
-                                                text = if (timerState.running) "暂停" else "开始计时",
+                                                text = when {
+                                                    timerState.running -> "暂停"
+                                                    timerState.finished -> "重新计时"
+                                                    savedTimer != null -> "继续计时"
+                                                    else -> "开始计时"
+                                                },
                                                 style = MaterialTheme.typography.labelLarge,
                                                 color = Color.White
                                             )
@@ -579,7 +621,7 @@ internal fun RecipeCookModeView(
                                                 .background(t.cardSurface, playShape)
                                                 .border(1.dp, t.borderStrong, playShape)
                                                 .clickable(role = Role.Button) {
-                                                    vm.resetStepTimer(recipe.id, step.id, step.timerSeconds)
+                                                    vm.resetStepTimer(recipe, step.id)
                                                 },
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -593,6 +635,10 @@ internal fun RecipeCookModeView(
                                     }
                                 }
 
+                                if (timerState.running || timerMessage.isNotBlank()) {
+                                    Text(timerMessage.ifBlank { "返回后继续计时。应用被关闭时可能无法响铃。" },
+                                        style = MaterialTheme.typography.labelSmall, color = t.textSecondary)
+                                }
                                 // 快捷按灶具火力微调计时 (-15s / +15s / +30s)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -612,7 +658,7 @@ internal fun RecipeCookModeView(
                                                 .background(t.cardSurface, adjShape)
                                                 .border(1.dp, t.borderHairline, adjShape)
                                                 .clickable(role = Role.Button) {
-                                                    vm.adjustStepTimer(recipe.id, step.id, step.timerSeconds, delta)
+                                                    vm.adjustStepTimer(recipe, step.id, step.timerSeconds, delta)
                                                 }
                                                 .padding(horizontal = 9.dp, vertical = 4.dp)
                                         ) {
@@ -693,18 +739,26 @@ internal fun RecipeCookModeView(
     }
 
     if (showShowcaseDialog) {
+        var error by remember { mutableStateOf("") }
+        val busy by vm.galleryBusy.collectAsStateWithLifecycle()
+        val gallery by vm.cookedDishes.collectAsStateWithLifecycle()
+        val full = gallery.size >= com.lingchu.aichef.data.CookedDishMutations.MAX_RECORDS
         DishShowcaseDialog(
             recipeTitle = recipe.title,
-            onDismiss = { showShowcaseDialog = false },
+            busy = busy,
+            full = full,
+            error = if (full) com.lingchu.aichef.data.CookedDishMutations.FULL_MESSAGE else error,
+            onDismiss = { if (!busy) showShowcaseDialog = false },
             onConfirm = { photoUri, rating, note ->
                 val capturedSessionId = detailSessionId
-                showShowcaseDialog = false
+                error = ""
                 vm.saveCookedDish(
-                    recipe = recipe,
-                    photoUri = photoUri,
-                    rating = rating,
-                    note = note,
-                    onComplete = { onDishSavedToShowcase(capturedSessionId) }
+                    recipe = recipe, photoUri = photoUri, rating = rating, note = note,
+                    onFailure = { error = it },
+                    onComplete = {
+                        showShowcaseDialog = false
+                        onDishSavedToShowcase(capturedSessionId)
+                    }
                 )
             }
         )
@@ -714,6 +768,9 @@ internal fun RecipeCookModeView(
 @Composable
 private fun DishShowcaseDialog(
     recipeTitle: String,
+    busy: Boolean,
+    full: Boolean,
+    error: String,
     onDismiss: () -> Unit,
     onConfirm: (photoUri: Uri?, rating: Int, note: String) -> Unit
 ) {
@@ -744,7 +801,8 @@ private fun DishShowcaseDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (error.isNotEmpty()) Text(error, color = t.danger, style = MaterialTheme.typography.bodyMedium)
                 // 成品照选图区
                 val photoShape = RoundedCornerShape(14.dp)
                 Box(
@@ -786,6 +844,10 @@ private fun DishShowcaseDialog(
                     }
                 }
 
+                if (selectedUri != null) {
+                    TextButton(enabled = !busy, onClick = { selectedUri = null }) { Text("移除照片", color = t.accentPrimary) }
+                }
+
                 // 5 星美味评分
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -818,12 +880,12 @@ private fun DishShowcaseDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selectedUri, rating, note) }) {
-                Text("保存", color = t.accentPrimary, fontWeight = FontWeight.Bold)
+            TextButton(enabled = !busy && !full, onClick = { onConfirm(selectedUri, rating, note) }) {
+                Text(if (busy) "保存中…" else if (selectedUri == null) "无图保存" else "保存", color = t.accentPrimary, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(enabled = !busy, onClick = onDismiss) {
                 Text("取消", color = t.textSecondary)
             }
         }

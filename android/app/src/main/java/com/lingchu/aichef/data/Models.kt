@@ -140,7 +140,8 @@ data class DirectRecommendPayload(
 @Serializable
 data class RecommendResponse(
     val recipes: List<Recipe>,
-    @SerialName("request_id") val requestId: String = ""
+    @SerialName("request_id") val requestId: String = "",
+    val notice: String = ""
 )
 
 @Serializable
@@ -222,6 +223,7 @@ enum class DirectReasoningEffort(val apiValue: String, val label: String, val su
     MEDIUM("medium", "深度思考", "推理更细腻，适合复杂多菜搭配")
 }
 
+@Serializable
 data class ConnectionConfig(
     val mode: ConnectionMode = ConnectionMode.LOCAL_BACKEND,
     val backendUrl: String = "http://127.0.0.1:18790",
@@ -232,7 +234,7 @@ data class ConnectionConfig(
     val directReasoningEffort: DirectReasoningEffort = DirectReasoningEffort.LOW
 ) {
     override fun toString(): String =
-        "ConnectionConfig(mode=$mode, backendUrl=$backendUrl, lanToken=${if (lanToken.isEmpty()) "<empty>" else "***"}, directBaseUrl=$directBaseUrl, directApiKey=${if (directApiKey.isEmpty()) "<empty>" else "***"}, directModel=$directModel, directReasoningEffort=${directReasoningEffort.apiValue})"
+        "ConnectionConfig(mode=$mode, lanToken=${if (lanToken.isEmpty()) "<empty>" else "***"}, directApiKey=${if (directApiKey.isEmpty()) "<empty>" else "***"}, directModel=$directModel, directReasoningEffort=${directReasoningEffort.apiValue})"
 }
 
 sealed interface ProfileLoadState {
@@ -447,6 +449,24 @@ object RecipeFavoritesMutations {
     }
 }
 
+internal data class ShoppingAmount(val name: String, val value: java.math.BigDecimal?, val unit: String) {
+    val key = SafetyFilter.ingredientIdentity(name)
+    val amount get() = value?.let { it.stripTrailingZeros().toPlainString() + unit }.orEmpty()
+
+    companion object {
+        private val numeric = Regex("""^(.+?)\s*(\d+(?:\.\d+)?)\s*(千克|公斤|克|kg|g|ml|毫升|升|个|枚|根|片|只|块|袋|棵|颗|斤|两|盒|瓣|把|条|瓶|包|杯|碗|勺|粒|朵|份)$""")
+        fun parse(text: String): ShoppingAmount {
+            val plain = java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFKC)
+            val match = numeric.matchEntire(plain) ?: return ShoppingAmount(text.trim(), null, "")
+            val (name, value, unit) = match.destructured
+            if (name.last().isDigit() || name.trimEnd().lastOrNull() in listOf('-', '~', '至', '/', '到')) {
+                return ShoppingAmount(text.trim(), null, "")
+            }
+            return ShoppingAmount(name.trim(), value.toBigDecimalOrNull(), unit)
+        }
+    }
+}
+
 object ShoppingListMutations {
     fun mergeItems(
         existing: List<ShoppingItem>,
@@ -458,25 +478,33 @@ object ShoppingListMutations {
         val cleanInputs = rawNames
             .map { it.trim().take(40) }
             .filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
         if (cleanInputs.isEmpty()) return existing to 0
 
         val mutable = existing.toMutableList()
         var affectedCount = 0
 
         for (itemName in cleanInputs) {
-            val idx = mutable.indexOfFirst { it.name.equals(itemName, ignoreCase = true) }
+            val incoming = ShoppingAmount.parse(itemName)
+            val idx = mutable.indexOfFirst {
+                val old = ShoppingAmount.parse(it.name)
+                old.key == incoming.key && old.unit == incoming.unit
+            }
             if (idx >= 0) {
                 val cur = mutable[idx]
-                val updatedSources = if (cleanSource != null && cur.sourceRecipes.none { it.equals(cleanSource, ignoreCase = true) }) {
-                    (cur.sourceRecipes + cleanSource).take(5)
-                } else {
-                    cur.sourceRecipes
+                val old = ShoppingAmount.parse(cur.name)
+                val sameRecipe = cleanSource != null && cur.sourceRecipes.any { it.equals(cleanSource, true) }
+                val updatedSources = if (cleanSource == null || sameRecipe) cur.sourceRecipes else cur.sourceRecipes + cleanSource
+                // Repeated taps must not double the same recipe. Manual additions are explicit.
+                val merged = when {
+                    cur.checked -> itemName
+                    !sameRecipe && old.value != null && incoming.value != null ->
+                        old.name + " " + old.copy(value = old.value + incoming.value).amount
+                    else -> cur.name
                 }
-                val wasChecked = cur.checked
-                if (wasChecked) affectedCount++
-                mutable[idx] = cur.copy(sourceRecipes = updatedSources, checked = false)
+                if (cur.checked || merged != cur.name) affectedCount++
+                mutable[idx] = cur.copy(name = merged, sourceRecipes = updatedSources, checked = false)
             } else {
+                if (mutable.size >= maxItems) continue
                 affectedCount++
                 mutable.add(
                     0,
@@ -489,7 +517,7 @@ object ShoppingListMutations {
                 )
             }
         }
-        return sortUncheckedFirst(mutable).take(maxItems) to affectedCount
+        return sortUncheckedFirst(mutable) to affectedCount
     }
 
     fun toggleChecked(existing: List<ShoppingItem>, id: String): List<ShoppingItem> =
@@ -555,18 +583,21 @@ object ChefSessionMutations {
 }
 
 object CookedDishMutations {
+    const val MAX_RECORDS = 60
+    const val FULL_MESSAGE = "展柜已满（60 件）。请先到展柜导出作品，再自行移除不需要的记录。"
+
     fun addRecord(
         records: List<CookedDishRecord>,
         record: CookedDishRecord,
-        maxRecords: Int = 60
+        maxRecords: Int = MAX_RECORDS
     ): List<CookedDishRecord> {
+        if (records.size >= maxRecords && records.none { it.id == record.id }) return records
         val clamped = record.copy(
             rating = record.rating.coerceIn(1, 5),
             note = record.note.trim().take(300)
         )
         return (listOf(clamped) + records.filterNot { it.id == clamped.id })
             .sortedByDescending { it.cookedAtMs }
-            .take(maxRecords)
     }
 
     fun removeRecord(records: List<CookedDishRecord>, id: String): List<CookedDishRecord> =
@@ -613,25 +644,18 @@ object RecipeNormalizer {
 
     /** 约束步骤倒计时，杜绝模型给备菜/快炒填出不切实际的超长计时。 */
     fun sanitizeStepTimer(step: RecipeStep, cookMinutes: Int): Int? {
-        val raw = step.timerSeconds?.takeIf { it in 1..14400 } ?: return null
         val text = "${step.title} ${step.instruction}"
         // 纯备菜/调汁/装盘步骤不显示无意义倒计时
         if (prepOnlyRegex.containsMatchIn(text) && !activeCookRegex.containsMatchIn(text)) {
             return null
         }
-        // 保留与明确说明一致的计时。拆开单位避免把“8分钟”误读成秒。
-        val duration = Regex("""(?<![\d.])(\d+)\s*(分钟|秒钟|秒)""").findAll(text).toList()
-        if (duration.isNotEmpty()) {
-            val seconds = duration.sumOf {
-                (it.groupValues[1].toLongOrNull() ?: 0L).coerceAtMost(14400L) *
-                    if (it.groupValues[2] == "分钟") 60L else 1L
-            }
-            if (seconds == raw.toLong()) return raw
-            // 多段动作、区间或与原文矛盾的时间不自动截短，避免倒计时与朗读相反。
-            if (duration.size == 1 && seconds in 1L..14400L &&
-                !Regex("""\d\s*[-~～至到]\s*\d""").containsMatchIn(text)) return seconds.toInt()
-            return null
+        // Only correct a complete, unambiguous duration. Never take just the tail of a range or multiple actions.
+        when (val parsed = StepDuration.read(step)) {
+            is StepDuration.Exact -> return parsed.seconds
+            StepDuration.Manual -> return null
+            StepDuration.Absent -> Unit
         }
+        val raw = step.timerSeconds?.takeIf { it in 1..14400 } ?: return null
         // 爆香步骤一般 10~45 秒，超过 90 秒明显不合理
         if ((text.contains("爆香") || text.contains("炝锅")) && !slowCookRegex.containsMatchIn(text) && raw > 90) {
             return 30
@@ -698,8 +722,10 @@ object MealComboMutations {
     fun totalCalories(combo: List<Recipe>): Int = combo.sumOf { it.caloriesKcal.coerceAtLeast(0) }
 
     fun mergedMissingIngredients(combo: List<Recipe>): List<String> =
-        combo.flatMap { it.missingIngredients }
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && !SafetyFilter.isDefaultPantryStaple(it) }
-            .distinctBy { it.lowercase() }
+        combo.fold(emptyList<ShoppingItem>()) { existing, recipe ->
+            ShoppingListMutations.mergeItems(
+                existing, recipe.missingIngredients.filterNot(SafetyFilter::isDefaultPantryStaple),
+                recipe.title, Int.MAX_VALUE
+            ).first
+        }.asReversed().map { it.name }
 }

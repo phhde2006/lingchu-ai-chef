@@ -1,5 +1,7 @@
 # 「灵厨 (LingChu)」项目汇报文档
 
+> 本文保留早期架构和验收记录。当前开发版 v1.5.0 请看 [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) 和 [回归记录](docs/verification-1.5.md)。
+
 > 本文档为「灵厨 (LingChu)」AI 厨房智能助手的中文项目汇报，涵盖架构设计、文件职责、核心调用链、测试验证、运行日志排查与迭代修改记录。
 
 ---
