@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import app, get_sol_client
 from app.models import Ingredient, Recipe, RecipeStep, RecommendationResult, UserProfile
 from app.rag import load_kb, retrieve_for_recommend
-from app.safety import AnswerGuard, filter_recipes
+from app.safety import RULES, AnswerGuard, filter_recipes
 from export_contract import export, TARGET
 
 PROFILE = UserProfile(spice_level="微辣", max_minutes=30)
@@ -61,12 +61,102 @@ def test_correct_ingredient_lists_and_score():
     assert out.matched_ingredients == ["葱", "番茄 2个", "盐 少许"]
 
 
+def test_aromatics_are_neutral_but_still_checked_and_preserved():
+    garnishes = ["葱花 2克", "姜片 3片", "蒜末 1勺", "白胡椒粒", "韩式辣椒酱", "花生油"]
+    dish = recipe("辣椒炒肉", ["猪肉", "青椒"], garnishes)
+    basket = [Ingredient(name=n) for n in ("猪肉", "青椒")]
+    extras = [Ingredient(name=n) for n in garnishes]
+    result, = filter_recipes([dish], PROFILE, basket)
+    assert result.match_percent == 100 and result.missing_ingredients == []
+    assert result.matched_ingredients == ["猪肉", "青椒", *garnishes]
+    assert filter_recipes([dish], PROFILE, basket + extras) == [result]
+    assert filter_recipes([dish], PROFILE, basket[:1])[0].match_percent == 50
+    assert not filter_recipes([dish], PROFILE, extras)
+    for term in ("大蒜", "葱", "姜", "花生"):
+        assert not filter_recipes([dish], PROFILE.model_copy(update={"allergens": [term]}), basket)
+    for veg in ("洋葱", "蒜苗", "青蒜", "蒜苔", "蒜薹", "球茎茴香", "吉利丁片", "酵母"):
+        checked, = filter_recipes([recipe("配菜", ["猪肉"], [veg])], PROFILE, basket)
+        assert checked.missing_ingredients == [veg] and checked.match_percent == 50
+
+
+def test_step_only_aromatics_keep_their_labels_without_changing_the_score():
+    dish = recipe()
+    dish.steps[0].instruction = "加入蒜末，撒入葱花。"
+    basket = [Ingredient(name=n) for n in ("土豆", "牛肉")]
+    checked, = filter_recipes([dish], PROFILE, basket)
+    assert checked.matched_ingredients == ["土豆", "牛肉", "蒜末", "葱花"]
+    assert checked.match_percent == 100 and not checked.missing_ingredients
+
+
+def test_garlic_dish_and_retrieval_use_the_same_roles():
+    garlic = [Ingredient(name="大蒜")]
+    dishes = [recipe("香煎蒜瓣", ["大蒜 12瓣", "清水", "生抽"])]
+    assert not filter_recipes(dishes, PROFILE, [])
+    assert filter_recipes(dishes, PROFILE, garlic)[0].missing_ingredients == []
+    assert [h.recipe.title for h in retrieve_for_recommend(garlic, PROFILE)] == ["香煎蒜瓣"]
+    basket = [Ingredient(name="猪肉"), Ingredient(name="青椒")]
+
+    def pork(items):
+        return next(h for h in retrieve_for_recommend(items, PROFILE, top_k=610) if h.recipe.title == "辣椒炒肉")
+
+    assert pork(basket) == pork(basket + garlic)
+    # The original KB specifies a cut; the offline household card uses generic pork.
+    assert pork(basket).missing_core_ingredients == ["猪瘦肉"]
+    assert not pork([Ingredient(name="猪瘦肉"), basket[1]]).missing_core_ingredients
+
+
+def test_amount_is_guidance_only_for_matching_and_shopping(client, monkeypatch):
+    # Even if the model treats a reference portion as missing, use the actual basket.
+    async def misclassified(self, prompt, user_text, model_cls):
+        assert RULES["recipeAmountPrompt"] in prompt
+        assert "缺几种都可推荐" in prompt and "补料解锁" not in prompt + user_text
+        assert "约2人份" in prompt and "无需用户报克数" in prompt
+        return RecommendationResult(recipes=[recipe("青椒鸡丁", ["青椒 2个"], ["鸡胸肉 200克"])])
+
+    monkeypatch.setattr(FakeClient, "structured", misclassified)
+    pepper = Ingredient(name="青椒", amount="1个")
+    endpoint = "/api/v1/recipes/recommend"
+    body = dict(profile=PROFILE.model_dump(), ingredients=[pepper.model_dump()])
+    baseline = retrieve_for_recommend([pepper, Ingredient(name="鸡胸肉")], PROFILE)
+    assert any(hit.recipe.title == "青椒鸡丁" and not hit.missing_core_ingredients for hit in baseline)
+    for amount in (None, "少许", "80克", "500克"):
+        chicken = Ingredient(name="鸡胸肉", amount=amount)
+        assert retrieve_for_recommend([pepper, chicken], PROFILE) == baseline
+        body["ingredients"] = [pepper.model_dump(), chicken.model_dump()]
+        response = client.post(endpoint, json=body)
+        assert response.status_code == 200
+        item, = response.json()["recipes"]
+        assert (item["match_percent"], item["missing_ingredients"]) == (100, [])
+        legacy = client.post(endpoint, json={**body, "combo_mode": "补料解锁"}).json()
+        assert legacy["recipes"] == [item]
+    body["ingredients"] = [pepper.model_dump()]
+    item, = client.post(endpoint, json=body).json()["recipes"]
+    assert (item["match_percent"], item["missing_ingredients"]) == (50, ["鸡胸肉 200克"])
+
+
 def test_final_recommendation_constraints(client):
     body = dict(profile=PROFILE.model_dump(), ingredients=[{"name": "土豆"}],
-                combo_mode="补料解锁", exclude_titles=["上一批"], taste_preferences=[])
+                combo_mode="随心单菜", exclude_titles=["上一批"], taste_preferences=[])
     r = client.post("/api/v1/recipes/recommend", json=body)
     assert r.status_code == 200
-    assert [x["title"] for x in r.json()["recipes"]] == ["土豆烧牛肉"]
+    results = r.json()["recipes"]
+    assert [(x["title"], x["match_percent"]) for x in results] == [("土豆丝", 100), ("土豆烧牛肉", 50), ("缺三", 25)]
+    assert results[-1]["missing_ingredients"] == ["牛肉", "洋葱", "青椒"]
+
+
+def test_coverage_before_missing_count_and_seasonings():
+    basket = [Ingredient(name=name) for name in ("土豆", "青椒", "洋葱")]
+    choices = [
+        recipe("缺一", ["土豆"], ["鸡蛋"]),
+        recipe("缺二", ["土豆", "青椒", "洋葱"], ["牛肉", "胡萝卜", "大蒜"]),
+        recipe("两样齐", ["土豆", "青椒"]),
+        recipe("只中调味", ["大蒜"], ["鸡蛋"]),
+    ]
+    result = filter_recipes(choices, PROFILE, basket)
+    assert [(r.title, r.match_percent) for r in result] == [("两样齐", 100), ("缺二", 60), ("缺一", 50)]
+    assert result[1].missing_ingredients == ["牛肉", "胡萝卜"]
+    assert result == filter_recipes(choices, PROFILE, basket + [Ingredient(name="蒜")])
+    assert len(filter_recipes(choices, PROFILE.model_copy(update={"allergens": ["牛肉"]}), basket)) == 2
 
 
 @pytest.mark.parametrize("n,excluded,status", [(40, 20, 200), (41, 20, 422), (40, 21, 422)])
@@ -94,8 +184,9 @@ def test_shared_rules_and_kb():
     assert len(kb) >= 374
     assert not any(set(r.ingredients) & {"花肉", "角", "香", "文鱼", "冰箱", "擦丝器", "耐热容器", "cm 两段葱段"} for r in kb)
     assert "五花肉" in next(r.ingredients for r in kb if r.title == "回锅肉")
-    hits = retrieve_for_recommend([Ingredient(name="西红柿")], PROFILE, combo_mode="补料解锁")
-    assert all(h.recipe.title != "糖拌西红柿" for h in hits)
+    hits = retrieve_for_recommend([Ingredient(name="西红柿")], PROFILE, top_k=610)
+    assert any(not h.missing_core_ingredients for h in hits)
+    assert any(len(h.missing_core_ingredients) >= 2 for h in hits)
 
 
 def test_parser_preserves_numeric_names(monkeypatch):

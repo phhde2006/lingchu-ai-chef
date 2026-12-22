@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -27,16 +28,30 @@ def source_url(photo, origin):
 
 def load_catalog():
     index, images = {}, set()
+    lookup = {}
+    rules = Path(__file__).resolve().parents[1] / "contracts/food/lingchu-rules.json"
+    scan_names = set(json.loads(rules.read_text(encoding="utf-8"))["scanNames"])
+    spelling = {}
+    for line in (MAIN / "resources/dish-pinyin.tsv").read_text(encoding="utf-8").splitlines():
+        term, full, initials = line.split("\t")
+        spelling[term] = [full, initials]
     for line in (MAIN / "resources/pantry.tsv").read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
             continue
-        name, group, image, aliases, _, origin = line.split("\t")
+        name, group, image, aliases, phonetics, origin = line.split("\t")
+        if spelling.get(name) != phonetics.split()[:2]:
+            raise ValueError(f"Search spelling mismatch for {name}. Run scripts/build_search_pinyin.py")
         if image in images:
             raise ValueError(f"Repeated image ID: {image}")
         images.add(image)
         for key in [name, *aliases.split()]:
-            if key in index:
-                raise ValueError(f"Duplicate name or alias: {key}")
+            # Match the Android lookup, where XO酱 and xo酱 are the same key.
+            normalized = unicodedata.normalize("NFKC", key.strip()).lower()
+            if normalized in lookup:
+                raise ValueError(f"Duplicate name or alias: {key} / {lookup[normalized]}")
+            if normalized not in scan_names:
+                raise ValueError(f"Name missing from scanNames: {key}")
+            lookup[normalized] = key
             index[key] = (name, group, image + ".webp", source_url(image, origin))
     packaged = {file.stem for file in (MAIN / "assets/pantry").glob("*.webp")}
     if packaged != images:

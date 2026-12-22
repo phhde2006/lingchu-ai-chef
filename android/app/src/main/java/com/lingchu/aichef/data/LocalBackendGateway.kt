@@ -203,7 +203,25 @@ class LocalBackendGateway(
         if (code !in 200..299) {
             throw IllegalStateException(parseError(text, "食材识别失败 ($code)").message)
         }
-        json.decodeFromString<RecognizeResponse>(text).items
+        PantryCatalog.cleanRecognized(json.decodeFromString<RecognizeResponse>(text).items)
+    }
+
+    override suspend fun suggestDishes(search: DishSearchRequest): List<DishIdea> =
+        json.decodeFromString<IdeasPayload>(searchPost("ideas", json.encodeToString(search))).ideas
+
+    @kotlinx.serialization.Serializable
+    private data class IdeasPayload(val ideas: List<DishIdea>)
+
+    override suspend fun generateDishes(request: DishGenerationRequest): List<Recipe> =
+        json.decodeFromString<RecommendResponse>(searchPost("generate", json.encodeToString(request))).recipes
+
+    private suspend fun searchPost(stage: String, payload: String): String {
+        val url = EndpointValidator.appendPath(validatedBase(), "api/v1/recipes/search/$stage")
+        val req = Request.Builder().url(url).attachLanToken().post(payload.toRequestBody(jsonMediaType)).build()
+        val (code, text) = HttpClients.executeCancellable(client, req)
+        if (code == 404) error("请更新灵厨后端以启用 AI 搜菜")
+        if (code !in 200..299) error(parseError(text, "AI 搜菜暂时不可用").message)
+        return text
     }
 
     override suspend fun recommendRecipes(

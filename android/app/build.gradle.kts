@@ -79,7 +79,6 @@ android {
             if (providers.gradleProperty("preview").orNull == "true") {
                 applicationIdSuffix = ".preview"
                 versionNameSuffix = "-preview"
-                resValue("string", "app_name", "灵厨预览")
             }
             isMinifyEnabled = false
         }

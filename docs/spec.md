@@ -1,4 +1,4 @@
-# 「灵厨 (LingChu)」AI 识材荐菜应用技术规范（开发版 v1.5.0）
+# 「灵厨 (LingChu)」AI 识材荐菜应用技术规范（v1.5.0）
 
 ## 1. 系统架构与运行环境
 - **项目结构**：独立前后端一体仓库（`android/`、`backend/`、`contracts/`、`docs/`）
@@ -108,6 +108,12 @@
 }
 ```
 
+### 3.3.1 搜菜与补全
+
+1. `POST /api/v1/recipes/search/ideas` 接收 `DishSearchRequest`。传 `query`（去空格后非空，输入不超过 80 字符）、`profile`、可空的 `ingredients`（至多 40 项）和 `taste_preferences`（至多 20 项）。响应带 `request_id` 与 `ideas`。每个候选包含 `title`、`main`、`method`、`reason`。最多 5 项。
+2. `POST /api/v1/recipes/search/generate` 接收 `search`（上一步的请求）和 `ideas`（1 至 3 项）。返回 `RecommendResponse`。同批候选按标题唯一，生成结果的 `id` 和 `title` 都使用该标题。手机复核后才转为本地卡片编号。模型给出的匹配分和来源不直接展示。
+3. 独立于 `/recommend` 的食材命中门槛，仍执行档案与厨具时长检查。该功能需要同步升级本地后端。默认保留离线查找，后端缺失或网络中断时，不丢失已找到的本地卡片。
+
 ### 3.4 `POST /api/v1/chef/ask` 与 `POST /api/v1/chef/ask/stream`
 - 请求：
 ```json
@@ -128,7 +134,10 @@
 
 ## 4. 安卓本地数据
 
-- `home-recipes.json` 单独提供 36 道可跟做配方，`recipes_kb.json` 提供检索摘要。摘要不直接当作跟做步骤。
-- `StepDuration` 识别同一动作中的小时、分钟和秒。多段、区间和含糊表达改为手动判断。保存计时使用设备开机次数与单调时钟。进程结束期间无法保障响铃。
+- `home-recipes.json` 提供 272 道可跟做配方，`recipes_kb.json` 提供 610 条检索摘要。摘要不直接当作跟做步骤。
+- 购物量与食材库存分开。客户端推荐只传食材名，旧记录的数量可保留。主料按种类核对，`portion-guide.json` 仅为配方展示提供参考量。两个网关共用 `recipeAmountPrompt`。
+- 纯字母检索匹配主名全拼和首字母的前缀，或别名的完整全拼和首字母。图片 ID 只用来加载资源。
+- `StepDuration` 识别同一动作中的小时、分钟和秒。步骤内明确时长优先，其次采用有效的 `timer_seconds`。多段、区间和含糊表达不自动取值。没有预设计时的步骤可手动设时，支持 1 秒至 4 小时，秒数为 0 到 59。临时计时按菜谱与步骤隔离，不改写原菜谱或收藏。保存计时使用设备开机次数与单调时钟。进程结束期间无法保障响铃。
+- 直连与后端在 AI 定制和搜菜补全中共用 `recipeStepPrompt` 与 `recipeAmountPrompt`。按家常菜格式输出 3 至 5 步，标明动作、火候、操作和判断提示。需要控时的菜明确给出计时起点和一致的秒数。纯备料、即食及依包装设时的步骤保留空值。
 - `ConnectionSnapshots` 只在整套加密配置写入后发布变更。读失败暂停写入。旧凭据文件不作为新配置失败时的回退源。
 - 展柜最多 60 条，导出 ZIP 内含 `recipes.json` 与可读取的 `photos/*.jpg`。不会删除原始记录，缺失照片在界面提示。

@@ -39,7 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingchu.aichef.data.MealComboMutations
-import com.lingchu.aichef.data.MealComboMode
 import com.lingchu.aichef.data.ProfileLoadState
 import com.lingchu.aichef.data.RecipeFavoritesMutations
 import com.lingchu.aichef.ui.AppTab
@@ -63,9 +62,12 @@ internal enum class RecipesSubTab {
 @Composable
 fun RecipesScreen(vm: MainViewModel) {
     val t = LingChuDesign.tokens
+    val search by vm.dishSearch.state.collectAsStateWithLifecycle()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val recommending by vm.recommending.collectAsStateWithLifecycle()
     val recipes by vm.recipes.collectAsStateWithLifecycle()
     val mealHint by vm.mealHint.collectAsStateWithLifecycle()
+    val aiUnavailable by vm.aiUnavailable.collectAsStateWithLifecycle()
     val mealRoute by vm.mealRoute.collectAsStateWithLifecycle()
     val ingredients by vm.ingredients.collectAsStateWithLifecycle()
     val resultMode by vm.resultMode.collectAsStateWithLifecycle()
@@ -121,7 +123,10 @@ fun RecipesScreen(vm: MainViewModel) {
         return
     }
 
+    val searching = subTab == RecipesSubTab.RECOMMENDED && search.text.isNotBlank()
+    androidx.activity.compose.BackHandler(enabled = searching) { vm.dishSearch.edit("") }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -153,7 +158,15 @@ fun RecipesScreen(vm: MainViewModel) {
                             RecipesSubTab.SHOWCASE -> "作品展柜说明"
                         }
                         val infoItems = when (subTab) {
-                            RecipesSubTab.RECOMMENDED -> listOf(
+                                RecipesSubTab.RECOMMENDED -> listOf(
+                                    FeatureGuideItem(
+                                        title = "搜菜",
+                                        detail = "输菜名、做法、主料或口味就能查本地，拼音也可以。打开 AI 补充后，点搜索会按当前厨房档案和本餐食材生成新菜。"
+                                    ),
+                                FeatureGuideItem(
+                                    title = "主料匹配度",
+                                    detail = "按已选主料占所需主料的比例排序。缺多少都能看，常备调味和用量不扣分。点击缺料提示可展开长清单。"
+                                ),
                                 FeatureGuideItem(
                                     title = "食谱库参考",
                                     detail = if (ragRecipeCount > 0) {
@@ -235,13 +248,16 @@ fun RecipesScreen(vm: MainViewModel) {
                     selected = subTab,
                     labelProvider = { tab ->
                         when (tab) {
-                            RecipesSubTab.RECOMMENDED -> "推荐 (${recipes.size})"
+                            RecipesSubTab.RECOMMENDED -> if (recipes.isEmpty()) "本餐" else "本餐 (${recipes.size})"
                             RecipesSubTab.FAVORITES -> "爱吃 ($totalLikedCount)"
                             RecipesSubTab.SHOWCASE -> "展柜 (${cookedDishes.size})"
                         }
                     },
                     onSelect = { subTab = it }
                 )
+                if (subTab == RecipesSubTab.RECOMMENDED) {
+                    DishSearchBar(search, vm.dishSearch)
+                }
             }
         }
 
@@ -280,35 +296,43 @@ fun RecipesScreen(vm: MainViewModel) {
         }
         when (subTab) {
             RecipesSubTab.RECOMMENDED -> {
-                // 顶部：组合搭配模式 + 一键重新选菜控制卡
-                item(key = "combo_reroll_panel") {
-                    ComboAndRerollCard(
-                        selectedMode = selectedComboMode,
-                        ingredientCount = ingredients.count { it.id !in omitted },
-                        hasExistingRecipes = recipes.isNotEmpty(),
-                        recommending = recommending,
-                        onSelectMode = { vm.selectComboMode(it) },
-                        onReroll = { vm.rerollRecipes() },
-                        onGoScan = { vm.selectTab(AppTab.SCAN) }
-                    )
+                if (searching) {
+                    dishSearchResults(search, vm, favorites)
+                    return@LazyColumn
                 }
-
+                val isAi = mealRoute == MealRoute.AI
+                val selectedCount = ingredients.count { it.id !in omitted }
                 item(key = "meal_source") {
                     SegmentedPillSwitch(
                         options = MealRoute.entries,
                         selected = mealRoute,
                         labelProvider = { it.label },
-                        onSelect = { if (!recommending) vm.selectMeals(it) }
+                        onSelect = { if (!recommending && it != mealRoute) vm.selectMeals(it) }
                     )
                 }
-                if (!recommending && (mealHint.isNotBlank() || errorMsg != null)) {
+                if (selectedCount > 0 && (isAi || recipes.isNotEmpty()) && staleNotice.isNullOrBlank()) {
+                    item(key = "recommendation_controls") {
+                        RecommendationControls(
+                            ai = isAi,
+                            selectedMode = selectedComboMode,
+                            ingredientCount = selectedCount,
+                            hasExistingRecipes = recipes.isNotEmpty() && selectedComboMode == resultMode,
+                            recommending = recommending,
+                            onSelectMode = vm::selectComboMode,
+                            onReroll = vm::rerollRecipes,
+                            onGoScan = { vm.selectTab(AppTab.SCAN) }
+                        )
+                    }
+                }
+                if (!recommending && mealHint.isNotBlank()) {
                     item(key = "meal_hint") {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Text(mealHint.ifBlank { "本地选菜无需联网，AI 功能可在设置中连接。" },
-                                color = t.textSecondary, style = MaterialTheme.typography.bodySmall,
+                            Text(mealHint, color = t.textSecondary, style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f))
-                            androidx.compose.material3.TextButton(onClick = { vm.selectTab(AppTab.SETTINGS) }) {
-                                Text("去配置", color = t.accentPrimary)
+                            if (aiUnavailable) {
+                                androidx.compose.material3.TextButton(onClick = { vm.selectTab(AppTab.SETTINGS) }) {
+                                    Text("去配置", color = t.accentPrimary)
+                                }
                             }
                         }
                     }
@@ -381,20 +405,23 @@ fun RecipesScreen(vm: MainViewModel) {
                     !errorMsg.isNullOrBlank() -> {
                         item {
                             BentoCard(
-                                containerColor = t.dangerSoftBg,
-                                borderColor = t.danger.copy(alpha = 0.45f)
+                                containerColor = t.cardElevated,
+                                borderColor = t.borderStrong
                             ) {
-                                Text(errorMsg!!, style = MaterialTheme.typography.bodyMedium, color = t.danger)
-                                GradientPrimaryButton(
-                                    text = if (mealRoute == MealRoute.AI) "重试 AI 定制" else "重新选菜",
-                                    onClick = { vm.recommendRecipes() },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    height = 46.dp
-                                )
+                                Text(errorMsg!!, style = MaterialTheme.typography.bodyMedium, color = t.textSecondary)
+                                if (!isAi || selectedCount == 0) {
+                                    GradientPrimaryButton(
+                                        text = "重选食材",
+                                        onClick = { vm.selectTab(AppTab.SCAN) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        height = 46.dp
+                                    )
+                                }
                             }
                         }
                     }
 
+                    recipes.isEmpty() && isAi && selectedCount > 0 -> Unit
                     recipes.isEmpty() -> {
                         item {
                             BentoCard(
@@ -403,7 +430,7 @@ fun RecipesScreen(vm: MainViewModel) {
                             ) {
                                 GeminiChefAvatar(size = 54.dp, cornerRadius = 16.dp)
                                 Text(
-                                    text = "选好食材，离线也能做菜",
+                                    text = if (selectedCount == 0) "选一样主料试试" else "再选点食材试试",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = t.textPrimary
                                 )
@@ -425,7 +452,6 @@ fun RecipesScreen(vm: MainViewModel) {
                                 recipe = recipe,
                                 isFavorite = RecipeFavoritesMutations.isFavorite(favorites, recipe),
                                 isInCombo = MealComboMutations.isInCombo(selectedComboRecipes, recipe),
-                                isUnlockMode = resultMode == MealComboMode.UNLOCK_NEW,
                                 conflictRestrictions = remember(recipe, currentProfile) {
                                     RecipeFavoritesMutations.findConflictingRestrictions(recipe, currentProfile)
                                 },
@@ -505,7 +531,6 @@ fun RecipesScreen(vm: MainViewModel) {
                             recipe = recipe,
                             isFavorite = true,
                             isInCombo = MealComboMutations.isInCombo(selectedComboRecipes, recipe),
-                            isUnlockMode = false,
                             conflictRestrictions = conflicts,
                             profileReady = currentProfile != null,
                             onToggleFavorite = { vm.toggleFavoriteRecipe(recipe) },

@@ -1,0 +1,6251 @@
+[
+  {
+    "card": {
+      "id": "r3_eedd7ea4_home",
+      "title": "球茎茴香炒牛肉",
+      "summary": "约25分钟 · 咸鲜 · 快炒",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "球茎茴香 2个",
+        "牛肉",
+        "鹌鹑蛋 2个",
+        "洋葱 0.25个",
+        "淀粉 1小勺",
+        "盐",
+        "黑胡椒",
+        "橄榄油 1小勺"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "茴香球茎切碎，洋葱切丝，牛肉逆纹切薄片。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "腌肉",
+          "instruction": "把鹌鹑蛋打入肉片，用淀粉、盐和黑胡椒抓匀，腌10分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "滑炒",
+          "instruction": "锅热后加橄榄油，铺开牛肉炒到表面变色，再下洋葱炒香。",
+          "heat": "大火"
+        },
+        {
+          "id": 4,
+          "title": "合炒",
+          "instruction": "放入茴香碎，加盐翻匀，炒到球茎断生、肉片熟透。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/246404/",
+      "source_url": "https://www.xiachufang.com/recipe/246404/",
+      "source_version": "20210730173517",
+      "parent_id": "r3_eedd7ea4",
+      "source_id": "xiachufang",
+      "parent_title": "球茎茴香炒牛柳",
+      "source_sha256": "1f32c39ca96baeebe0ba83a8e130195a9436c5103d27e35327fca9303edf4fa4",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210730173517/https://www.xiachufang.com/recipe/246404/",
+      "accessed_at": "2026-12-21",
+      "author": "蓝冰滢",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "快炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_2872de5e_home",
+      "title": "咸蛋芥菜汤",
+      "summary": "约50分钟 · 咸鲜 · 煮",
+      "cook_minutes": 50,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "芥菜 400克",
+        "生咸鸭蛋 2个",
+        "姜 1块",
+        "清水",
+        "盐",
+        "食用油",
+        "鸡精"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "洗菜",
+          "instruction": "洗净芥菜，在淡盐水里浸20分钟，沥水切段，姜拍松。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煮菜",
+          "instruction": "锅中加三四碗水和姜烧开，放菜压入水中，滴几滴油再煮开。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "煮蛋",
+          "instruction": "磕入生咸鸭蛋，夹开蛋黄，煮约15分钟至蛋黄蛋白都凝固。",
+          "heat": "中大火"
+        },
+        {
+          "id": 4,
+          "title": "调味",
+          "instruction": "尝过咸淡再放盐和鸡精，连汤盛出。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/111523/",
+      "source_url": "https://www.xiachufang.com/recipe/111523/",
+      "source_version": "20210613064433",
+      "parent_id": "r3_2872de5e",
+      "source_id": "xiachufang",
+      "parent_title": "咸蛋芥菜汤",
+      "source_sha256": "be40e4c93305b6b5a643afb0053047e3e6ddc2333d505982d223646ca5eae0e2",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210613064433/https://www.xiachufang.com/recipe/111523/",
+      "accessed_at": "2026-12-21",
+      "author": "依依美食",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_2b3877b5_home",
+      "title": "蒜汁白灼罗马生菜",
+      "summary": "约12分钟 · 咸鲜 · 白灼",
+      "cook_minutes": 12,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "罗马生菜 1颗",
+        "蒜 5瓣",
+        "生抽 2勺",
+        "蚝油 1勺",
+        "糖 少许",
+        "醋 少许",
+        "玉米油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "调汁",
+          "instruction": "生菜拆叶洗净，蒜切末。生抽、蚝油、糖和醋调成汁。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "汆烫",
+          "instruction": "锅中烧开水，生菜放入翻个面，刚变软就捞起，沥干铺盘。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "浇汁",
+          "instruction": "倒掉锅中水，擦干后加玉米油煸香蒜末。倒入调好的汁，加热至冒小泡后浇在菜上。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106855507/",
+      "source_url": "https://www.xiachufang.com/recipe/106855507/",
+      "source_version": "20251227092902",
+      "parent_id": "r3_2b3877b5",
+      "source_id": "xiachufang",
+      "parent_title": "一点不输饭店的白灼罗马生菜",
+      "source_sha256": "a9b8dfd581b41bdd7769cba3b11698c879fc75ba328312437317462423737390",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251227092902/https://www.xiachufang.com/recipe/106855507/",
+      "accessed_at": "2026-12-21",
+      "author": "左岸的小厨房",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "白灼"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_2965a947_home",
+      "title": "火腿肠炒玉米笋",
+      "summary": "约18分钟 · 咸鲜 · 炒",
+      "cook_minutes": 18,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "玉米笋 1盒",
+        "胡萝卜 0.5根",
+        "火腿肠 1根",
+        "食用油",
+        "清水",
+        "盐",
+        "胡椒粉",
+        "水淀粉"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切配",
+          "instruction": "玉米笋洗净纵切，胡萝卜切条，火腿肠切薄片。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "焖煮",
+          "instruction": "油热后炒软胡萝卜，再放玉米笋，加水没过，放盐和胡椒粉煮到笋熟。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "收汁",
+          "instruction": "汤汁快干时放火腿肠和少量水，煮透后边翻动边淋水淀粉，薄薄挂汁即可。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102993237/",
+      "source_url": "https://www.xiachufang.com/recipe/102993237/",
+      "source_version": "20251230014812",
+      "parent_id": "r3_2965a947",
+      "source_id": "xiachufang",
+      "parent_title": "玉米笋炒胡萝卜",
+      "source_sha256": "e490a3c8b116df75be71c24c90db5249e61ea4a8db8efc986825efffb8d44de5",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251230014812/https://www.xiachufang.com/recipe/102993237/",
+      "accessed_at": "2026-12-21",
+      "author": "木木是个小胖子",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_0b34978f_home",
+      "title": "甜菜根苹果汁",
+      "summary": "约10分钟 · 清甜 · 搅打",
+      "cook_minutes": 10,
+      "difficulty": "简单",
+      "equipment_used": [
+        "破壁机"
+      ],
+      "matched_ingredients": [
+        "甜菜根 1个",
+        "苹果 1个",
+        "胡萝卜 1根"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "处理根菜",
+          "instruction": "甜菜根和胡萝卜洗净去皮，切去老根，切成小块。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "处理苹果",
+          "instruction": "苹果洗净去皮去核，切成与根菜相近的小块。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "搅打",
+          "instruction": "分批放入料理机打成汁，搅匀后分杯。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/101756752/",
+      "source_url": "https://www.xiachufang.com/recipe/101756752/",
+      "source_version": "20190226121058",
+      "parent_id": "r3_0b34978f",
+      "source_id": "xiachufang",
+      "parent_title": "甜菜根果汁",
+      "source_sha256": "1d04e7b10c76c2ca8ec4f22d4106478e5a3e53f18eaefdc55774c9fbe0c796d4",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190226121058/https://www.xiachufang.com/recipe/101756752/",
+      "accessed_at": "2026-12-21",
+      "author": "chocolate黑公主",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "搅打"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_681a9435_home",
+      "title": "芝麻牛蒡丝",
+      "summary": "约20分钟 · 咸鲜 · 炒",
+      "cook_minutes": 20,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "牛蒡 1根",
+        "胡萝卜 1根",
+        "熟芝麻",
+        "酱油 1勺",
+        "味淋 0.5勺",
+        "盐",
+        "糖",
+        "食用油",
+        "香油",
+        "醋",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切丝",
+          "instruction": "去皮后把牛蒡切成细丝，马上浸入冷水，漂洗沥干。胡萝卜也切丝。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煸炒",
+          "instruction": "热锅加油，炒软牛蒡丝，再放胡萝卜丝炒至油色微红。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "焖煮",
+          "instruction": "放酱油、味淋、盐、糖和少量水，盖上焖2分钟，开盖收汁。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "拌香",
+          "instruction": "淋香油和几滴醋，撒熟芝麻翻匀。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100568837/",
+      "source_url": "https://www.xiachufang.com/recipe/100568837/",
+      "source_version": "20180710051739",
+      "parent_id": "r3_681a9435",
+      "source_id": "xiachufang",
+      "parent_title": "日式芝麻炒牛蒡",
+      "source_sha256": "276ad4305445b5ab8cf270c798c338eda6d8a82f6d5e61a69ea282c842fd3b67",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20180710051739/https://www.xiachufang.com/recipe/100568837/",
+      "accessed_at": "2026-12-21",
+      "author": "E路拾缘",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_e941a60a_home",
+      "title": "蒜香拌羽衣甘蓝",
+      "summary": "约13分钟 · 清淡 · 凉拌",
+      "cook_minutes": 13,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "羽衣甘蓝 300克",
+        "蒜 3瓣",
+        "盐",
+        "香油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "摘叶",
+          "instruction": "洗净羽衣甘蓝，摘下叶片，去粗梗，蒜剁细。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "焯熟",
+          "instruction": "烧开水，放入叶片煮约5分钟，捞起用凉开水过凉。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "拌菜",
+          "instruction": "挤去多余水分，把叶子切碎，用蒜末、盐和香油拌开。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100481685/",
+      "source_url": "https://www.xiachufang.com/recipe/100481685/",
+      "source_version": "20190804005734",
+      "parent_id": "r3_e941a60a",
+      "source_id": "xiachufang",
+      "parent_title": "【健康三餐】凉拌羽衣甘蓝",
+      "source_sha256": "6ce772d68bd65b65d665ff02138893be6402ea63286a6d3b5c3c61cc31c8f26f",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190804005734/https://www.xiachufang.com/recipe/100481685/",
+      "accessed_at": "2026-12-21",
+      "author": "Sunny_Kreglo",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "凉菜",
+    "flavors": [
+      "清淡"
+    ],
+    "methods": [
+      "凉拌"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_347ec859_home",
+      "title": "蒜醋拌马齿苋",
+      "summary": "约15分钟 · 酸辣 · 凉拌",
+      "cook_minutes": 15,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "马齿苋",
+        "小米辣",
+        "蒜",
+        "葱",
+        "香油",
+        "盐",
+        "鸡精",
+        "醋",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "焯菜",
+          "instruction": "马齿苋择洗干净，下沸水煮熟，捞起过凉开水。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "切配",
+          "instruction": "沥干后切成短段，葱蒜切末，小米辣切圈。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "调拌",
+          "instruction": "把切好的调料同盐、香油、鸡精和醋调匀，浇在菜上拌开。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/13039/",
+      "source_url": "https://www.xiachufang.com/recipe/13039/",
+      "source_version": "20250317220159",
+      "parent_id": "r3_347ec859",
+      "source_id": "xiachufang",
+      "parent_title": "凉拌马齿苋",
+      "source_sha256": "fd9c376e87949fd85733882bba59abe5ed698145698d1f754e2d760e11576486",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250317220159/https://www.xiachufang.com/recipe/13039/",
+      "accessed_at": "2026-12-21",
+      "author": "食尚小米",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "凉菜",
+    "flavors": [
+      "酸辣"
+    ],
+    "methods": [
+      "凉拌"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_7a8e9725_home",
+      "title": "蜜枣西洋菜排骨汤",
+      "summary": "约80分钟 · 清甜 · 炖",
+      "cook_minutes": 80,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "排骨 300克",
+        "西洋菜 300克",
+        "蜜枣 2颗",
+        "清水",
+        "盐"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "焯排骨",
+          "instruction": "排骨焯去浮沫，洗净转入汤锅，加新水煮开。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "炖汤",
+          "instruction": "小火炖40分钟后下蜜枣。西洋菜挑洗干净，长茎掰成段。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "煮菜",
+          "instruction": "放入西洋菜，重新煮开后转小火再煲15至20分钟，排骨熟软后放盐。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/146773/",
+      "source_url": "https://www.xiachufang.com/recipe/146773/",
+      "source_version": "20190226114759",
+      "parent_id": "r3_7a8e9725",
+      "source_id": "xiachufang",
+      "parent_title": "西洋菜排骨汤",
+      "source_sha256": "c3b217b02cf381c7c1feeb6f3b0f5350e5bbd520f10cc0becd92a7e0b32ac21f",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190226114759/https://www.xiachufang.com/recipe/146773/",
+      "accessed_at": "2026-12-21",
+      "author": "菁制美食",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "炖"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_f811d0d0_home",
+      "title": "土豆红烧鸭腿",
+      "summary": "约60分钟 · 酱香 · 红烧",
+      "cook_minutes": 60,
+      "difficulty": "中等",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鸭腿 2只",
+        "土豆 2个",
+        "葱",
+        "姜",
+        "蒜",
+        "花雕酒 2勺",
+        "生抽 3勺",
+        "老抽 1勺",
+        "黄豆酱 1勺",
+        "白糖 2克",
+        "盐",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切块",
+          "instruction": "鸭腿切块，土豆削皮切滚刀块，葱切段、姜切片，蒜拍松。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "炒鸭",
+          "instruction": "热油煸香葱姜蒜，下鸭块炒至变色，烹花雕酒翻炒1分钟，加生抽、老抽、黄豆酱和糖上色。",
+          "heat": "中大火"
+        },
+        {
+          "id": 3,
+          "title": "焖烧",
+          "instruction": "加开水没过鸭块，大火烧开再加盖小火焖20分钟。",
+          "heat": "小火"
+        },
+        {
+          "id": 4,
+          "title": "加土豆",
+          "instruction": "倒入土豆，酌量放盐，煮开后转小火烧15至20分钟，鸭肉熟透、土豆软糯再开盖收汁。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102881259/",
+      "source_url": "https://www.xiachufang.com/recipe/102881259/",
+      "source_version": "20221130133433",
+      "parent_id": "r3_f811d0d0",
+      "source_id": "xiachufang",
+      "parent_title": "红烧鸭腿土豆块",
+      "source_sha256": "183ee00c829fe46c7f5dce01a03274571152f364beda6a3e93ed0248e8e74c73",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20221130133433/https://www.xiachufang.com/recipe/102881259/",
+      "accessed_at": "2026-12-21",
+      "author": "小奔驰的毛妈厨房",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "酱香"
+    ],
+    "methods": [
+      "红烧"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_1861f154_home",
+      "title": "双椒啤酒焖鹅",
+      "summary": "约75分钟 · 酱香 · 焖",
+      "cook_minutes": 75,
+      "difficulty": "中等",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鹅肉",
+        "啤酒 1罐",
+        "大葱",
+        "葱",
+        "姜",
+        "蒜",
+        "香叶",
+        "八角 1个",
+        "花椒",
+        "干辣椒",
+        "青椒 1根",
+        "红椒 1根",
+        "盐",
+        "酱油",
+        "老抽",
+        "食用油",
+        "料酒",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "鹅肉斩块焯水后沥干，青红椒切块，大葱切段，小葱切末。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "炒香",
+          "instruction": "热油炒香大葱、姜、蒜、八角、花椒和干辣椒，放鹅块、盐、料酒和酱油翻炒，以老抽上色。",
+          "heat": "中大火"
+        },
+        {
+          "id": 3,
+          "title": "焖鹅",
+          "instruction": "沿锅边倒啤酒没过鹅块，放香叶，盖好焖至鹅肉熟透软烂，中途留意锅底的汤汁。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "收汁",
+          "instruction": "汤少时放青椒和红椒翻炒至断生，起锅撒葱末。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102227853/",
+      "source_url": "https://www.xiachufang.com/recipe/102227853/",
+      "source_version": "20190308232457",
+      "parent_id": "r3_1861f154",
+      "source_id": "xiachufang",
+      "parent_title": "啤酒焖鹅",
+      "source_sha256": "7d7840defb5c57323e1de0e5edd82f1c7b3dffc1ddaa6de0c026a43fe5061804",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190308232457/https://www.xiachufang.com/recipe/102227853/",
+      "accessed_at": "2026-12-21",
+      "author": "ShineKss",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "酱香"
+    ],
+    "methods": [
+      "焖"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_ef23a868_home",
+      "title": "香菇枸杞鸽子汤",
+      "summary": "约90分钟 · 清淡 · 炖",
+      "cook_minutes": 90,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "鸽子 1只",
+        "干香菇 2朵",
+        "枸杞 少许",
+        "姜",
+        "盐",
+        "清水",
+        "料酒"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "干香菇泡软切块，姜切片，枸杞冲净。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "焯水",
+          "instruction": "处理好的鸽子加水、料酒和几片姜煮开，倒去焯水。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "慢炖",
+          "instruction": "换清水，放干香菇、枸杞和姜，煮开5至10分钟后转小火慢炖约1小时，炖至肉熟软再用盐调味。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1055499/",
+      "source_url": "https://www.xiachufang.com/recipe/1055499/",
+      "source_version": "20170718041121",
+      "parent_id": "r3_ef23a868",
+      "source_id": "xiachufang",
+      "parent_title": "【鸽子滋补汤",
+      "source_sha256": "482a8cc4afdc2f838dcb84a5936ed586603466f9481f8f1888329bedae22e2ad",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20170718041121/https://www.xiachufang.com/recipe/1055499/",
+      "accessed_at": "2026-12-21",
+      "author": null,
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "清淡"
+    ],
+    "methods": [
+      "炖"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_d74ff4ac_home",
+      "title": "秋葵虾滑酿羊肚菌",
+      "summary": "约45分钟 · 咸鲜 · 蒸",
+      "cook_minutes": 45,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "羊肚菌 120克",
+        "秋葵 5个",
+        "虾滑 1包",
+        "肉末",
+        "葱",
+        "蒜",
+        "盐",
+        "鸡精",
+        "胡椒粉",
+        "食用油",
+        "蚝油",
+        "生抽",
+        "糖",
+        "香油",
+        "淀粉",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "调馅",
+          "instruction": "鲜羊肚菌洗净，沿一侧剪开。虾滑和肉末加盐、鸡精、胡椒粉、葱末拌匀。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "蒸酿",
+          "instruction": "把馅装入菌中摆盘，上汽后蒸约15分钟，按大小继续蒸至菌与中心肉馅都熟透，留盘汁。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "焯秋葵",
+          "instruction": "秋葵洗净划开，沸水滴少许油，焯熟后捞出摆盘。",
+          "heat": "大火"
+        },
+        {
+          "id": 4,
+          "title": "淋汁",
+          "instruction": "油热后炒香蒜末，倒入盘汁、蚝油、生抽、糖和香油，用水调开淀粉勾薄芡，煮开淋在菜上。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/107498727/",
+      "source_url": "https://www.xiachufang.com/recipe/107498727/",
+      "source_version": "20250911205708",
+      "parent_id": "r3_d74ff4ac",
+      "source_id": "xiachufang",
+      "parent_title": "秋葵虾滑酿羊肚菌",
+      "source_sha256": "d4d17b6d08582bcf458df69761393f51f55eca9f079178d0213bce057ce9dc89",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250911205708/https://www.xiachufang.com/recipe/107498727/",
+      "accessed_at": "2026-12-21",
+      "author": "May一米阳光",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_0fd06d27_home",
+      "title": "蒜蓉粉丝蒸龙虾",
+      "summary": "约35分钟 · 蒜香 · 蒸",
+      "cook_minutes": 35,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "龙虾",
+        "粉丝",
+        "蒜",
+        "葱",
+        "食用油",
+        "生抽",
+        "盐",
+        "鸡精",
+        "料酒",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "铺底",
+          "instruction": "粉丝泡软沥水铺盘，处理干净的龙虾剖开，去虾线后切面朝上摆在粉丝上。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "拌汁",
+          "instruction": "蒜切末，拌入生抽、盐、鸡精和料酒，均匀铺在虾肉上。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "蒸虾",
+          "instruction": "水沸上汽后蒸约12分钟，按大小延长至虾肉完全熟透。",
+          "heat": "大火"
+        },
+        {
+          "id": 4,
+          "title": "浇油",
+          "instruction": "撒葱花，另锅烧热少量油，沿蒜蓉表面淋入。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100284400/",
+      "source_url": "https://www.xiachufang.com/recipe/100284400/",
+      "source_version": "20220518071033",
+      "parent_id": "r3_0fd06d27",
+      "source_id": "xiachufang",
+      "parent_title": "蒜蓉龙虾蒸粉丝",
+      "source_sha256": "3ab5e1508c984902f5641320432ff2e44bdf490865faf5c45f1e5b83660003f5",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20220518071033/https://www.xiachufang.com/recipe/100284400/",
+      "accessed_at": "2026-12-21",
+      "author": "Serena-澳洲小吃货",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "蒜香"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_1d03e33c_home",
+      "title": "番茄青口汤",
+      "summary": "约28分钟 · 酸鲜 · 煮",
+      "cook_minutes": 28,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "青口 1千克",
+        "西红柿 2个",
+        "洋葱 0.5个",
+        "姜",
+        "芹菜",
+        "蒜",
+        "番茄酱",
+        "盐",
+        "黑胡椒",
+        "橄榄油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切配",
+          "instruction": "选用新鲜带壳青口，刷洗干净。番茄切块，洋葱切丁，芹菜切段留叶，姜切片，蒜切末。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "炒底",
+          "instruction": "橄榄油热后炒洋葱、姜和一半蒜末，放番茄和芹菜段，煸到番茄出汁。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "煮贝",
+          "instruction": "加番茄酱和水烧开，下青口加盖煮约10分钟至熟，弃去未开口的青口。",
+          "heat": "大火"
+        },
+        {
+          "id": 4,
+          "title": "调味",
+          "instruction": "拌入其余蒜末、切碎的芹菜叶和黑胡椒，按口味放盐。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100393430/",
+      "source_url": "https://www.xiachufang.com/recipe/100393430/",
+      "source_version": "20200207044936",
+      "parent_id": "r3_1d03e33c",
+      "source_id": "xiachufang",
+      "parent_title": "意大利Cioppino 不容错过无敌鲜美番茄淡菜青口汤",
+      "source_sha256": "a69ed91180e0c14186f3fa7e133f68e28fc08f611e1433b143495e71d8ebdf7c",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200207044936/https://www.xiachufang.com/recipe/100393430/",
+      "accessed_at": "2026-12-21",
+      "author": "miavou拉娘",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "酸鲜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_daa160fe_home",
+      "title": "金枪鱼罐头炒饭",
+      "summary": "约15分钟 · 微辣 · 炒",
+      "cook_minutes": 15,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "金枪鱼罐头 100克",
+        "米饭 1碗",
+        "鸡蛋 1个",
+        "大葱",
+        "蒜",
+        "韩式辣椒酱 1勺",
+        "生抽 0.5勺",
+        "香油 1勺",
+        "黑胡椒",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "沥干金枪鱼罐头，米饭拨散，葱切圈，蒜切碎。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煎蛋",
+          "instruction": "热锅加油把鸡蛋煎熟，盛出备用。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "炒饭",
+          "instruction": "锅中补少量油炒香葱蒜，下鱼肉拌散，加生抽和韩式辣椒酱，倒入米饭炒透。",
+          "heat": "中大火"
+        },
+        {
+          "id": 4,
+          "title": "装盘",
+          "instruction": "淋香油，撒黑胡椒，盛饭后把煎蛋铺在上面。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/101867810/",
+      "source_url": "https://www.xiachufang.com/recipe/101867810/",
+      "source_version": "20190226050657",
+      "parent_id": "r3_daa160fe",
+      "source_id": "xiachufang",
+      "parent_title": "金枪鱼炒饭",
+      "source_sha256": "3a06f628feda323dbe0224e967be441445377effcdcc3c325453375b03693748",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190226050657/https://www.xiachufang.com/recipe/101867810/",
+      "accessed_at": "2026-12-21",
+      "author": "Santa_yu",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "微辣"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_4e96f1bc_home",
+      "title": "蜂蜜热橘饮",
+      "summary": "约6分钟 · 酸甜 · 微波",
+      "cook_minutes": 6,
+      "difficulty": "简单",
+      "equipment_used": [
+        "微波炉"
+      ],
+      "matched_ingredients": [
+        "橘子 1个",
+        "蜂蜜 1勺",
+        "柠檬汁 0.5勺"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "剥橘",
+          "instruction": "剥掉橘皮，去掉粗白筋，果肉切成三四片。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "调味",
+          "instruction": "将橘子放入可微波的敞口碗，淋蜂蜜和柠檬汁。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "加热",
+          "instruction": "微波高火加热约2分钟，取出后用勺背轻压出汁，稍晾再喝。",
+          "heat": "微波高火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104186777/",
+      "source_url": "https://www.xiachufang.com/recipe/104186777/",
+      "source_version": "20240619052958",
+      "parent_id": "r3_4e96f1bc",
+      "source_id": "xiachufang",
+      "parent_title": "冬日最佳饮品-热橘子水",
+      "source_sha256": "ac00c8d4618ad8b9362296a05fb251876591e44820c7c17df08d6750b28c7010",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20240619052958/https://www.xiachufang.com/recipe/104186777/",
+      "accessed_at": "2026-12-21",
+      "author": "专给李先生做黑暗料理",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "酸甜"
+    ],
+    "methods": [
+      "微波"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_5ed1b753_home",
+      "title": "冰糖金桔酱",
+      "summary": "约85分钟 · 酸甜 · 熬煮",
+      "cook_minutes": 85,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "金桔 500克",
+        "冰糖 200克",
+        "柠檬 1个",
+        "清水",
+        "盐"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "洗果",
+          "instruction": "金桔搓洗干净，用淡盐水浸30分钟，再冲净。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "去籽",
+          "instruction": "放入沸水煮3分钟，捞起沥干，切开挑籽后切小块。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "熬酱",
+          "instruction": "金桔与冰糖加150毫升水煮开，挤入柠檬汁，小火熬约30分钟，勤搅至果皮软、酱汁变稠。",
+          "heat": "小火"
+        },
+        {
+          "id": 4,
+          "title": "放凉",
+          "instruction": "离火放凉，用干净的小罐盛装。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100048783/",
+      "source_url": "https://www.xiachufang.com/recipe/100048783/",
+      "source_version": "20210510021949",
+      "parent_id": "r3_5ed1b753",
+      "source_id": "xiachufang",
+      "parent_title": "蜜渍金桔酱",
+      "source_sha256": "f67b82b7231dd9d44e879e230c34d72050fb8bf1804108119e2bb15d265ff03b",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210510021949/https://www.xiachufang.com/recipe/100048783/",
+      "accessed_at": "2026-12-21",
+      "author": "hyy_lili",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "酸甜"
+    ],
+    "methods": [
+      "熬煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_6b638807_home",
+      "title": "蒸葡萄汁",
+      "summary": "约25分钟 · 清甜 · 蒸",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅"
+      ],
+      "matched_ingredients": [
+        "葡萄 400克",
+        "清水 400克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "洗葡萄",
+          "instruction": "去掉坏果和果梗，葡萄洗净沥干。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "架蒸屉",
+          "instruction": "把水倒入锅底，架上干净蒸屉，将葡萄摊开，留出汁液滴落的空隙。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "蒸汁",
+          "instruction": "大火烧至水开，再用中小火蒸10分钟。取下蒸屉，倒出锅底葡萄汁放凉。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1053237/",
+      "source_url": "https://www.xiachufang.com/recipe/1053237/",
+      "source_version": "20210616141140",
+      "parent_id": "r3_6b638807",
+      "source_id": "xiachufang",
+      "parent_title": "葡萄汁",
+      "source_sha256": "e9cea586da1b8c950ef1fcc99f12e36c16298e856a8b3600a92090b6365f7a16",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210616141140/https://www.xiachufang.com/recipe/1053237/",
+      "accessed_at": "2026-12-21",
+      "author": "青鸾",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_259a765e_home",
+      "title": "荔枝杨梅饮",
+      "summary": "约65分钟 · 酸甜 · 煮",
+      "cook_minutes": 65,
+      "difficulty": "中等",
+      "equipment_used": [
+        "砂锅"
+      ],
+      "matched_ingredients": [
+        "荔枝 10颗",
+        "杨梅 20颗",
+        "柠檬 0.5个",
+        "冰糖 25克",
+        "清水 1000克",
+        "盐 3克",
+        "小苏打 2克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "洗果",
+          "instruction": "杨梅用盐和小苏打调水浸30分钟，冲净两遍。荔枝剥壳取肉，柠檬切片。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煮杨梅",
+          "instruction": "砂锅内放清水、冰糖、杨梅，烧开后再煮10分钟。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "放荔枝",
+          "instruction": "放入荔枝肉，煮约1分钟关火。稍凉时加柠檬片浸出清香。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106816176/",
+      "source_url": "https://www.xiachufang.com/recipe/106816176/",
+      "source_version": "20240619062124",
+      "parent_id": "r3_259a765e",
+      "source_id": "xiachufang",
+      "parent_title": "故宫荔枝杨梅饮",
+      "source_sha256": "96d59c5613d23539e8410a3a3a39f21f0580d691588fb1517dcca07a5d68da6d",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20240619062124/https://www.xiachufang.com/recipe/106816176/",
+      "accessed_at": "2026-12-21",
+      "author": "御膳厨房二把刀",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "酸甜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_c8c7b549_home",
+      "title": "鲜榨哈密瓜汁",
+      "summary": "约8分钟 · 清甜 · 榨汁",
+      "cook_minutes": 8,
+      "difficulty": "简单",
+      "equipment_used": [
+        "榨汁机"
+      ],
+      "matched_ingredients": [
+        "哈密瓜 1个"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "去皮",
+          "instruction": "哈密瓜洗净剖开，挖去瓜瓤和籽。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "切块",
+          "instruction": "削去外皮，把果肉切成适合进料口的小块。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "榨汁",
+          "instruction": "分批送入榨汁机，滤去粗果渣后装杯。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1049801/",
+      "source_url": "https://www.xiachufang.com/recipe/1049801/",
+      "source_version": "20210612230007",
+      "parent_id": "r3_c8c7b549",
+      "source_id": "xiachufang",
+      "parent_title": "哈密瓜汁",
+      "source_sha256": "9f6c740b0a264bff8a7b84018061b4f19f488a971248ba9724ee5f58331940e3",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210612230007/https://www.xiachufang.com/recipe/1049801/",
+      "accessed_at": "2026-12-21",
+      "author": "天使的眼泪TAT",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "榨汁"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_292dad10_home",
+      "title": "甜瓜椰汁冻",
+      "summary": "约150分钟 · 奶香 · 冷藏",
+      "cook_minutes": 150,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅",
+        "冰箱"
+      ],
+      "matched_ingredients": [
+        "甜瓜 1个",
+        "吉利丁片 2片",
+        "椰汁 1罐",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "选小香瓜，切下顶部留作盖子，挖净瓜瓤。吉利丁片用冰水泡软。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "化胶",
+          "instruction": "小火温热椰汁，放入沥干的吉利丁片，搅至充分溶解，离火放凉。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "冷藏",
+          "instruction": "甜瓜坐在小碗中固定，倒入椰汁盖好。放冰箱冷藏约2小时，凝固后切块。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1049751/",
+      "source_url": "https://www.xiachufang.com/recipe/1049751/",
+      "source_version": "20150503065957",
+      "parent_id": "r3_292dad10",
+      "source_id": "xiachufang",
+      "parent_title": "香瓜椰奶冻",
+      "source_sha256": "73d20634930065b581a3bb5f189dfc603ccc48231b390000dcaaf792cb98a969",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20150503065957/https://www.xiachufang.com/recipe/1049751/",
+      "accessed_at": "2026-12-21",
+      "author": null,
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "冷藏"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_e326312b_home",
+      "title": "手压石榴汁",
+      "summary": "约12分钟 · 酸甜 · 压汁",
+      "cook_minutes": 12,
+      "difficulty": "简单",
+      "equipment_used": [
+        "手动压汁器"
+      ],
+      "matched_ingredients": [
+        "石榴 2个"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "剥粒",
+          "instruction": "洗净石榴，沿外皮分瓣，把果粒剥入碗中，挑去白膜。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "压汁",
+          "instruction": "将果粒分批装入手动压汁器，缓慢下压，接住流出的果汁。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "复压",
+          "instruction": "翻动压过的果粒再压一次，滤去果渣，原汁装杯。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102118106/",
+      "source_url": "https://www.xiachufang.com/recipe/102118106/",
+      "source_version": "20251229100259",
+      "parent_id": "r3_e326312b",
+      "source_id": "xiachufang",
+      "parent_title": "原汁原味的石榴汁",
+      "source_sha256": "e70c65d7855802497b9bd5e4133a69f2aa4d244e0f151b6199d96f480fb9e5c0",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251229100259/https://www.xiachufang.com/recipe/102118106/",
+      "accessed_at": "2026-12-21",
+      "author": "Amy萱妈",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "酸甜"
+    ],
+    "methods": [
+      "压汁"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_f4a9f408_home",
+      "title": "山竹榴莲酸奶昔",
+      "summary": "约8分钟 · 奶香 · 搅打",
+      "cook_minutes": 8,
+      "difficulty": "简单",
+      "equipment_used": [
+        "破壁机"
+      ],
+      "matched_ingredients": [
+        "山竹 2个",
+        "榴莲 50克",
+        "酸奶 150克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "取果肉",
+          "instruction": "掰开山竹，取出白色果肉，剔净果核。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "装杯",
+          "instruction": "榴莲去核，把果肉与山竹一起放入搅拌机，倒入酸奶。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "搅打",
+          "instruction": "搅打约半分钟，看到质地细滑、没有大块果肉后倒入杯中。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1102636/",
+      "source_url": "https://www.xiachufang.com/recipe/1102636/",
+      "source_version": "20180809084704",
+      "parent_id": "r3_f4a9f408",
+      "source_id": "xiachufang",
+      "parent_title": "山竹榴莲优格奶昔",
+      "source_sha256": "a66b8450d1d9f4c37bee1589865787c8e45ff6e2c7d44bf11f5a694d423eacc7",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20180809084704/https://www.xiachufang.com/recipe/1102636/",
+      "accessed_at": "2026-12-21",
+      "author": "WantingSu",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "搅打"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_854aa6e3_home",
+      "title": "榴莲芝士披萨",
+      "summary": "约120分钟 · 奶香 · 烘烤",
+      "cook_minutes": 120,
+      "difficulty": "中等",
+      "equipment_used": [
+        "烤箱"
+      ],
+      "matched_ingredients": [
+        "榴莲 300克",
+        "马苏里拉奶酪",
+        "高筋面粉 140克",
+        "糖 8克",
+        "盐 1克",
+        "玉米油 8克",
+        "清水 85克",
+        "酵母 2克",
+        "沙拉酱 30克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "揉面",
+          "instruction": "水中化开酵母，与高筋面粉、糖、盐、玉米油揉成团。盖好静置5分钟再揉，重复三次。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "发酵",
+          "instruction": "盖好发至约两倍大，轻压排气，擀成圆饼放到披萨盘，饼底用叉子扎孔。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "铺馅",
+          "instruction": "榴莲去核压泥，饼底抹沙拉酱，依次铺马苏里拉奶酪、榴莲泥，表面再盖一层奶酪。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "烤制",
+          "instruction": "烤箱预热至220℃，烤约10分钟，饼底烤熟、奶酪熔化后取出，稍凉切块。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106798011/",
+      "source_url": "https://www.xiachufang.com/recipe/106798011/",
+      "source_version": "20250813110244",
+      "parent_id": "r3_854aa6e3",
+      "source_id": "xiachufang",
+      "parent_title": "超级简单榴莲披萨",
+      "source_sha256": "d2446ef4240e9a8f559e6ce34515e7c754fca77aac33eb20de25134243500b71",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250813110244/https://www.xiachufang.com/recipe/106798011/",
+      "accessed_at": "2026-12-21",
+      "author": "早安亲亲",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_cbcb7c41_home",
+      "title": "焦香烤榴莲",
+      "summary": "约25分钟 · 香甜 · 烘烤",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "烤箱"
+      ],
+      "matched_ingredients": [
+        "榴莲"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "取果肉",
+          "instruction": "取出成块的榴莲果肉，去掉果核。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "装盘",
+          "instruction": "把果肉平铺在耐高温烤碗中，烤箱预热至200℃。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "烘烤",
+          "instruction": "烤15至20分钟，临近结束观察颜色，表面微焦就取出。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104028839/",
+      "source_url": "https://www.xiachufang.com/recipe/104028839/",
+      "source_version": "20200108130407",
+      "parent_id": "r3_cbcb7c41",
+      "source_id": "xiachufang",
+      "parent_title": "烤榴莲",
+      "source_sha256": "d4a0336cb109d6dc981888cdbc95a3bef2416f9d2981f330b8e1dc9e67a6402d",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200108130407/https://www.xiachufang.com/recipe/104028839/",
+      "accessed_at": "2026-12-21",
+      "author": "47妈妈",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "香甜"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_53861d22_home",
+      "title": "枇杷雪梨银耳羹",
+      "summary": "约90分钟 · 清甜 · 煮",
+      "cook_minutes": 90,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "枇杷 6个",
+        "雪梨 0.5个",
+        "百合 1小把",
+        "银耳 50克",
+        "冰糖 30克",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "准备",
+          "instruction": "银耳泡30分钟后去根撕开。洗净百合，雪梨和枇杷去皮去核，果肉切块。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煮银耳",
+          "instruction": "银耳、百合与冰糖加水煮约30分钟，汤开始浓稠时搅动锅底。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "加水果",
+          "instruction": "先加雪梨煮约10分钟至半透明，再放枇杷，转大火约8分钟，汤汁稍收即可。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104161071/",
+      "source_url": "https://www.xiachufang.com/recipe/104161071/",
+      "source_version": "20200216091635",
+      "parent_id": "r3_53861d22",
+      "source_id": "xiachufang",
+      "parent_title": "枇杷雪梨百合银耳汤，去火降燥，润肺止咳",
+      "source_sha256": "59b043fc33ddc5f9d7793fa4d50b7614d594cd5ca2d53f5d6fa36c74fe1d79b5",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200216091635/https://www.xiachufang.com/recipe/104161071/",
+      "accessed_at": "2026-12-21",
+      "author": "寻找桃花岛",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_e1056878_home",
+      "title": "原味烤榛子",
+      "summary": "约30分钟 · 坚果香 · 烘烤",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "烤箱"
+      ],
+      "matched_ingredients": [
+        "榛子"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "挑拣",
+          "instruction": "选大小接近的生榛子，挑去碎屑，表面保持干燥。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "铺盘",
+          "instruction": "烤箱上下火预热至180℃。将榛子摊成一层，烤盘放中层。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "烤香",
+          "instruction": "烤约20分钟，闻到坚果香后检查上色，取出摊凉再食用。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100574351/",
+      "source_url": "https://www.xiachufang.com/recipe/100574351/",
+      "source_version": "20171023090118",
+      "parent_id": "r3_e1056878",
+      "source_id": "xiachufang",
+      "parent_title": "烤榛子（烤箱简易版）",
+      "source_sha256": "a31f53be735c420ed20aa3357763b3754f941db1cddf359b2c91c6c39e995fac",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20171023090118/https://www.xiachufang.com/recipe/100574351/",
+      "accessed_at": "2026-12-21",
+      "author": "六个土",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "零食",
+    "flavors": [
+      "坚果香"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_8c6d1808_home",
+      "title": "五香水煮葵花籽",
+      "summary": "约30分钟 · 五香 · 煮",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "葵花籽 500克",
+        "盐 2勺",
+        "花椒",
+        "八角",
+        "香叶",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "清洗",
+          "instruction": "选带壳生葵花籽，清水淘洗两遍，沥去浮沫。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "放料",
+          "instruction": "把花椒、八角和香叶装入料袋，同瓜子和盐入锅，水加到没过瓜子。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煮制",
+          "instruction": "煮开后再煮约15分钟，关火盖上焖至入味，捞出料袋，沥干瓜子。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/107341643/",
+      "source_url": "https://www.xiachufang.com/recipe/107341643/",
+      "source_version": "20251223013419",
+      "parent_id": "r3_8c6d1808",
+      "source_id": "xiachufang",
+      "parent_title": "简单干净自己煮五香瓜子。",
+      "source_sha256": "4a78e14eb20f47c8f8bbb580e77e00952d80f36e9d2a4cbaa5842cd28d6a0dae",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251223013419/https://www.xiachufang.com/recipe/107341643/",
+      "accessed_at": "2026-12-21",
+      "author": "雪域的阳光",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "零食",
+    "flavors": [
+      "五香"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_758c8e23_green_home",
+      "title": "绿茶牛奶饮",
+      "summary": "约15分钟 · 茶香 · 冲泡",
+      "cook_minutes": 15,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "绿茶 14克",
+        "清水 330毫升",
+        "冰块 220克",
+        "炼乳 40克",
+        "牛奶 60克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "泡茶",
+          "instruction": "清水烧开后离火，加入绿茶，轻搅至茶叶浸湿，盖好泡8分钟。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "冷却",
+          "instruction": "用细筛滤去茶叶，茶汤趁热加冰块搅匀，快速降温。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "调奶",
+          "instruction": "拌入炼乳，倒入牛奶，搅至颜色均匀再分杯。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/107582830/",
+      "source_url": "https://www.xiachufang.com/recipe/107582830/",
+      "source_version": "20251228141727",
+      "parent_id": "r3_758c8e23",
+      "source_id": "xiachufang",
+      "parent_title": "🍑泰式咸法酪｜红茶｜绿茶｜茉莉花茶｜玫瑰花茶「夏日饮品」",
+      "source_sha256": "43fd498d58f5a1016f787201e1ad41c8ebb52a9491c97e02b886f56990d79239",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251228141727/https://www.xiachufang.com/recipe/107582830/",
+      "accessed_at": "2026-12-21",
+      "author": "黑沙滩小鲨鱼",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "茶香"
+    ],
+    "methods": [
+      "冲泡"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_758c8e23_jasmine_home",
+      "title": "茉莉花茶牛奶饮",
+      "summary": "约15分钟 · 茶香 · 冲泡",
+      "cook_minutes": 15,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "茉莉花茶 14克",
+        "清水 330毫升",
+        "冰块 220克",
+        "炼乳 40克",
+        "牛奶 60克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "浸泡",
+          "instruction": "水沸后把锅移开，放茉莉花茶，轻搅后盖好浸泡8分钟。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "滤茶",
+          "instruction": "把茶汤滤入耐热壶，加入冰块搅动，让茶汤降温。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "加奶",
+          "instruction": "用茶汤调开炼乳，加入牛奶搅匀，分装饮用。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/107582830/",
+      "source_url": "https://www.xiachufang.com/recipe/107582830/",
+      "source_version": "20251228141727",
+      "parent_id": "r3_758c8e23",
+      "source_id": "xiachufang",
+      "parent_title": "🍑泰式咸法酪｜红茶｜绿茶｜茉莉花茶｜玫瑰花茶「夏日饮品」",
+      "source_sha256": "43fd498d58f5a1016f787201e1ad41c8ebb52a9491c97e02b886f56990d79239",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251228141727/https://www.xiachufang.com/recipe/107582830/",
+      "accessed_at": "2026-12-21",
+      "author": "黑沙滩小鲨鱼",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "茶香"
+    ],
+    "methods": [
+      "冲泡"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_1a83e0a8_home",
+      "title": "孜然干煸茶树菇",
+      "summary": "约25分钟 · 孜然 · 干煸",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "茶树菇",
+        "胡萝卜",
+        "香菜",
+        "白芝麻",
+        "孜然粉",
+        "盐",
+        "生抽",
+        "洋葱",
+        "姜",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切配",
+          "instruction": "鲜茶树菇去根洗净，充分沥干。洋葱和姜切丝，胡萝卜切片，香菜切末。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煸菇",
+          "instruction": "油热后分批炸茶树菇，捞出复炸至熟透微黄，沥去多余油。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "合炒",
+          "instruction": "留底油炒香洋葱丝和姜丝，放胡萝卜和生抽，倒回茶树菇翻匀，用盐和孜然粉调味。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "装盘",
+          "instruction": "撒上白芝麻和香菜末，拌匀装盘。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1087354/",
+      "source_url": "https://www.xiachufang.com/recipe/1087354/",
+      "source_version": "20210619084416",
+      "parent_id": "r3_1a83e0a8",
+      "source_id": "xiachufang",
+      "parent_title": "干煸茶树菇",
+      "source_sha256": "e2bf5509cb37b40191c0f71f0b5273ceba85de5c5eb464a871085d34c14a73cb",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210619084416/https://www.xiachufang.com/recipe/1087354/",
+      "accessed_at": "2026-12-21",
+      "author": "煮妇海桐",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "孜然"
+    ],
+    "methods": [
+      "干煸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_a1ef3ebc_home",
+      "title": "柠檬黑椒煎龙利鱼",
+      "summary": "约35分钟 · 清香 · 煎",
+      "cook_minutes": 35,
+      "difficulty": "简单",
+      "equipment_used": [
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "龙利鱼",
+        "黑胡椒",
+        "橄榄油",
+        "柠檬",
+        "葱",
+        "姜",
+        "果酒",
+        "盐"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "腌鱼",
+          "instruction": "解冻的龙利鱼片吸干水分，两面抹盐和黑胡椒，腌20分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煎鱼",
+          "instruction": "用少量橄榄油将葱姜丝煸香，拨到锅边，铺入龙利鱼片，待底面定型再轻轻翻面。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "收尾",
+          "instruction": "两面发白后加少量果酒，放入柠檬薄片，盖锅焖至鱼片中心熟透，连柠檬盛出。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100455194/",
+      "source_url": "https://www.xiachufang.com/recipe/100455194/",
+      "source_version": "20210512180142",
+      "parent_id": "r3_a1ef3ebc",
+      "source_id": "xiachufang",
+      "parent_title": "香煎龙利鱼",
+      "source_sha256": "306124d7ff25a7bf82cbe41a6ccb37d29ffc08e6978476cee08d571ddfed32f8",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210512180142/https://www.xiachufang.com/recipe/100455194/",
+      "accessed_at": "2026-12-21",
+      "author": "Jagger秦",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "清香"
+    ],
+    "methods": [
+      "煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_22806f44_home",
+      "title": "葱姜清蒸龙利鱼",
+      "summary": "约30分钟 · 清淡 · 蒸",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "龙利鱼",
+        "料酒 1勺",
+        "柠檬",
+        "姜",
+        "葱",
+        "橄榄油",
+        "蒸鱼豉油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "腌鱼",
+          "instruction": "鱼柳加料酒、姜丝和几滴柠檬汁，两面抹匀，腌15分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "蒸鱼",
+          "instruction": "水沸后入蒸锅，先蒸6分钟，视厚度继续蒸至中心熟透，倒去盘汁。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "调味",
+          "instruction": "鱼上铺葱段，另锅加热少量橄榄油，沿葱段淋下，再加蒸鱼豉油。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/267318/",
+      "source_url": "https://www.xiachufang.com/recipe/267318/",
+      "source_version": "20250808140410",
+      "parent_id": "r3_22806f44",
+      "source_id": "xiachufang",
+      "parent_title": "清蒸龙利鱼",
+      "source_sha256": "2176e40bbad31e8932fd79281a35fcab1dbc2635a37f56093a8a2f1281a7ecd7",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250808140410/https://www.xiachufang.com/recipe/267318/",
+      "accessed_at": "2026-12-21",
+      "author": "tony小屋",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "清淡"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_f4537ed9_home",
+      "title": "海鲜麻辣香锅",
+      "summary": "约55分钟 · 麻辣 · 炒",
+      "cook_minutes": 55,
+      "difficulty": "中等",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "虾 10只",
+        "墨鱼 1只",
+        "螃蟹 1只",
+        "五花肉 60克",
+        "莲藕 1节",
+        "莴笋 1根",
+        "香菇 3朵",
+        "胡萝卜 1根",
+        "黑木耳",
+        "冬笋 1个",
+        "大葱 20克",
+        "香菜 1根",
+        "蒜 5瓣",
+        "豆瓣酱 2勺",
+        "辣椒酱 1勺",
+        "海鲜酱 1勺",
+        "黄酒 1勺",
+        "生抽",
+        "干辣椒",
+        "八角",
+        "花椒",
+        "草果",
+        "桂皮",
+        "香叶",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "准备",
+          "instruction": "虾去虾线，蟹处理干净切块，墨鱼剞花刀。五花肉切片，木耳泡发，蔬菜洗净切片，葱蒜切段。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "焯菜",
+          "instruction": "用沸水焯熟木耳、胡萝卜，再将莴笋、藕、冬笋和香菇焯熟，捞出沥干。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "炒酱",
+          "instruction": "用油煸香八角、花椒、草果、桂皮和香叶，捞出香料。放入干辣椒和葱蒜，下三种酱炒出红油。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "炒海鲜",
+          "instruction": "先把五花肉炒至焦黄，放入蟹和虾翻炒，加入墨鱼及黄酒，炒至海鲜和肉都熟透。",
+          "heat": "大火"
+        },
+        {
+          "id": 5,
+          "title": "合锅",
+          "instruction": "倒入焯好的菜，加生抽拌匀，收汁后撒香菜。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/265719/",
+      "source_url": "https://www.xiachufang.com/recipe/265719/",
+      "source_version": "20210120172351",
+      "parent_id": "r3_f4537ed9",
+      "source_id": "xiachufang",
+      "parent_title": "海鲜麻辣香锅",
+      "source_sha256": "f57b2081ab76690de53fac189604357a47773db7588c9a76a015451fbd044e4f",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210120172351/https://www.xiachufang.com/recipe/265719/",
+      "accessed_at": "2026-12-21",
+      "author": "雯婷茜子",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "麻辣"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_3f0cf161_home",
+      "title": "荸荠猪肉水饺",
+      "summary": "约55分钟 · 咸鲜 · 煮",
+      "cook_minutes": 55,
+      "difficulty": "中等",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "猪肉 500克",
+        "荸荠 400克",
+        "饺子皮",
+        "鸡蛋 1个",
+        "芝麻油 25克",
+        "盐",
+        "蚝油 1勺",
+        "葱",
+        "生抽 1勺",
+        "胡椒粉 3克",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切馅",
+          "instruction": "荸荠去皮洗净，切成细粒。猪肉剁馅，葱切碎。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "拌馅",
+          "instruction": "猪肉馅加葱、芝麻油、荸荠、胡椒粉、蚝油和生抽，打入鸡蛋，加盐沿同一方向搅至黏稠。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "包饺子",
+          "instruction": "在饺子皮中间放馅，对折捏紧边缘，逐个排开。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "煮饺",
+          "instruction": "水沸后下饺子，轻推防粘。再次沸腾后分次点水，煮到饺皮和中心馅料完全熟透。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106039715/",
+      "source_url": "https://www.xiachufang.com/recipe/106039715/",
+      "source_version": "20251229194608",
+      "parent_id": "r3_3f0cf161",
+      "source_id": "xiachufang",
+      "parent_title": "吃起来脆爽，香脆可口，好吃不腻，马蹄/荸荠猪肉馅水饺",
+      "source_sha256": "2f0b07fe4e0019e58e256d69c2aceb9deb084972de5c5f8278b252fd40da5058",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251229194608/https://www.xiachufang.com/recipe/106039715/",
+      "accessed_at": "2026-12-21",
+      "author": "厨房一午一食",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_8b6e012a_home",
+      "title": "清炒佛手瓜",
+      "summary": "约12分钟 · 清淡 · 清炒",
+      "cook_minutes": 12,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "佛手瓜",
+        "红椒",
+        "蒜",
+        "食用油",
+        "盐",
+        "鸡精"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切丝",
+          "instruction": "佛手瓜洗净对剖去籽，切丝再冲净，沥水。红椒切圈，蒜切末。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "炒瓜",
+          "instruction": "热油爆香蒜末，倒入瓜丝快速翻炒约2分钟。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "收尾",
+          "instruction": "下红椒翻匀，见瓜丝断生后放盐和鸡精，趁脆起锅。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/173475/",
+      "source_url": "https://www.xiachufang.com/recipe/173475/",
+      "source_version": "20200722164521",
+      "parent_id": "r3_8b6e012a",
+      "source_id": "xiachufang",
+      "parent_title": "清炒佛手瓜",
+      "source_sha256": "ff76c231ab9b0358d9a81dbf8c5a8283cab756fc21ed652c702e5881e94dba42",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200722164521/https://www.xiachufang.com/recipe/173475/",
+      "accessed_at": "2026-12-21",
+      "author": "幸福-Apple",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "清淡"
+    ],
+    "methods": [
+      "清炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_b371efb6_home",
+      "title": "原味蒸贝贝南瓜",
+      "summary": "约22分钟 · 清甜 · 蒸",
+      "cook_minutes": 22,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅"
+      ],
+      "matched_ingredients": [
+        "贝贝南瓜",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "清洗",
+          "instruction": "把贝贝南瓜表皮刷洗干净，切去硬蒂。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "分块",
+          "instruction": "对半切开，挖出瓤和籽，分成大小相近的块摆盘。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "蒸制",
+          "instruction": "蒸锅加水烧开，放入南瓜块蒸约15分钟，筷子能穿过厚处就取出。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102300636/",
+      "source_url": "https://www.xiachufang.com/recipe/102300636/",
+      "source_version": "20200105075122",
+      "parent_id": "r3_b371efb6",
+      "source_id": "xiachufang",
+      "parent_title": "南瓜贝贝蒸一蒸",
+      "source_sha256": "5fe5b2a2de531981d9623f57c4bc69e8d07ef780c223e14aa7121461810202cf",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200105075122/https://www.xiachufang.com/recipe/102300636/",
+      "accessed_at": "2026-12-21",
+      "author": "云姐的幸福日子",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_caed123a_home",
+      "title": "蒜蓉粉丝蒸扇贝",
+      "summary": "约30分钟 · 蒜香 · 蒸",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "扇贝 4-5个",
+        "粉丝 1小把",
+        "蒜 12瓣",
+        "葱 1根",
+        "红椒",
+        "食用油 2-3勺",
+        "料酒 2勺",
+        "盐",
+        "蒸鱼豉油 1勺",
+        "鸡精",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "理贝",
+          "instruction": "刷净扇贝壳，取肉去内脏和泥沙，冲净后淋料酒。粉丝泡软，葱蒜切末，红椒切丝。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "制蒜蓉",
+          "instruction": "油热下蒜末，小火炒到浅黄，盛出拌盐、蒸鱼豉油和鸡精。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "蒸贝",
+          "instruction": "净壳内垫粉丝，依次放贝肉、蒜蓉和少量蒜油。水开后蒸约6分钟，按大小调整至贝肉熟透。",
+          "heat": "大火"
+        },
+        {
+          "id": 4,
+          "title": "淋油",
+          "instruction": "撒上葱花和红椒丝，另热少量油淋在表面。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/248848/",
+      "source_url": "https://www.xiachufang.com/recipe/248848/",
+      "source_version": "20250910182835",
+      "parent_id": "r3_caed123a",
+      "source_id": "xiachufang",
+      "parent_title": "粉丝扇贝蒜蓉",
+      "source_sha256": "fb007b8cec1bbad88e4d31df4800e650a4312fd6d0d4f513c931afa1510d0abf",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250910182835/https://www.xiachufang.com/recipe/248848/",
+      "accessed_at": "2026-12-21",
+      "author": "鸟儿的清丽食界",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "蒜香"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_307b5c26_home",
+      "title": "蒜香蚝汁鲍鱼",
+      "summary": "约25分钟 · 咸鲜 · 蒸",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鲍鱼",
+        "蚝油",
+        "糖",
+        "蒜",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "清理",
+          "instruction": "取出鲍鱼肉，去内脏，刷净裙边冲洗干净，蒜切蓉。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "蒸制",
+          "instruction": "水开上汽后蒸约8分钟，关火焖2分钟，确认鲍鱼熟透，保留蒸盘内的汁。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "熬汁",
+          "instruction": "热油煸香蒜蓉，加蚝油、少量糖和盘汁，煮开后小火收浓，浇在鲍鱼上。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100304840/",
+      "source_url": "https://www.xiachufang.com/recipe/100304840/",
+      "source_version": "20250814171503",
+      "parent_id": "r3_307b5c26",
+      "source_id": "xiachufang",
+      "parent_title": "蚝汁鲍鱼",
+      "source_sha256": "b1bdcccd561779fdfd8396b2e7bcfdbaaacb5e968de226174361dcfa4560ba18",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250814171503/https://www.xiachufang.com/recipe/100304840/",
+      "accessed_at": "2026-12-21",
+      "author": "堂妈小厨",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_c9ca6883_home",
+      "title": "海参蒸蛋",
+      "summary": "约25分钟 · 清淡 · 蒸",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅"
+      ],
+      "matched_ingredients": [
+        "海参",
+        "鸡蛋",
+        "葱",
+        "生抽",
+        "香油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "使用已处理好的熟海参，一半切碎，一半留作铺面。鸡蛋打匀，加等量至一点五倍的水搅开。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "初蒸",
+          "instruction": "蛋液过筛入碗，放入海参碎，撇净气泡，扣耐热小碟。水开后小火蒸8至10分钟。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "复蒸",
+          "instruction": "铺上剩下的海参，再蒸3至5分钟，蛋液完全凝固、海参热透后取出。",
+          "heat": "小火"
+        },
+        {
+          "id": 4,
+          "title": "调味",
+          "instruction": "撒上葱花，淋少量生抽和香油。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/268337/",
+      "source_url": "https://www.xiachufang.com/recipe/268337/",
+      "source_version": "20181219020255",
+      "parent_id": "r3_c9ca6883",
+      "source_id": "xiachufang",
+      "parent_title": "海参蒸蛋",
+      "source_sha256": "c013476dafc4dfc45dd06eae8b30131acb88d2d0d2fee531e77e0113d0c7234a",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20181219020255/https://www.xiachufang.com/recipe/268337/",
+      "accessed_at": "2026-12-21",
+      "author": "绿野仙踪olivia",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "清淡"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_1922c2b3_home",
+      "title": "姜蒜清蒸鳕鱼",
+      "summary": "约50分钟 · 咸鲜 · 蒸",
+      "cook_minutes": 50,
+      "difficulty": "中等",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鳕鱼",
+        "料酒",
+        "盐",
+        "姜",
+        "蒜",
+        "干辣椒",
+        "葱",
+        "蒸鱼豉油",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "腌鱼",
+          "instruction": "鳕鱼吸干水分，抹少量盐和料酒，腌约30分钟。姜和干辣椒切丝，蒜切片。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "蒸制",
+          "instruction": "将姜丝、蒜片、辣椒丝铺在鱼上。水沸后上锅，蒸约5分钟后查看厚处，继续蒸到熟透。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "淋汁",
+          "instruction": "淋上蒸鱼豉油，撒葱丝，另锅烧热少许油浇在葱丝上。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1089111/",
+      "source_url": "https://www.xiachufang.com/recipe/1089111/",
+      "source_version": "20210622011835",
+      "parent_id": "r3_1922c2b3",
+      "source_id": "xiachufang",
+      "parent_title": "清蒸鳕鱼",
+      "source_sha256": "179f496f0f2656907ad10e62704a4195020356e5e0981cb3fcb24e079aa931aa",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210622011835/https://www.xiachufang.com/recipe/1089111/",
+      "accessed_at": "2026-12-21",
+      "author": "carrie暖暖",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_579ca1b1_home",
+      "title": "葱姜蒸罗非鱼",
+      "summary": "约30分钟 · 清淡 · 蒸",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "罗非鱼 1条",
+        "姜",
+        "大葱",
+        "红椒",
+        "蒸鱼豉油",
+        "玉米油 1勺",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "准备",
+          "instruction": "选约500克的净鱼，在背部划刀，鱼腹塞姜片。其余姜、大葱和红椒切细丝。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "蒸制",
+          "instruction": "水沸后摆入鱼盘，大火蒸约8分钟，关火焖3分钟，厚处未熟就继续加热。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "浇油",
+          "instruction": "倒去盘中鱼汁，铺三丝，另锅烧热玉米油浇在鱼面，最后淋蒸鱼豉油。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/135713/",
+      "source_url": "https://www.xiachufang.com/recipe/135713/",
+      "source_version": "20210625025514",
+      "parent_id": "r3_579ca1b1",
+      "source_id": "xiachufang",
+      "parent_title": "清蒸罗非鱼",
+      "source_sha256": "6f5071a2fe66284f27575ce331607da73ed77b9b24a2180ad4f5d74cc644bb1e",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210625025514/https://www.xiachufang.com/recipe/135713/",
+      "accessed_at": "2026-12-21",
+      "author": "颜色晓",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "清淡"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_c7d3c1ba_home",
+      "title": "红烧鲳鱼",
+      "summary": "约28分钟 · 酱香 · 红烧",
+      "cook_minutes": 28,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鲳鱼 1条",
+        "姜",
+        "蒜",
+        "葱",
+        "盐",
+        "鸡精",
+        "糖",
+        "老抽",
+        "生抽",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "准备",
+          "instruction": "鲳鱼去内脏洗净，鱼身浅划几刀，抹盐稍腌，擦干表面。姜切丝，蒜切片，葱切末。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煎鱼",
+          "instruction": "热锅加油，放鱼煎至定型再翻面，两面煎至浅黄。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "烧鱼",
+          "instruction": "转小火加姜蒜炒香，放老抽、生抽、糖和鸡精，反复舀汁淋鱼，烧至肉熟透、汁变浓，撒葱花。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/184519/",
+      "source_url": "https://www.xiachufang.com/recipe/184519/",
+      "source_version": "20191228134816",
+      "parent_id": "r3_c7d3c1ba",
+      "source_id": "xiachufang",
+      "parent_title": "红烧鲳鱼",
+      "source_sha256": "f30913d74934f2b50aaed3fb8d7111049d79a69d05f5de3711fb4e759769ac7f",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20191228134816/https://www.xiachufang.com/recipe/184519/",
+      "accessed_at": "2026-12-21",
+      "author": "臻妈美食厨房",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "酱香"
+    ],
+    "methods": [
+      "红烧"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_492bb9a5_home",
+      "title": "豉油清蒸多宝鱼",
+      "summary": "约25分钟 · 咸鲜 · 蒸",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "多宝鱼",
+        "姜",
+        "葱",
+        "盐",
+        "料酒",
+        "蒸鱼豉油",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "腌制",
+          "instruction": "处理干净的多宝鱼抹少许盐和料酒，放片刻，铺葱段和姜片。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "蒸鱼",
+          "instruction": "水沸上汽后先蒸7分钟，视大小延长至鱼身厚处也熟透。倒掉蒸汁，拣去葱姜。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "淋汁",
+          "instruction": "铺上新切的葱末，淋蒸鱼豉油，另锅烧热少量油浇上去。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/14812/",
+      "source_url": "https://www.xiachufang.com/recipe/14812/",
+      "source_version": "20250122045603",
+      "parent_id": "r3_492bb9a5",
+      "source_id": "xiachufang",
+      "parent_title": "清蒸多宝鱼",
+      "source_sha256": "0fd121789687387c4a33d422fd015d86211a7124e4b693c9eaa4a1eb4d606021",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250122045603/https://www.xiachufang.com/recipe/14812/",
+      "accessed_at": "2026-12-21",
+      "author": "菁制美食",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_95ae7851_home",
+      "title": "清蒸石斑鱼",
+      "summary": "约28分钟 · 清淡 · 蒸",
+      "cook_minutes": 28,
+      "difficulty": "简单",
+      "equipment_used": [
+        "蒸锅",
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "石斑鱼 1条",
+        "葱",
+        "香菜",
+        "姜",
+        "淀粉 少许",
+        "蒸鱼豉油",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备鱼",
+          "instruction": "按老虎斑做法，净鱼两侧划刀，腹中放姜丝，盘底铺葱姜。鱼身薄抹淀粉。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "蒸鱼",
+          "instruction": "沸水上锅，蒸约8分钟后查看最厚处，较大的鱼继续蒸到熟透，再倒掉蒸汁、去葱姜。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "调味",
+          "instruction": "撒新鲜葱丝和香菜，淋蒸鱼豉油，另锅烧热油，少量浇在葱丝上。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100512586/",
+      "source_url": "https://www.xiachufang.com/recipe/100512586/",
+      "source_version": "20181024070654",
+      "parent_id": "r3_95ae7851",
+      "source_id": "xiachufang",
+      "parent_title": "清蒸鱼",
+      "source_sha256": "d8e9db9822fd38795f38f379b694dba71aa98050485e141bca0b8fc4753ee02c",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20181024070654/https://www.xiachufang.com/recipe/100512586/",
+      "accessed_at": "2026-12-21",
+      "author": "小虹菇凉",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "清淡"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_0c1389ae_home",
+      "title": "三色糙米饭",
+      "summary": "约45分钟 · 谷香 · 煮",
+      "cook_minutes": 45,
+      "difficulty": "简单",
+      "equipment_used": [
+        "高压锅"
+      ],
+      "matched_ingredients": [
+        "糙米 150克",
+        "黑米 75克",
+        "紫米 75克",
+        "清水 450克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "配米",
+          "instruction": "按两份糙米、一份黑米、一份紫米混合。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "淘洗",
+          "instruction": "把三种米一起淘洗干净，沥掉洗米水，放入电压力锅，加清水。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煮饭",
+          "instruction": "选米饭程序，完成并按设备说明泄压后开盖，从锅底翻松三色饭。",
+          "heat": "煮饭程序"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104539974/",
+      "source_url": "https://www.xiachufang.com/recipe/104539974/",
+      "source_version": "20200708202734",
+      "parent_id": "r3_0c1389ae",
+      "source_id": "xiachufang",
+      "parent_title": "减脂期吃的米饭，黑米紫米糙米饭，快手好吃，一次做好6天的量",
+      "source_sha256": "77e268b3a33454754d1db2775e0cc4dc3967baabe4e79fc22b3cc7eb6d13ece7",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200708202734/https://www.xiachufang.com/recipe/104539974/",
+      "accessed_at": "2026-12-21",
+      "author": "Olivia菲",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "谷香"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_4060d67b_home",
+      "title": "香蕉蓝莓奶昔",
+      "summary": "约6分钟 · 奶香 · 搅打",
+      "cook_minutes": 6,
+      "difficulty": "简单",
+      "equipment_used": [
+        "榨汁机"
+      ],
+      "matched_ingredients": [
+        "香蕉 0.5根",
+        "蓝莓 50克",
+        "酸奶 100克",
+        "牛奶 100克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备果",
+          "instruction": "蓝莓洗净沥干，香蕉去皮切成小段。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "装杯",
+          "instruction": "蓝莓、香蕉放进可搅打的榨汁机，加入牛奶和酸奶。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "搅打",
+          "instruction": "运转30至60秒，看到果粒打细、奶昔均匀后倒出。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/105833976/",
+      "source_url": "https://www.xiachufang.com/recipe/105833976/",
+      "source_version": "20251229163406",
+      "parent_id": "r3_4060d67b",
+      "source_id": "xiachufang",
+      "parent_title": "属于夏天的果汁—犹如巧克力一般丝滑细腻的💗香蕉蓝莓奶昔💗",
+      "source_sha256": "816640049936e1799ed308e90185c04eb9f42110fb782759138173755e02d8a3",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251229163406/https://www.xiachufang.com/recipe/105833976/",
+      "accessed_at": "2026-12-21",
+      "author": "浅浅一笑的林",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "搅打"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_bbfec8c2_home",
+      "title": "酸甜煎日本豆腐",
+      "summary": "约15分钟 · 酸甜 · 煎",
+      "cook_minutes": 15,
+      "difficulty": "简单",
+      "equipment_used": [
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "日本豆腐",
+        "酸甜酱",
+        "土豆淀粉",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切段",
+          "instruction": "日本豆腐从包装中轻轻取出，切成厚度均匀的小段。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "裹粉",
+          "instruction": "轻轻滚入土豆淀粉，四周蒙上一层薄粉，抖掉浮粉。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煎制",
+          "instruction": "锅底铺少许油，小火煎至外壳金黄定型，淋酸甜酱，稍煎至酱汁裹匀。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1005364/",
+      "source_url": "https://www.xiachufang.com/recipe/1005364/",
+      "source_version": "20210615122506",
+      "parent_id": "r3_bbfec8c2",
+      "source_id": "xiachufang",
+      "parent_title": "煎日本豆腐",
+      "source_sha256": "b07e299fb670135f89014038123d19b59518e5114748cb93d23fb958f4863d23",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210615122506/https://www.xiachufang.com/recipe/1005364/",
+      "accessed_at": "2026-12-21",
+      "author": "打盹的珊妮",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "酸甜"
+    ],
+    "methods": [
+      "煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_4c2f6e4f_home",
+      "title": "蜂蜜樱桃煎",
+      "summary": "约90分钟 · 酸甜 · 慢煎",
+      "cook_minutes": 90,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "樱桃 1000克",
+        "白砂糖 400克",
+        "蜂蜜 200克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "去核",
+          "instruction": "樱桃去蒂洗净，逐颗顶去果核，拌入三分之一的砂糖，静置到果汁渗出。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "初煎",
+          "instruction": "樱桃连汁放入锅中，不加水，小火慢煎20分钟，沥出多余果汁。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "复煎",
+          "instruction": "加一半蜂蜜和一份剩下的砂糖再煎20分钟，最后加余下的蜂蜜和糖，再煎约20分钟，至果肉稍皱且颗颗分明。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106526565/",
+      "source_url": "https://www.xiachufang.com/recipe/106526565/",
+      "source_version": "20240618041459",
+      "parent_id": "r3_4c2f6e4f",
+      "source_id": "xiachufang",
+      "parent_title": "《宋宴》《知否》樱桃煎",
+      "source_sha256": "e7d0fa39fb2afc326ca40af3e94d0e7cc83c121b222350a72ea81ddd5ae7400f",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20240618041459/https://www.xiachufang.com/recipe/106526565/",
+      "accessed_at": "2026-12-21",
+      "author": "咩咩Choco",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "酸甜"
+    ],
+    "methods": [
+      "慢煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_40b3e2b0_home",
+      "title": "椰子红枣鸡汤",
+      "summary": "约80分钟 · 清甜 · 炖",
+      "cook_minutes": 80,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "椰子",
+        "鸡肉",
+        "黄芪 20克",
+        "红枣 8颗",
+        "枸杞 10克",
+        "姜 4片",
+        "盐",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "取椰子水留用，椰肉切条。鸡肉切块，黄芪、红枣和枸杞分别洗净。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "焯鸡",
+          "instruction": "鸡肉加姜片焯水，煮开1分钟后捞出，弃去浮沫和焯水。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "煲汤",
+          "instruction": "椰肉加清水和椰子水煮20分钟，放鸡块、黄芪和红枣，中火再煮15分钟，撇去浮沫。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "收尾",
+          "instruction": "转小火煲20分钟至鸡肉熟透，放枸杞续煮1分钟，加盐。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104086585/",
+      "source_url": "https://www.xiachufang.com/recipe/104086585/",
+      "source_version": "20251231122816",
+      "parent_id": "r3_40b3e2b0",
+      "source_id": "xiachufang",
+      "parent_title": "四季椰子鸡汤",
+      "source_sha256": "857e0ff2ee5a665b972044d8bf39a8097d98bd371b36c70a4ba041cc5720e71c",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251231122816/https://www.xiachufang.com/recipe/104086585/",
+      "accessed_at": "2026-12-21",
+      "author": "梅州刘小姐",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "炖"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_825e3420_home",
+      "title": "柿子软饼",
+      "summary": "约55分钟 · 清甜 · 煎",
+      "cook_minutes": 55,
+      "difficulty": "中等",
+      "equipment_used": [
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "柿子 3个",
+        "中筋面粉",
+        "花生油 1小勺"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "和面",
+          "instruction": "取熟软柿子的果肉压成泥，逐次拌入中筋面粉，和成偏软的面团，盖好醒30分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "分饼",
+          "instruction": "案板撒面粉，面团揉匀搓条，分成约50克一份，搓圆后擀成约1厘米厚的小饼。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煎熟",
+          "instruction": "平底锅加薄薄一层花生油，小火将饼煎至两面金黄，内里没有生面。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102816918/",
+      "source_url": "https://www.xiachufang.com/recipe/102816918/",
+      "source_version": "20190212112134",
+      "parent_id": "r3_825e3420",
+      "source_id": "xiachufang",
+      "parent_title": "柿子饼",
+      "source_sha256": "0a5c5304984b98783e286e6124ed09a4660e29817424169b5dcccc7065ed2cbf",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190212112134/https://www.xiachufang.com/recipe/102816918/",
+      "accessed_at": "2026-12-21",
+      "author": "爱吃de兔子",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_dda94069_home",
+      "title": "无花果苹果瘦肉汤",
+      "summary": "约90分钟 · 清甜 · 炖",
+      "cook_minutes": 90,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "无花果 8-15个",
+        "苹果 2个",
+        "瘦肉 500克",
+        "蜜枣 2个",
+        "莲子",
+        "百合",
+        "盐",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备果",
+          "instruction": "鲜无花果用淡盐水浸20分钟，再冲净去两端、切半。苹果去皮去芯切块。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "备肉",
+          "instruction": "瘦肉切块，鲜莲子、鲜百合和蜜枣洗净。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煲汤",
+          "instruction": "食材放进汤锅，添清水煮开，调小火煲40至60分钟至肉熟软，加盐调味。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106457500/",
+      "source_url": "https://www.xiachufang.com/recipe/106457500/",
+      "source_version": "20251224073325",
+      "parent_id": "r3_dda94069",
+      "source_id": "xiachufang",
+      "parent_title": "鲜无花果苹果瘦肉汤",
+      "source_sha256": "bf2c0fcef44251c8f228c6a325848e0ffe158bbf64d5bae2ae60a41dfd9bbf2d",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251224073325/https://www.xiachufang.com/recipe/106457500/",
+      "accessed_at": "2026-12-21",
+      "author": "T_Tia",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "炖"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_ed884e1c_home",
+      "title": "香蕉核桃蛋糕",
+      "summary": "约60分钟 · 香甜 · 烘烤",
+      "cook_minutes": 60,
+      "difficulty": "中等",
+      "equipment_used": [
+        "烤箱"
+      ],
+      "matched_ingredients": [
+        "香蕉 4根",
+        "低筋面粉 300克",
+        "鸡蛋 4个",
+        "小苏打 6克",
+        "泡打粉 8克",
+        "玉米油 100克",
+        "白糖 100克",
+        "核桃 100克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "调果糊",
+          "instruction": "熟香蕉去皮压成泥，留些小颗粒，拌入鸡蛋、白糖和玉米油。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "拌粉",
+          "instruction": "低筋面粉、小苏打和泡打粉一起过筛，翻拌到刚好没有干粉。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "入模",
+          "instruction": "倒入铺了烤纸的方盘，轻震排气，铺上掰碎的核桃仁。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "烘烤",
+          "instruction": "烤箱预热180℃，中层烤35至40分钟，表面上色后可盖锡纸，中心熟透后移至架上放凉。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102818064/",
+      "source_url": "https://www.xiachufang.com/recipe/102818064/",
+      "source_version": "20200203060145",
+      "parent_id": "r3_ed884e1c",
+      "source_id": "xiachufang",
+      "parent_title": "香蕉核桃蛋糕（低油少糖健康版）",
+      "source_sha256": "abb2601317173e8499a66e27679e735014b80ed4cf5f9c560fcf15c16d628062",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200203060145/https://www.xiachufang.com/recipe/102818064/",
+      "accessed_at": "2026-12-21",
+      "author": "逸雪6",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "烘焙",
+    "flavors": [
+      "香甜"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_5c1b11f7_home",
+      "title": "松子炒玉米",
+      "summary": "约18分钟 · 清甜 · 炒",
+      "cook_minutes": 18,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "玉米粒 150克",
+        "青豆 30克",
+        "胡萝卜 0.25根",
+        "松子 5克",
+        "白糖 5克",
+        "盐 2克",
+        "葱 0.5根",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "焯菜",
+          "instruction": "胡萝卜切丁。水开加一半盐和几滴油，下玉米粒、青豆和胡萝卜焯约5分钟，捞出沥干。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "炒松子",
+          "instruction": "用少量油把松子炒到浅黄，边炒边翻，盛出备用。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "合炒",
+          "instruction": "留底油爆香葱末，放入焯过的菜炒约3分钟，熟透后加余盐和糖，拌入松子。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/103925770/",
+      "source_url": "https://www.xiachufang.com/recipe/103925770/",
+      "source_version": "20200711045621",
+      "parent_id": "r3_5c1b11f7",
+      "source_id": "xiachufang",
+      "parent_title": "孩子爱吃的松子炒玉米",
+      "source_sha256": "1d86d4baa3c63cc998717fde5c5db1cf473e5215c717bb85057b7b2e99912a94",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200711045621/https://www.xiachufang.com/recipe/103925770/",
+      "accessed_at": "2026-12-21",
+      "author": "温馨东方",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_da557f00_home",
+      "title": "原味烤南瓜籽",
+      "summary": "约18分钟 · 坚果香 · 烘烤",
+      "cook_minutes": 18,
+      "difficulty": "简单",
+      "equipment_used": [
+        "烤箱"
+      ],
+      "matched_ingredients": [
+        "南瓜籽 150克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "铺盘",
+          "instruction": "选生南瓜籽，均匀铺开，避免互相叠压。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "烘烤",
+          "instruction": "烤箱先预热到150℃，放在中层烤约10分钟，颜色微黄就取出。",
+          "heat": "烤箱"
+        },
+        {
+          "id": 3,
+          "title": "冷却",
+          "instruction": "取出摊开散热，彻底放凉后口感会变脆。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102864152/",
+      "source_url": "https://www.xiachufang.com/recipe/102864152/",
+      "source_version": "20190925101859",
+      "parent_id": "r3_da557f00",
+      "source_id": "xiachufang",
+      "parent_title": "烤南瓜子",
+      "source_sha256": "6fc0d233f1c8333e041761c311cd332111bbd327261634665c833ae48e135f3d",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190925101859/https://www.xiachufang.com/recipe/102864152/",
+      "accessed_at": "2026-12-21",
+      "author": "果果-手作",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "零食",
+    "flavors": [
+      "坚果香"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_bdc4a908_home",
+      "title": "马苏里拉奶酪饼干",
+      "summary": "约120分钟 · 奶香 · 烘烤",
+      "cook_minutes": 120,
+      "difficulty": "中等",
+      "equipment_used": [
+        "烤箱",
+        "冰箱"
+      ],
+      "matched_ingredients": [
+        "黄油 64克",
+        "盐 3克",
+        "白砂糖 40克",
+        "鸡蛋 15克",
+        "低筋面粉 135克",
+        "马苏里拉奶酪 80克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "打发",
+          "instruction": "黄油软化到能轻松按下，加入糖和盐，搅打至蓬松。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "和面",
+          "instruction": "拌入切碎的奶酪，分三次筛入低筋面粉。用打散的鸡蛋液15克把材料拌成团。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "定型",
+          "instruction": "整成长条，冰箱冷藏1小时，取出切成约5毫米的片，间隔铺在烤盘上。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "烤制",
+          "instruction": "烤箱预热160℃，先烤约20分钟，观察奶酪上色和饼干熟度，按需延长后取出放凉。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/103566571/",
+      "source_url": "https://www.xiachufang.com/recipe/103566571/",
+      "source_version": "20190218211612",
+      "parent_id": "r3_bdc4a908",
+      "source_id": "xiachufang",
+      "parent_title": "消耗马苏里拉芝士必备",
+      "source_sha256": "7f3767081d2ed4df2280d63132f61f51b67bf57cfdbd6552a9b29a9e728254af",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190218211612/https://www.xiachufang.com/recipe/103566571/",
+      "accessed_at": "2026-12-21",
+      "author": "一小婉",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "烘焙",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_982ffa93_home",
+      "title": "咖啡冻焦糖奶茶",
+      "summary": "约65分钟 · 奶香 · 煮",
+      "cook_minutes": 65,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "咖啡",
+        "白砂糖 45克",
+        "白凉粉 30克",
+        "清水",
+        "红茶 2包",
+        "牛奶 250克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "煮咖啡冻",
+          "instruction": "按白凉粉包装的液粉比例准备咖啡液，拌入白砂糖25克和白凉粉，搅匀煮开。",
+          "heat": "中火"
+        },
+        {
+          "id": 2,
+          "title": "凝固",
+          "instruction": "略放凉，倒入耐热杯，静置至凝固。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煮奶茶",
+          "instruction": "余下20克糖小火熬到焦糖色，离火沿锅边小心分次加150克温水，再加热至糖化。下红茶包焖出茶味，取出茶包，倒牛奶搅匀。",
+          "heat": "小火"
+        },
+        {
+          "id": 4,
+          "title": "组合",
+          "instruction": "奶茶放凉后，沿杯壁缓慢倒在咖啡冻上。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106550903/",
+      "source_url": "https://www.xiachufang.com/recipe/106550903/",
+      "source_version": "20240618195410",
+      "parent_id": "r3_982ffa93",
+      "source_id": "xiachufang",
+      "parent_title": "绝了❗️太好喝了｜超简单的咖啡冻焦糖奶茶",
+      "source_sha256": "2fda58ccf999c0af73b0bf4d882cb960ecbb1b75b2d9d70d89637144cbc988d9",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20240618195410/https://www.xiachufang.com/recipe/106550903/",
+      "accessed_at": "2026-12-21",
+      "author": "和柠檬比心酸6",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_85435d7e_home",
+      "title": "迷迭香培根青酱意面",
+      "summary": "约25分钟 · 咸香 · 炒",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "汤锅",
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "罗勒酱 2勺",
+        "意面",
+        "培根",
+        "蒜",
+        "欧芹",
+        "混合香草",
+        "迷迭香",
+        "橄榄油",
+        "黑胡椒",
+        "奶酪粉",
+        "盐",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "煮面",
+          "instruction": "盐水烧开，按包装建议煮意面，尝到没有硬芯后捞出沥水。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "煸香",
+          "instruction": "平底锅放橄榄油，炒香蒜片，下培根煸熟，拌入盐、欧芹与混合香草。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "拌面",
+          "instruction": "意面倒回锅中，拌入罗勒酱和新鲜迷迭香，翻匀后撒黑胡椒和奶酪粉。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1081776/",
+      "source_url": "https://www.xiachufang.com/recipe/1081776/",
+      "source_version": "20210619100836",
+      "parent_id": "r3_85435d7e",
+      "source_id": "xiachufang",
+      "parent_title": "罗勒青酱意面",
+      "source_sha256": "af3d95bdac53b281ed1c1c3f8d5c9700bfc043ee36ac95449003840e2a35a1f7",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210619100836/https://www.xiachufang.com/recipe/1081776/",
+      "accessed_at": "2026-12-21",
+      "author": "晴天小超人",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "咸香"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_ec39f78c_home",
+      "title": "蒜香迷迭香烤土豆",
+      "summary": "约50分钟 · 蒜香 · 烘烤",
+      "cook_minutes": 50,
+      "difficulty": "中等",
+      "equipment_used": [
+        "烤箱"
+      ],
+      "matched_ingredients": [
+        "土豆 350克",
+        "迷迭香 1支",
+        "蒜 5-10瓣",
+        "橄榄油",
+        "盐",
+        "胡椒粉"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切块",
+          "instruction": "土豆洗净切滚刀块，迷迭香取叶，大蒜带皮分瓣。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "拌料",
+          "instruction": "土豆块平铺烤盘，间隙里放蒜瓣，拌上橄榄油、盐和迷迭香叶，让香草也沾到油。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "烘烤",
+          "instruction": "按原方预热至250℃，中层烤约35至40分钟，中途翻面，表面金黄、内部松软时取出，撒胡椒粉。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1079468/",
+      "source_url": "https://www.xiachufang.com/recipe/1079468/",
+      "source_version": "20210801034316",
+      "parent_id": "r3_ec39f78c",
+      "source_id": "xiachufang",
+      "parent_title": "迷迭香烤土豆",
+      "source_sha256": "5437f844b8cf5adb8884f2e7ae35cef950dece6ac053ef11af9dea84ac4f6575",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210801034316/https://www.xiachufang.com/recipe/1079468/",
+      "accessed_at": "2026-12-21",
+      "author": "夏娃妹子",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "蒜香"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_9bfa789c_home",
+      "title": "白胡椒猪肚鸡汤",
+      "summary": "约175分钟 · 胡椒香 · 炖",
+      "cook_minutes": 175,
+      "difficulty": "中等",
+      "equipment_used": [
+        "砂锅"
+      ],
+      "matched_ingredients": [
+        "猪肚",
+        "鸡腿 1只",
+        "姜 3片",
+        "白胡椒粒",
+        "枸杞 1小把",
+        "盐",
+        "醋",
+        "淀粉",
+        "鸡精",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "准备",
+          "instruction": "猪肚依次用盐、醋、淀粉搓洗冲净，入沸水煮约3分钟后切条。鸡腿斩块另焯水。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "炖猪肚",
+          "instruction": "砂锅加水、猪肚、姜和白胡椒粒，煮开后转小火炖1至2小时至软。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "煮鸡",
+          "instruction": "放入鸡腿块和拍碎的白胡椒，加盐和鸡精煮约10分钟，按肉块大小延长到鸡肉熟透。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "收尾",
+          "instruction": "最后放枸杞，再煮约5分钟。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/103974268/",
+      "source_url": "https://www.xiachufang.com/recipe/103974268/",
+      "source_version": "20250808230307",
+      "parent_id": "r3_9bfa789c",
+      "source_id": "xiachufang",
+      "parent_title": "〈胡椒猪肚鸡汤〉，我超级喜欢的味道，欣小厨 😏",
+      "source_sha256": "3a788bccf59cae59a2483639b0fa95e02574e388956ba309a5903f95fea09670",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250808230307/https://www.xiachufang.com/recipe/103974268/",
+      "accessed_at": "2026-12-21",
+      "author": "欣小厨_家中小厨娘",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "胡椒香"
+    ],
+    "methods": [
+      "炖"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_16757533_home",
+      "title": "木鱼花拌绢豆腐",
+      "summary": "约8分钟 · 咸鲜 · 凉拌",
+      "cook_minutes": 8,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "绢豆腐 1盒",
+        "木鱼花 1把",
+        "酱油",
+        "葱",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切葱",
+          "instruction": "洗净葱，切成细小的葱花，备好木鱼花。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "温豆腐",
+          "instruction": "绢豆腐脱盒，按包装要求用沸水加热，捞起沥干，放入浅盘。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "调味",
+          "instruction": "沿豆腐表面淋酱油，铺上木鱼花，撒葱花。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1073332/",
+      "source_url": "https://www.xiachufang.com/recipe/1073332/",
+      "source_version": "20181031222339",
+      "parent_id": "r3_16757533",
+      "source_id": "xiachufang",
+      "parent_title": "木鱼花拌豆腐",
+      "source_sha256": "14b0c2e11944d752b475bb558e29aa12c789828d925e64b9e3a549e264b2b068",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20181031222339/https://www.xiachufang.com/recipe/1073332/",
+      "accessed_at": "2026-12-21",
+      "author": "Miss-obscure",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "凉菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "凉拌"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_b7839b0f_home",
+      "title": "五香水煮蚕豆",
+      "summary": "约30分钟 · 五香 · 煮",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "蚕豆",
+        "八角 3个",
+        "花椒 8粒",
+        "茴香",
+        "桂皮",
+        "生抽 1勺",
+        "盐",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "剥豆",
+          "instruction": "鲜蚕豆去荚，挑掉破损的豆粒，洗净沥水。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "下香料",
+          "instruction": "豆粒放入锅内，加水充分没过。加入八角、花椒、茴香、桂皮、盐和生抽煮开。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "煮豆",
+          "instruction": "小火煮约20分钟，至豆粒熟透软糯。关火后稍浸入味，捞出沥干。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104678242/",
+      "source_url": "https://www.xiachufang.com/recipe/104678242/",
+      "source_version": "20250811151007",
+      "parent_id": "r3_b7839b0f",
+      "source_id": "xiachufang",
+      "parent_title": "茴香豆、水煮五香蚕豆，孔乙己那碟让我们都流过口水的豆子",
+      "source_sha256": "88913b7004fb6c0583b41c9eaefca1d292438e892c4fd38456b1d9cdcda40e54",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250811151007/https://www.xiachufang.com/recipe/104678242/",
+      "accessed_at": "2026-12-21",
+      "author": "十一厨娘",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "素菜",
+    "flavors": [
+      "五香"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_d90df0fe_home",
+      "title": "酱香煎猪排",
+      "summary": "约50分钟 · 酱香 · 煎",
+      "cook_minutes": 50,
+      "difficulty": "中等",
+      "equipment_used": [
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "猪排 200克",
+        "淀粉 1茶匙",
+        "糖 1茶匙",
+        "酱油 2茶匙",
+        "清水 2茶匙",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "拍松",
+          "instruction": "用刀背均匀轻拍猪排两面，使厚薄大致相同。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "腌排",
+          "instruction": "淀粉、糖、酱油和水搅开，放入猪排抓匀，拌少许油，腌至少30分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煎制",
+          "instruction": "热锅加油，下猪排煎至底面上色后翻面，按厚度调小火，煎至中间完全熟透。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100405093/",
+      "source_url": "https://www.xiachufang.com/recipe/100405093/",
+      "source_version": "20250813193447",
+      "parent_id": "r3_d90df0fe",
+      "source_id": "xiachufang",
+      "parent_title": "煎猪扒",
+      "source_sha256": "2ce3c0eff9fdfa2ca1b8a1e81f180c41bad38c3bf672c8b738a52c9e5af29b8d",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250813193447/https://www.xiachufang.com/recipe/100405093/",
+      "accessed_at": "2026-12-21",
+      "author": "Ka_Fai",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "酱香"
+    ],
+    "methods": [
+      "煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_c2ed40b4_home",
+      "title": "虾仁裙带菜味噌汤",
+      "summary": "约25分钟 · 咸鲜 · 煮",
+      "cook_minutes": 25,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "裙带菜 1小把",
+        "虾 5只",
+        "嫩豆腐 0.5块",
+        "味噌",
+        "金针菇 1小把",
+        "干贝素 0.5勺",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "干裙带菜泡开洗净，虾去头去壳去虾线，豆腐切块，金针菇去根洗净。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煮汤",
+          "instruction": "水中放干贝素，烧开下裙带菜、虾仁和豆腐，煮到虾肉熟透。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "化味噌",
+          "instruction": "用少量汤化开味噌，倒回锅中，放入金针菇煮熟，轻推避免豆腐碎掉。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/38716/",
+      "source_url": "https://www.xiachufang.com/recipe/38716/",
+      "source_version": "20251101005912",
+      "parent_id": "r3_c2ed40b4",
+      "source_id": "xiachufang",
+      "parent_title": "日式味增汤",
+      "source_sha256": "8e072b7edcd5bf40cab53a3d18639fdeacbf5f95b5dccde9243f603b55e11b0e",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251101005912/https://www.xiachufang.com/recipe/38716/",
+      "accessed_at": "2026-12-21",
+      "author": "紫色透明",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_ba151fba_home",
+      "title": "双椒洋葱炒鸡肝",
+      "summary": "约30分钟 · 咸鲜 · 快炒",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鸡肝 350克",
+        "洋葱 0.5个",
+        "青椒 1个",
+        "红椒 1个",
+        "食用油 3勺",
+        "料酒 1勺",
+        "花椒粉",
+        "葱",
+        "姜",
+        "蒜",
+        "淀粉 2茶匙",
+        "生抽 2茶匙",
+        "盐",
+        "糖",
+        "香油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "洋葱和青红椒切块，葱姜蒜切片。鸡肝切薄片，用部分料酒、盐、淀粉和油抓匀，腌10分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "调汁",
+          "instruction": "将余下的料酒、生抽、盐、糖、花椒粉调匀。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "滑炒",
+          "instruction": "锅中油热后滑散鸡肝，表面变色后盛起。留底油炒香葱姜蒜，下洋葱和双椒炒至断生。",
+          "heat": "中大火"
+        },
+        {
+          "id": 4,
+          "title": "合炒",
+          "instruction": "鸡肝回锅，倒入调味汁，翻炒至每片鸡肝完全熟透再淋香油。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100476263/",
+      "source_url": "https://www.xiachufang.com/recipe/100476263/",
+      "source_version": "20190220154938",
+      "parent_id": "r3_ba151fba",
+      "source_id": "xiachufang",
+      "parent_title": "爆炒鸡肝",
+      "source_sha256": "3b84d3eaa9da3060b94d9a54cf96ee5196013659849944d22bfc83b40a8ee3d9",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190220154938/https://www.xiachufang.com/recipe/100476263/",
+      "accessed_at": "2026-12-21",
+      "author": "萨巴蒂娜",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "快炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_94dcddbb_home",
+      "title": "洋葱青蒜炒猪肝",
+      "summary": "约70分钟 · 咸鲜 · 快炒",
+      "cook_minutes": 70,
+      "difficulty": "中等",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "猪肝 200克",
+        "淀粉",
+        "料酒",
+        "生抽 1勺",
+        "盐",
+        "糖",
+        "姜 5片",
+        "蒜 3瓣",
+        "青椒 0.25个",
+        "红椒 0.25个",
+        "洋葱 0.5个",
+        "干辣椒 2个",
+        "青蒜",
+        "老抽",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "腌肝",
+          "instruction": "猪肝浸水30分钟，去筋切薄片。用盐、糖、料酒、淀粉、姜片和蒜抓匀，腌15分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "焯水",
+          "instruction": "锅里烧足水，猪肝入锅划散，变色后沥干。洋葱和双椒切块，青蒜切段。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "炒香",
+          "instruction": "热锅放油炒香洋葱，下双椒炒到断生，倒回猪肝。",
+          "heat": "大火"
+        },
+        {
+          "id": 4,
+          "title": "收汁",
+          "instruction": "加生抽、少许老抽、糖、料酒、干辣椒和青蒜翻炒，确保猪肝熟透，淋少许水调淀粉收汁。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102272253/",
+      "source_url": "https://www.xiachufang.com/recipe/102272253/",
+      "source_version": "20250806210645",
+      "parent_id": "r3_94dcddbb",
+      "source_id": "xiachufang",
+      "parent_title": "嫩炒猪肝",
+      "source_sha256": "6f83dc38e8fb8017dbde9539f0be359299a2344806d23fb0c69b760a5750df3b",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250806210645/https://www.xiachufang.com/recipe/102272253/",
+      "accessed_at": "2026-12-21",
+      "author": "纯色世界",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "快炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_799ae502_home",
+      "title": "荷兰豆炒香肠",
+      "summary": "约45分钟 · 咸鲜 · 炒",
+      "cook_minutes": 45,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "荷兰豆 400克",
+        "香肠 1根",
+        "盐",
+        "糖 0.5勺",
+        "姜 2片",
+        "蒜 3瓣",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "按原方用温水浸香肠30分钟，切成薄片。荷兰豆去筋洗净，姜蒜切片。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "焯豆",
+          "instruction": "沸水加盐和几滴油，荷兰豆下锅焯约1分钟，捞出沥干。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "煸炒",
+          "instruction": "锅里加少量油，爆香姜蒜，放香肠片慢慢煸熟。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "合炒",
+          "instruction": "下荷兰豆翻炒约2分钟至熟透，放少量盐和糖提味。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/103698310/",
+      "source_url": "https://www.xiachufang.com/recipe/103698310/",
+      "source_version": "20250920132433",
+      "parent_id": "r3_799ae502",
+      "source_id": "xiachufang",
+      "parent_title": "超脆爽的荷兰豆炒香肠",
+      "source_sha256": "932633a0a30c9b8c4ce9d4c8bfdc1e1d995d1033d4095fbb88a2d12696f77673",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250920132433/https://www.xiachufang.com/recipe/103698310/",
+      "accessed_at": "2026-12-21",
+      "author": "丞丞家的小魔方",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_93b36d7d_home",
+      "title": "五香卤鹌鹑蛋",
+      "summary": "约210分钟 · 五香 · 卤",
+      "cook_minutes": 210,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅",
+        "冰箱"
+      ],
+      "matched_ingredients": [
+        "鹌鹑蛋 500克",
+        "八角 2个",
+        "花椒",
+        "麻椒",
+        "姜 2片",
+        "大葱 1段",
+        "盐 10克",
+        "五香粉",
+        "老抽 1小勺",
+        "料酒 1小勺",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "煮蛋",
+          "instruction": "鹌鹑蛋洗净，冷水没过蛋面两三厘米，煮开后煮8至10分钟。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "敲壳",
+          "instruction": "倒掉水，等蛋壳稍凉，用勺背轻敲出细密裂纹，不剥壳。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "卤煮",
+          "instruction": "加水重新没过蛋，放全部调料，煮开后小火煮8至10分钟。",
+          "heat": "小火"
+        },
+        {
+          "id": 4,
+          "title": "浸味",
+          "instruction": "蛋和卤汁一起分装，及时放凉后入冰箱冷藏浸味约3小时。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100455672/",
+      "source_url": "https://www.xiachufang.com/recipe/100455672/",
+      "source_version": "20191031045003",
+      "parent_id": "r3_93b36d7d",
+      "source_id": "xiachufang",
+      "parent_title": "卤五香鹌鹑蛋（超简单版）",
+      "source_sha256": "95c01673ee5efcadd70a15d1eb4453631571230e2bc681fc98870cf0747a088d",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20191031045003/https://www.xiachufang.com/recipe/100455672/",
+      "accessed_at": "2026-12-21",
+      "author": "Dididudu小厨房",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "小吃",
+    "flavors": [
+      "五香"
+    ],
+    "methods": [
+      "卤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_629df48b_home",
+      "title": "蒜香辣炒蛤蜊",
+      "summary": "约18分钟 · 蒜香 · 快炒",
+      "cook_minutes": 18,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "蛤蜊 1盘",
+        "蚝油",
+        "蒜蓉辣椒酱 1勺",
+        "蒜",
+        "葱",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "选已经吐净沙的鲜蛤蜊，刷洗贝壳，葱切段，蒜切末。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煮贝",
+          "instruction": "锅里加水盖过蛤蜊，煮至开壳、贝肉熟透，去掉未开口的蛤蜊，沥干。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "炒香",
+          "instruction": "热锅放油，先炒香一半蒜末，加入蚝油、蒜蓉辣椒酱、葱和其余蒜末，倒回蛤蜊翻匀。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100161123/",
+      "source_url": "https://www.xiachufang.com/recipe/100161123/",
+      "source_version": "20250809065130",
+      "parent_id": "r3_629df48b",
+      "source_id": "xiachufang",
+      "parent_title": "蒜香炒花甲",
+      "source_sha256": "a883c4da63b9f0aba260862dc4e95fbdd9ae15dc05ef2c66ad2436f2f8114bd4",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250809065130/https://www.xiachufang.com/recipe/100161123/",
+      "accessed_at": "2026-12-21",
+      "author": "每天都是彭彭",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "蒜香"
+    ],
+    "methods": [
+      "快炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_7025d242_home",
+      "title": "青椒炒干鱿鱼丝",
+      "summary": "约20分钟 · 咸鲜 · 炒",
+      "cook_minutes": 20,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "干鱿鱼 1条",
+        "胡萝卜 1根",
+        "青椒 1个",
+        "洋葱 1个",
+        "姜",
+        "蒜",
+        "食用油",
+        "盐"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切配",
+          "instruction": "将已处理好、适合切炒的干鱿鱼洗净切丝，胡萝卜、青椒、洋葱也切丝。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "炒香",
+          "instruction": "热油中用姜丝和蒜爆香，放鱿鱼丝翻炒。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "合炒",
+          "instruction": "先下胡萝卜，再放洋葱和青椒，炒到鱿鱼熟透、菜丝断生，放盐调味。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100116283/",
+      "source_url": "https://www.xiachufang.com/recipe/100116283/",
+      "source_version": "20190909051147",
+      "parent_id": "r3_7025d242",
+      "source_id": "xiachufang",
+      "parent_title": "青椒爆炒干鱿鱼丝",
+      "source_sha256": "e7afe93e14c8d3175aff21096b796a09f8934ee8c1f68eca44835754844945a0",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190909051147/https://www.xiachufang.com/recipe/100116283/",
+      "accessed_at": "2026-12-21",
+      "author": "盧麗YingMM",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "水产",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_a9bf6515_home",
+      "title": "黄豆粉鲜奶麻薯",
+      "summary": "约15分钟 · 奶香 · 熬煮",
+      "cook_minutes": 15,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "牛奶 280克",
+        "木薯粉 28克",
+        "糖 20克",
+        "黄豆粉"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "调浆",
+          "instruction": "选木薯淀粉，倒入冷牛奶和糖，搅到看不见干粉颗粒。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "加热",
+          "instruction": "小火加热，全程贴锅底搅动。约3分钟后阻力增大，继续搅至熟透，浆体稠厚能抱团。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "装盘",
+          "instruction": "离火移到盘中，稍放凉后撒上熟黄豆粉。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/103913087/",
+      "source_url": "https://www.xiachufang.com/recipe/103913087/",
+      "source_version": "20250804121237",
+      "parent_id": "r3_a9bf6515",
+      "source_id": "xiachufang",
+      "parent_title": "鲜奶麻薯(木薯淀粉版)",
+      "source_sha256": "3c6427b4ac82c1655f12ea826575c7a90ed97d11cc0118459e4381d8cb9492b9",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250804121237/https://www.xiachufang.com/recipe/103913087/",
+      "accessed_at": "2026-12-21",
+      "author": "是小海啊",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "熬煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_3761c058_home",
+      "title": "芒果奶油千层盒",
+      "summary": "约60分钟 · 奶香 · 煎",
+      "cook_minutes": 60,
+      "difficulty": "中等",
+      "equipment_used": [
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "鸡蛋 1个",
+        "低筋面粉 30克",
+        "玉米油 6克",
+        "牛奶 85克",
+        "糖粉 30克",
+        "淡奶油 200克",
+        "芒果"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "调糊",
+          "instruction": "将鸡蛋、面粉、玉米油和12克糖粉拌匀，倒入牛奶搅开，过筛两遍。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "摊皮",
+          "instruction": "薄薄一层蛋糊摊满不粘平底锅，定型并冒细泡后小火再煎至熟。逐张取出放凉，每次摊前搅一下糊。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "备馅",
+          "instruction": "芒果去皮去核切小块，淡奶油与剩余18克糖粉搅打至能保持纹路。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "叠层",
+          "instruction": "把饼皮裁成盒子大小，按饼皮、奶油、芒果的顺序逐层铺好，最上面盖一层饼皮。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104194229/",
+      "source_url": "https://www.xiachufang.com/recipe/104194229/",
+      "source_version": "20200711034637",
+      "parent_id": "r3_3761c058",
+      "source_id": "xiachufang",
+      "parent_title": "简单易做的芒果千层盒子",
+      "source_sha256": "2389ce33692fc7e87644c017d892e1a1ac37085203078bab7427f9323336bcc3",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200711034637/https://www.xiachufang.com/recipe/104194229/",
+      "accessed_at": "2026-12-21",
+      "author": "踢踢兜兜",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_45bd9826_home",
+      "title": "木瓜椰香奶冻",
+      "summary": "约225分钟 · 奶香 · 冷藏",
+      "cook_minutes": 225,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅",
+        "冰箱"
+      ],
+      "matched_ingredients": [
+        "木瓜 1个",
+        "牛奶 250克",
+        "椰子粉 20克",
+        "白糖 30克",
+        "吉利丁片 2片",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "泡胶",
+          "instruction": "吉利丁片用凉水泡软，捞出沥干。木瓜从上端切开，挖净籽，保留盖子。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "温奶",
+          "instruction": "牛奶、椰子粉和糖混匀，小火温热，离火拌入吉利丁片至融化，晾约10分钟。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "定型",
+          "instruction": "木瓜竖直放稳，倒入奶液，盖回顶部。冰箱冷藏至少3小时，完全凝固再切开。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/266263/",
+      "source_url": "https://www.xiachufang.com/recipe/266263/",
+      "source_version": "20250803123435",
+      "parent_id": "r3_45bd9826",
+      "source_id": "xiachufang",
+      "parent_title": "木瓜椰奶冻",
+      "source_sha256": "7cbe95595bf834196d1f8400b5efcad9c760f5d7a48cf4a2945b582c8573f144",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250803123435/https://www.xiachufang.com/recipe/266263/",
+      "accessed_at": "2026-12-21",
+      "author": "孙朱朱",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "奶香"
+    ],
+    "methods": [
+      "冷藏"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_e2ac0f84_home",
+      "title": "花生黑芝麻汤圆",
+      "summary": "约95分钟 · 香甜 · 煮",
+      "cook_minutes": 95,
+      "difficulty": "中等",
+      "equipment_used": [
+        "破壁机",
+        "冰箱",
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "糯米粉 250克",
+        "清水",
+        "黑芝麻 130克",
+        "花生 35克",
+        "糖粉 45克",
+        "黄油 30克",
+        "猪油 35克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "制馅",
+          "instruction": "熟黑芝麻打成粉，熟花生敲碎。拌入糖粉、猪油和隔水融化的黄油，分成每份10克的球，冷藏定型。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "和面",
+          "instruction": "糯米粉分次加160至190克开水，用筷子搅匀，稍凉后揉成光滑软团。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "包馅",
+          "instruction": "面团分成每份约17克，捏成小碗状，放入馅球，收口搓圆。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "煮汤圆",
+          "instruction": "水开后下汤圆，轻推防粘，煮到浮起且内外熟透，连少量汤盛出。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100619932/",
+      "source_url": "https://www.xiachufang.com/recipe/100619932/",
+      "source_version": "20210618110247",
+      "parent_id": "r3_e2ac0f84",
+      "source_id": "xiachufang",
+      "parent_title": "汤圆",
+      "source_sha256": "125c8e860a850560862b30a75025b60484bbec1caaa86a5f26de8fdeaded5bc1",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210618110247/https://www.xiachufang.com/recipe/100619932/",
+      "accessed_at": "2026-12-21",
+      "author": "天然气小姐—Ariel",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "香甜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_99690695_home",
+      "title": "辣白菜五花肉豆腐汤",
+      "summary": "约20分钟 · 酸辣 · 煮",
+      "cook_minutes": 20,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "辣白菜 200克",
+        "五花肉 50克",
+        "青辣椒 2个",
+        "红辣椒 2个",
+        "金针菇 50克",
+        "嫩豆腐 200克",
+        "韩式辣酱 3茶匙",
+        "清水 400克",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切配",
+          "instruction": "五花肉切薄片，辣椒切圈，金针菇切根洗净，豆腐切方块。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "炒底",
+          "instruction": "少量油煸熟肉片，放两种辣椒和金针菇翻炒，再放韩式辣酱和辣白菜炒匀。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "煮汤",
+          "instruction": "加水煮开，滑入豆腐，煮约4至5分钟，待金针菇和豆腐熟透即可。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/101856012/",
+      "source_url": "https://www.xiachufang.com/recipe/101856012/",
+      "source_version": "20190923085359",
+      "parent_id": "r3_99690695",
+      "source_id": "xiachufang",
+      "parent_title": "辣白菜豆腐汤",
+      "source_sha256": "58e15ddad500aacf97f7ed53d1ab0b5940ebf82326bf4ec07e5c0a3da5d649c8",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20190923085359/https://www.xiachufang.com/recipe/101856012/",
+      "accessed_at": "2026-12-21",
+      "author": "海燕的手艺",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "酸辣"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_c52a609d_home",
+      "title": "鸡蛋豆芽炒河粉",
+      "summary": "约15分钟 · 咸鲜 · 快炒",
+      "cook_minutes": 15,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "河粉 300克",
+        "青菜 2-3棵",
+        "鸡蛋 1个",
+        "绿豆芽 1把",
+        "食用油 1勺",
+        "生抽 1勺",
+        "老抽 1勺",
+        "盐",
+        "鸡精"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "切配",
+          "instruction": "选用鲜河粉，轻轻抖松。青菜切段，绿豆芽择洗干净，鸡蛋打散。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "炒蛋",
+          "instruction": "热锅加油，倒入蛋液炒至蓬松，拨到一边。放入青菜和豆芽，加少量盐炒熟。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "炒粉",
+          "instruction": "放河粉，沿锅边淋生抽和老抽。用筷子和锅铲轻轻挑翻至粉条软透、蛋熟，加鸡精调味。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100097347/",
+      "source_url": "https://www.xiachufang.com/recipe/100097347/",
+      "source_version": "20210731124235",
+      "parent_id": "r3_c52a609d",
+      "source_id": "xiachufang",
+      "parent_title": "炒河粉",
+      "source_sha256": "4d22c0de3b06dea8f3df9dc8b2f045e2cae8ea4b1bbd90b49eb966a64da5ef5b",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210731124235/https://www.xiachufang.com/recipe/100097347/",
+      "accessed_at": "2026-12-21",
+      "author": "桃小柒oO",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "快炒"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_4def097b_home",
+      "title": "椰浆西米露",
+      "summary": "约40分钟 · 香甜 · 煮",
+      "cook_minutes": 40,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "西米",
+        "清水",
+        "冰糖",
+        "椰浆"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "煮西米",
+          "instruction": "锅里烧足量水，沸腾后慢慢撒入西米，开盖保持翻滚，间或轻搅防粘。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "冲洗",
+          "instruction": "西米外圈透明、中间只剩小白点时捞出，清水冲去浮浆，沥干。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "焖透",
+          "instruction": "加新热水煮开，放入冰糖，糖化后关火盖好，焖至米心透明。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "调味",
+          "instruction": "拌入椰浆，搅匀后分碗。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100190599/",
+      "source_url": "https://www.xiachufang.com/recipe/100190599/",
+      "source_version": "20191202070644",
+      "parent_id": "r3_4def097b",
+      "source_id": "xiachufang",
+      "parent_title": "椰汁西米露",
+      "source_sha256": "d23f9981090129dd8df869c8f6c7390172396130e2e84297c8b241bb09ad78cc",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20191202070644/https://www.xiachufang.com/recipe/100190599/",
+      "accessed_at": "2026-12-21",
+      "author": "LOKitchen",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "香甜"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_5dd4f132_home",
+      "title": "荞麦饭",
+      "summary": "约55分钟 · 谷香 · 煮",
+      "cook_minutes": 55,
+      "difficulty": "中等",
+      "equipment_used": [
+        "电饭煲"
+      ],
+      "matched_ingredients": [
+        "荞麦 50克",
+        "大米 100克",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "浸泡",
+          "instruction": "选用荞麦仁，淘洗后用水浸约10分钟，沥干。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "配米",
+          "instruction": "淘净大米，和荞麦仁一起放进内胆，按电饭煲米量刻度加水。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "煮饭",
+          "instruction": "选常用煮饭程序，结束后检查米粒已熟，轻轻翻松。",
+          "heat": "煮饭程序"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/94852/",
+      "source_url": "https://www.xiachufang.com/recipe/94852/",
+      "source_version": "20210614094407",
+      "parent_id": "r3_5dd4f132",
+      "source_id": "xiachufang",
+      "parent_title": "荞麦饭",
+      "source_sha256": "d7f91d85ae4dafaf9059445340fb0d3c49057dcdfc0f1c4faab6fcd26046e864",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210614094407/https://www.xiachufang.com/recipe/94852/",
+      "accessed_at": "2026-12-21",
+      "author": "梅依旧",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "谷香"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_bd09662c_home",
+      "title": "肉桂核桃燕麦脆饼",
+      "summary": "约85分钟 · 香甜 · 烘烤",
+      "cook_minutes": 85,
+      "difficulty": "中等",
+      "equipment_used": [
+        "烤箱"
+      ],
+      "matched_ingredients": [
+        "即食燕麦片 55克",
+        "全麦面粉 60克",
+        "中筋面粉 60克",
+        "泡打粉 0.5小勺",
+        "小苏打 0.25小勺",
+        "肉桂粉 0.25小勺",
+        "盐 少许",
+        "鸡蛋 1个",
+        "蜂蜜 30毫升",
+        "橄榄油 10克",
+        "香草精 0.5小勺",
+        "核桃 40克",
+        "葡萄干 30克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "混料",
+          "instruction": "将燕麦片、两种面粉、泡打粉、小苏打、肉桂粉和盐拌匀。另碗打散鸡蛋，拌入蜂蜜、油与香草精。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "成团",
+          "instruction": "湿料倒入干料，拌入切碎的核桃和葡萄干。压成约1.5厘米厚的长方形，放铺纸烤盘。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "初烤",
+          "instruction": "烤箱预热175℃，烤25分钟，取出晾15分钟再切条。",
+          "heat": "烤箱"
+        },
+        {
+          "id": 4,
+          "title": "复烤",
+          "instruction": "切面朝下回炉烤16至18分钟，中途翻一次，至两面金黄后上架晾凉。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/101853433/",
+      "source_url": "https://www.xiachufang.com/recipe/101853433/",
+      "source_version": "20210729022338",
+      "parent_id": "r3_bd09662c",
+      "source_id": "xiachufang",
+      "parent_title": "【健康零食】燕麦坚果意式脆饼",
+      "source_sha256": "93d506b44af0ee143bdc4f09c052ebf7d48cc086e1c6b6724e99390503538006",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210729022338/https://www.xiachufang.com/recipe/101853433/",
+      "accessed_at": "2026-12-21",
+      "author": "Sunny_Kreglo",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "烘焙",
+    "flavors": [
+      "香甜"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_04ba1972_home",
+      "title": "韭菜虾干猪肉煎饺",
+      "summary": "约60分钟 · 咸鲜 · 煎",
+      "cook_minutes": 60,
+      "difficulty": "中等",
+      "equipment_used": [
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "饺子皮",
+        "韭菜",
+        "猪肉末",
+        "虾干",
+        "葱",
+        "盐",
+        "糖",
+        "鸡精",
+        "生抽",
+        "老抽",
+        "鱼露",
+        "香油",
+        "十三香",
+        "食用油",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备馅",
+          "instruction": "韭菜切末用盐拌匀，放10至20分钟挤干。虾干剁碎，葱切末。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "包饺",
+          "instruction": "猪肉末拌入虾干、葱末、糖、鸡精、生抽、老抽、鱼露、香油和十三香，最后拌入韭菜，用饺子皮包紧。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "焖煮",
+          "instruction": "平底锅抹油排好饺子，加水到饺子一半高，加盖煮沸。分次补水，再次煮开直到肉馅熟透。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "煎底",
+          "instruction": "开盖收干水分，小火煎约3至4分钟，底部金黄酥脆时铲出。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104604427/",
+      "source_url": "https://www.xiachufang.com/recipe/104604427/",
+      "source_version": "20200728133956",
+      "parent_id": "r3_04ba1972",
+      "source_id": "xiachufang",
+      "parent_title": "懒人生煎饺子",
+      "source_sha256": "100be257b421ea089386b2ad9a802deea9e636e24768e6adddee582765a0b323",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20200728133956/https://www.xiachufang.com/recipe/104604427/",
+      "accessed_at": "2026-12-21",
+      "author": "肉丸子的Nico",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "咸鲜"
+    ],
+    "methods": [
+      "煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_bd215dc6_home",
+      "title": "谷朊粉蒸烤麸",
+      "summary": "约210分钟 · 原味 · 蒸",
+      "cook_minutes": 210,
+      "difficulty": "中等",
+      "equipment_used": [
+        "蒸锅"
+      ],
+      "matched_ingredients": [
+        "谷朊粉 200克",
+        "清水 300克",
+        "酵母 2克"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "拌粉",
+          "instruction": "用约35℃的温水化开酵母，边倒入谷朊粉边搅动，到没有干粉为止。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "发酵",
+          "instruction": "盖好防干，在温暖处发酵1小时后翻面，再发约1小时，等面团明显膨大。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "蒸制",
+          "instruction": "冷水上锅，水开后蒸50分钟，关火待冷却再掀盖，切开应有均匀气孔。",
+          "heat": "大火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/102910785/",
+      "source_url": "https://www.xiachufang.com/recipe/102910785/",
+      "source_version": "20191105182332",
+      "parent_id": "r3_bd215dc6",
+      "source_id": "xiachufang",
+      "parent_title": "自制生烤麸",
+      "source_sha256": "deccaccb3ee5e84594d29dfd14e9c8de0b2fbe6dba4fbc5db50a9d735c430e0e",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20191105182332/https://www.xiachufang.com/recipe/102910785/",
+      "accessed_at": "2026-12-21",
+      "author": "钱多多的螃蟹姐-Necole",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "原味"
+    ],
+    "methods": [
+      "蒸"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_d48e0b04_home",
+      "title": "紫薯牛奶馅饼",
+      "summary": "约55分钟 · 香甜 · 煎",
+      "cook_minutes": 55,
+      "difficulty": "中等",
+      "equipment_used": [
+        "蒸锅",
+        "平底锅"
+      ],
+      "matched_ingredients": [
+        "紫薯 4-5个",
+        "面粉 300克",
+        "牛奶 200克",
+        "蜂蜜",
+        "清水",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "蒸馅",
+          "instruction": "紫薯去皮切块，上汽后蒸约10分钟至软，趁热压成泥。",
+          "heat": "大火"
+        },
+        {
+          "id": 2,
+          "title": "和面",
+          "instruction": "面粉平分，一半用热水烫面，另一半用冷水和面，合揉成团后盖好稍醒。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "包饼",
+          "instruction": "紫薯泥分次拌入牛奶和蜂蜜，能成团即可。面团分小份，擀开包馅收口压扁。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "烙饼",
+          "instruction": "平底锅刷薄油，小火烙到两面上色、饼皮熟透。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104582779/",
+      "source_url": "https://www.xiachufang.com/recipe/104582779/",
+      "source_version": "20251024210626",
+      "parent_id": "r3_d48e0b04",
+      "source_id": "xiachufang",
+      "parent_title": "简单易做的紫薯饼",
+      "source_sha256": "bc56d61e00f8668f7b0ac05d24a07cd9fab053103c4cb58a50870132646e3b20",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251024210626/https://www.xiachufang.com/recipe/104582779/",
+      "accessed_at": "2026-12-21",
+      "author": "于淼_yeqs",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "主食",
+    "flavors": [
+      "香甜"
+    ],
+    "methods": [
+      "煎"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_bd4795f0_home",
+      "title": "花生杂豆高粱粥",
+      "summary": "约80分钟 · 谷香 · 煮",
+      "cook_minutes": 80,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "高粱",
+        "红豆",
+        "绿豆",
+        "花生",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "浸米",
+          "instruction": "选去壳的高粱米，与红豆和绿豆一同洗净，浸10分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "煮粥",
+          "instruction": "加花生，倒入足量清水煮开，撇去浮沫。",
+          "heat": "大火"
+        },
+        {
+          "id": 3,
+          "title": "慢熬",
+          "instruction": "转小火慢煮，间歇从锅底搅动，水少则补开水，煮到豆粒和高粱米均熟软开花再盛出。",
+          "heat": "小火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/1000724/",
+      "source_url": "https://www.xiachufang.com/recipe/1000724/",
+      "source_version": "20210619173836",
+      "parent_id": "r3_bd4795f0",
+      "source_id": "xiachufang",
+      "parent_title": "高粱粥",
+      "source_sha256": "41c2ac03b92a62cc7a33330d65b909087056e82db6b8766c9801fdbd4c174196",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20210619173836/https://www.xiachufang.com/recipe/1000724/",
+      "accessed_at": "2026-12-21",
+      "author": "ruru",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "汤粥",
+    "flavors": [
+      "谷香"
+    ],
+    "methods": [
+      "煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_f66a0d88_home",
+      "title": "速溶咖啡泡沫饮",
+      "summary": "约5分钟 · 咖啡香 · 搅打",
+      "cook_minutes": 5,
+      "difficulty": "简单",
+      "equipment_used": [
+        "破壁机"
+      ],
+      "matched_ingredients": [
+        "速溶咖啡",
+        "清水 100毫升"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "准备",
+          "instruction": "按速溶版本量取一勺速溶咖啡和100毫升饮用水。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "调匀",
+          "instruction": "把水和速溶咖啡倒入搅拌杯，先拌开。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "打泡",
+          "instruction": "高速搅打到表面形成一层细腻泡沫，倒入杯中。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/106639589/",
+      "source_url": "https://www.xiachufang.com/recipe/106639589/",
+      "source_version": "20240619012412",
+      "parent_id": "r3_f66a0d88",
+      "source_id": "xiachufang",
+      "parent_title": "绝对不苦好喝哭的黑咖啡（减脂 利尿 抗氧化）无糖无奶喝出奶感",
+      "source_sha256": "965133d572d2ecf14d4981caeba5500e387e85c44ea355459b017c4732d8d8bd",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20240619012412/https://www.xiachufang.com/recipe/106639589/",
+      "accessed_at": "2026-12-21",
+      "author": "Satan_",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "饮品",
+    "flavors": [
+      "咖啡香"
+    ],
+    "methods": [
+      "搅打"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_68504f70_home",
+      "title": "桑葚干红枣膏",
+      "summary": "约85分钟 · 清甜 · 熬煮",
+      "cook_minutes": 85,
+      "difficulty": "中等",
+      "equipment_used": [
+        "汤锅"
+      ],
+      "matched_ingredients": [
+        "桑葚干 200克",
+        "枸杞 200克",
+        "红枣 200克",
+        "清水",
+        "蜂蜜 少许"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "桑葚干、枸杞和红枣洗净，枣去核撕成小块。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "熬煮",
+          "instruction": "三样材料加水煮开后小火熬约1小时，边搅底边压碎果肉，收到膏状。",
+          "heat": "小火"
+        },
+        {
+          "id": 3,
+          "title": "调味",
+          "instruction": "离火放凉，按甜度拌入少许蜂蜜，分装。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/100590848/",
+      "source_url": "https://www.xiachufang.com/recipe/100590848/",
+      "source_version": "20160320021254",
+      "parent_id": "r3_68504f70",
+      "source_id": "xiachufang",
+      "parent_title": "【滋补肝肾去黑眼圈的桑葚枸杞膏",
+      "source_sha256": "c1f5b2a507975fd3c1c86c63987384198b62efb302f5286b17ef53347e150dc1",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20160320021254/https://www.xiachufang.com/recipe/100590848/",
+      "accessed_at": "2026-12-21",
+      "author": null,
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "甜品",
+    "flavors": [
+      "清甜"
+    ],
+    "methods": [
+      "熬煮"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_bd6afab0_home",
+      "title": "干香菇土豆焖鸡腿",
+      "summary": "约185分钟 · 酱香 · 焖",
+      "cook_minutes": 185,
+      "difficulty": "中等",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鸡腿 2只",
+        "干香菇 10朵",
+        "青椒 2个",
+        "土豆 2个",
+        "料酒 2勺",
+        "冰糖 1小把",
+        "蚝油 3勺",
+        "生抽 2勺",
+        "老抽 2勺",
+        "鸡精",
+        "香叶 1片",
+        "白胡椒粉",
+        "糖",
+        "五香粉",
+        "姜粉",
+        "姜 3片",
+        "蒜 4瓣",
+        "清水",
+        "食用油"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "备料",
+          "instruction": "干香菇洗净泡软切半。鸡腿切块冷藏浸水1小时，沥干。土豆、青椒切块，蒜拍松。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 2,
+          "title": "腌制",
+          "instruction": "用部分生抽、老抽、料酒、蚝油、白胡椒粉，加姜粉和五香粉拌匀鸡块，冷藏腌30分钟。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "炒香",
+          "instruction": "油热后煸土豆至微黄盛出。底油小火炒化冰糖，放鸡块翻匀。加姜蒜、香叶、余下酱料、白胡椒粉和糖炒香。",
+          "heat": "中火"
+        },
+        {
+          "id": 4,
+          "title": "炖鸡",
+          "instruction": "倒入香菇，加开水没过鸡块，煮开撇掉浮沫，转小火炖40分钟。",
+          "heat": "小火"
+        },
+        {
+          "id": 5,
+          "title": "焖菜",
+          "instruction": "土豆回锅煮25分钟，鸡肉熟透后用鸡精调味，下青椒再烧3分钟。",
+          "heat": "中火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104391176/",
+      "source_url": "https://www.xiachufang.com/recipe/104391176/",
+      "source_version": "20250917071513",
+      "parent_id": "r3_bd6afab0",
+      "source_id": "xiachufang",
+      "parent_title": "外卖第一名，简单在家做|黄焖鸡米饭",
+      "source_sha256": "93402161926ef21e78fe3310d8161b6a88fae7ec3b5dd9f1f7dd7a1514b5f08c",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250917071513/https://www.xiachufang.com/recipe/104391176/",
+      "accessed_at": "2026-12-21",
+      "author": "可能是颗人参吧",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "荤菜",
+    "flavors": [
+      "酱香"
+    ],
+    "methods": [
+      "焖"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_d249d12c_home",
+      "title": "柠檬凉拌鸡丝",
+      "summary": "约30分钟 · 酸辣 · 凉拌",
+      "cook_minutes": 30,
+      "difficulty": "简单",
+      "equipment_used": [
+        "炒锅"
+      ],
+      "matched_ingredients": [
+        "鸡胸肉",
+        "葱",
+        "姜",
+        "料酒 1勺",
+        "蒜",
+        "辣椒面 1勺",
+        "白芝麻 1勺",
+        "食用油",
+        "生抽 2勺",
+        "香醋 2勺",
+        "蚝油 1勺",
+        "盐",
+        "糖",
+        "柠檬",
+        "小米辣",
+        "香菜",
+        "清水"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "煮鸡",
+          "instruction": "鸡胸肉加冷水、葱姜和料酒煮开，煮至最厚处熟透，捞出放凉顺纹撕成条。",
+          "heat": "中火"
+        },
+        {
+          "id": 2,
+          "title": "拌汁",
+          "instruction": "把蒜末、葱花、辣椒面和芝麻放在耐热碗里，淋少量热油激香，加生抽、醋、蚝油、盐和糖调匀。",
+          "heat": "中火"
+        },
+        {
+          "id": 3,
+          "title": "拌鸡",
+          "instruction": "柠檬切片去籽，小米辣切段，香菜切碎，和鸡丝一起淋汁拌匀。",
+          "heat": "无需开火"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/104589496/",
+      "source_url": "https://www.xiachufang.com/recipe/104589496/",
+      "source_version": "20250808151133",
+      "parent_id": "r3_d249d12c",
+      "source_id": "xiachufang",
+      "parent_title": "✅ 第6道快手低脂菜✨清爽美味的柠檬鸡丝🍋鸡胸肉满分吃法💯",
+      "source_sha256": "28f07a001e0ae45b9a14b339b424cd7e1577e2ee4613ac591fd75e1915cd627d",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20250808151133/https://www.xiachufang.com/recipe/104589496/",
+      "accessed_at": "2026-12-21",
+      "author": "七七又瘦了",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "凉菜",
+    "flavors": [
+      "酸辣"
+    ],
+    "methods": [
+      "凉拌"
+    ]
+  },
+  {
+    "card": {
+      "id": "r3_83a93796_home",
+      "title": "香葱肉松面包",
+      "summary": "约220分钟 · 咸香 · 烘烤",
+      "cook_minutes": 220,
+      "difficulty": "中等",
+      "equipment_used": [
+        "炒锅",
+        "烤箱",
+        "发酵箱"
+      ],
+      "matched_ingredients": [
+        "高筋面粉 211克",
+        "清水 145克",
+        "低筋面粉 90克",
+        "鲜酵母 9克",
+        "盐",
+        "白砂糖 30克",
+        "奶粉 12克",
+        "鸡蛋",
+        "无盐黄油 35克",
+        "食用油 1勺",
+        "葱 1把",
+        "肉松"
+      ],
+      "steps": [
+        {
+          "id": 1,
+          "title": "做汤种",
+          "instruction": "高筋面粉16克与水80克拌匀，小火搅成糊，放凉后称取75克。",
+          "heat": "小火"
+        },
+        {
+          "id": 2,
+          "title": "揉面",
+          "instruction": "汤种拌入余下的面粉和水、鲜酵母、盐4克、糖、奶粉和蛋液60克。揉到光滑后加软化的黄油，揉至能拉出薄膜。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 3,
+          "title": "整形",
+          "instruction": "放发酵箱28℃发至两倍大，分6份滚圆松弛10分钟，擀长后卷紧捏合，摆入烤盘。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 4,
+          "title": "二发",
+          "instruction": "在35℃再发约45分钟，中间划开。另打一个鸡蛋刷表面，余液加油、少许盐、葱花和肉松，填入切口。",
+          "heat": "无需开火"
+        },
+        {
+          "id": 5,
+          "title": "烘烤",
+          "instruction": "烤箱预热180℃，烤约20分钟至面包熟透上色，移到架上放凉。",
+          "heat": "烤箱"
+        }
+      ]
+    },
+    "reference": {
+      "source_type": "adapted",
+      "source_name": "下厨房 · 资料整理",
+      "source_path": "recipe/107509560/",
+      "source_url": "https://www.xiachufang.com/recipe/107509560/",
+      "source_version": "20251025034942",
+      "parent_id": "r3_83a93796",
+      "source_id": "xiachufang",
+      "parent_title": "香葱肉松面包",
+      "source_sha256": "60489a1c1683d040aef810eecf66f2e41ab532fd6e2b2ea20050b1b4c13d19ca",
+      "source_hash_scope": "provided_jsonl_record_no_newline",
+      "archive_url": "https://web.archive.org/web/20251025034942/https://www.xiachufang.com/recipe/107509560/",
+      "accessed_at": "2026-12-21",
+      "author": "是_煩",
+      "license_status": "unspecified",
+      "trial": "not_tested",
+      "time_basis": "editor_estimate",
+      "verification": "local_record_review"
+    },
+    "category": "烘焙",
+    "flavors": [
+      "咸香"
+    ],
+    "methods": [
+      "烘烤"
+    ]
+  }
+]

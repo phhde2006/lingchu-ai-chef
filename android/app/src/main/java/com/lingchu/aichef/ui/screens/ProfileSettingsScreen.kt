@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,7 +73,7 @@ private val spiceLevels = listOf("免辣", "微辣", "中辣", "特辣")
 private val cuisineOptions = listOf("家常菜", "川湘风味", "粤式清淡", "减脂轻食", "空气炸锅懒人菜", "快手下饭")
 private val goalOptions = listOf("美味均衡", "减脂低卡", "高蛋白", "控糖低GI", "养胃温和")
 private val equipmentOptions = com.lingchu.aichef.data.SafetyFilter.rules.equipment.keys.toList()
-private val timeOptions = listOf(15, 30, 45, 60)
+private val timeOptions = listOf(15, 30, 45, 60, 90, 120, 180, 240)
 
 private fun mergeDisplayOptions(defaults: List<String>, saved: List<String>): List<String> {
     val out = ArrayList<String>()
@@ -93,6 +94,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
     val draft by vm.connectionDraft.collectAsStateWithLifecycle()
     val health by vm.healthState.collectAsStateWithLifecycle()
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
+    val largeText = LocalDensity.current.fontScale > 1.15f
 
     var customAllergen by remember { mutableStateOf("") }
     var customExclusion by remember { mutableStateOf("") }
@@ -152,7 +154,13 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                 SegmentedPillSwitch(
                     options = AppThemeMode.entries,
                     selected = themeMode,
-                    labelProvider = { it.label },
+                    labelProvider = { mode ->
+                        if (largeText) when (mode) {
+                            AppThemeMode.SYSTEM -> "系统"
+                            AppThemeMode.DARK -> "深色"
+                            AppThemeMode.LIGHT -> "浅色"
+                        } else mode.label
+                    },
                     onSelect = { vm.setThemeMode(it) }
                 )
             }
@@ -164,12 +172,13 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                 borderColor = if (health.connected == true) t.emerald.copy(alpha = 0.4f) else t.borderStrong,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
+                        modifier = Modifier.align(Alignment.CenterVertically),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -196,7 +205,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                                         ),
                                         FeatureGuideItem(
                                             title = "自定义 API 直连",
-                                            detail = "接口地址强制 https://，自动兼容 /v1/chat/completions 与 /v1/responses；点击输入框右侧眼睛可核对密钥"
+                                            detail = "填写服务商提供的 HTTPS 地址，可以用基础地址或完整的 /responses、/chat/completions 地址。完整地址保留原路径。"
                                         ),
                                         FeatureGuideItem(
                                             title = "思考深度",
@@ -208,12 +217,14 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         }
                     }
                     PulsingStatusPill(
+                        modifier = Modifier.align(Alignment.CenterVertically),
                         connected = health.connected,
                         checking = health.checking,
                         text = when {
                             health.checking -> "检测中"
                             health.modelVerified -> "模型已验证"
                             health.connected == true -> "服务已连接"
+                            health.connected == false -> "连接未通过"
                             else -> "本地可用"
                         }
                     )
@@ -281,7 +292,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                             vm.updateConnectionDraft { it.copy(directBaseUrl = value) }
                         },
                         label = "接口地址 (HTTPS)",
-                        placeholder = "https://...",
+                        placeholder = "https://example.com/v1",
                         leadingIcon = Icons.Default.Link
                     )
                     CraftTextField(
@@ -354,11 +365,16 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                     GradientPrimaryButton(text = "重试读取配置", onClick = vm::reloadConnection, modifier = Modifier.fillMaxWidth())
                 } else {
                     Text(if (draft.mode == ConnectionMode.DIRECT_API)
-                        "验证模型会发送一次简短测试，可能产生费用。修改地址后需重新填写密钥。"
+                        "验证会发送简短请求，协议或参数不兼容时可能重试并计费。改地址后请重填密钥。"
                     else "测试后端只检查服务、授权和配置，不调用模型。修改地址后需重新填写口令。",
                         style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        maxItemsInEachRow = if (largeText) 1 else 2
+                    ) {
                         androidx.compose.material3.TextButton(
+                            modifier = if (largeText) Modifier.fillMaxWidth() else Modifier.align(Alignment.CenterVertically),
                             enabled = draft.initialized && !health.checking,
                             onClick = { vm.saveConnectionDraft() }
                         ) { Text("仅保存", color = t.accentPrimary) }
@@ -371,7 +387,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                             icon = Icons.Default.NetworkCheck,
                             enabled = draft.initialized && !health.checking,
                             onClick = { vm.saveConnectionDraft(verify = true) },
-                            modifier = Modifier.weight(1f),
+                            modifier = if (largeText) Modifier.fillMaxWidth() else Modifier.weight(1f),
                             height = 48.dp,
                             cornerRadius = 14.dp
                         )
@@ -530,12 +546,20 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                         )
 
                         Text("耗时上限", style = MaterialTheme.typography.labelMedium, color = t.textSecondary)
-                        SegmentedPillSwitch(
-                            options = timeOptions,
-                            selected = profile.maxMinutes,
-                            labelProvider = { "${it}分钟" },
-                            onSelect = { vm.setMaxMinutes(it) }
-                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            timeOptions.forEach { minutes ->
+                                InteractiveTagPill(
+                                    text = if (minutes > 60 && minutes % 60 == 0)
+                                        "${minutes / 60}小时" else "${minutes}分钟",
+                                    selected = profile.maxMinutes == minutes,
+                                    tone = TagTone.ACCENT,
+                                    onClick = { vm.setMaxMinutes(minutes) }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -617,7 +641,7 @@ private fun QuickPresetChip(text: String, onClick: () -> Unit) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = t.textPrimary
         )
     }

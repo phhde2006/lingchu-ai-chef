@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,7 +53,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -221,7 +225,7 @@ private fun FloatingCapsuleDock(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = 50.dp)
                         .clip(itemShape)
                         .background(itemBg, itemShape)
                         .then(
@@ -241,7 +245,7 @@ private fun FloatingCapsuleDock(
                     Box {
                         Icon(
                             imageVector = icon,
-                            contentDescription = tab.label,
+                            contentDescription = null,
                             tint = itemFg,
                             modifier = Modifier.size(20.dp)
                         )
@@ -257,8 +261,10 @@ private fun FloatingCapsuleDock(
                         }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
+                    val shortLabel = tab == AppTab.SETTINGS && LocalDensity.current.fontScale > 1.16f
                     Text(
-                        text = tab.label,
+                        text = if (shortLabel) "设置" else tab.label,
+                        modifier = if (shortLabel) Modifier.clearAndSetSemantics { contentDescription = tab.label } else Modifier,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = itemFg,

@@ -74,7 +74,10 @@ def test_recall_optional_garnish_is_still_checked_and_reference_is_specific():
     assert ids("包菜") == ids("卷心菜") and ids("包菜")
     basket = EGG + [Ingredient(name="西红柿")]
     hits = retrieve_for_recommend(basket, PROFILE)
-    assert hits[0].recipe.id == "htc_360"
+    # Soup no longer loses points for 葱. Both tomato and egg dishes rank first.
+    assert {h.recipe.id for h in hits[:2]} == {"htc_360", "htc_246"}
+    assert hits[0].score == hits[1].score
+    assert all(not h.missing_core_ingredients for h in hits[:2])
     assert "htc_360" in model_source(dish(), hits)
     assert "htc_360" not in model_source(dish(foods=["鸡蛋"]), hits)
     assert model_source(dish("其他菜"), hits) == "AI 生成"
@@ -85,11 +88,15 @@ def test_recall_optional_garnish_is_still_checked_and_reference_is_specific():
 def test_home_cards_are_complete_and_resolvable():
     kb = {row.id: row for row in load_kb()}
     rows = json.loads((ASSETS / "home-recipes.json").read_text("utf-8"))
-    assert len(rows) == len({row["id"] for row in rows}) == 36
-    assert len(kb) == 374
+    assert len(rows) == len({row["id"] for row in rows}) == 36 + 147 + 89
+    assert len(kb) == 374 + 147 + 89
     for row in rows:
         ref = kb[row["id"]]
-        assert ref.title == row["title"] and ref.source_path.startswith("dishes/")
+        assert ref.title == row["title"] and ref.source_path
+        if row["id"].startswith("htc_"):
+            assert ref.source_path.startswith("dishes/")
+        else:
+            assert ref.source_type in ("adapted", "ai_original")
         assert len(row["steps"]) >= 3 and all(s["instruction"].endswith("。") for s in row["steps"])
         available = {_clean_ing_key(raw) for raw in row["matched_ingredients"]}
         recipe = dish(row["title"], row["matched_ingredients"], "，".join(s["instruction"] for s in row["steps"]))

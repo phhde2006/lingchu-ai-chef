@@ -170,7 +170,7 @@ private val AppTypography = Typography(
     headlineMedium = TextStyle(
         fontSize = 26.sp,
         lineHeight = 32.sp,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         letterSpacing = (-0.5).sp
     ),
     headlineSmall = TextStyle(
@@ -188,7 +188,7 @@ private val AppTypography = Typography(
     titleMedium = TextStyle(
         fontSize = 16.sp,
         lineHeight = 22.sp,
-        fontWeight = FontWeight.SemiBold
+        fontWeight = FontWeight.Bold
     ),
     bodyLarge = TextStyle(
         fontSize = 16.sp,
@@ -208,7 +208,7 @@ private val AppTypography = Typography(
     labelLarge = TextStyle(
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        fontWeight = FontWeight.SemiBold
+        fontWeight = FontWeight.Bold
     ),
     labelMedium = TextStyle(
         fontSize = 12.sp,

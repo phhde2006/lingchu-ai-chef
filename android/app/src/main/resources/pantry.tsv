@@ -4,12 +4,12 @@
 青椒	蔬菜	green-bell-pepper	青甜椒 青柿子椒 绿甜椒 青圆椒 绿灯笼椒 绿彩椒 青菜椒	qingjiao qj qingtianjiao qtj qingshizijiao qszj lvtianjiao ltj qingyuanjiao qyj lvdenglongjiao ldlj lvcaijiao lcj qingcaijiao qcj	produce
 洋葱	蔬菜	red-onion	红洋葱 紫洋葱 紫皮洋葱 圆葱 洋葱丝 洋葱头	yangcong yc hongyangcong hyc ziyangcong zyc zipiyangcong zpyc yuancong yangcongsi ycs yangcongtou yct	produce
 生菜	蔬菜	green-leaf-lettuce	叶生菜 散叶生菜 绿叶生菜	shengcai sc yeshengcai ysc sanyeshengcai sysc lvyeshengcai lysc	produce
-黄瓜	蔬菜	cucumber	青瓜 胡瓜 水果黄瓜 黄瓜丝 黄瓜片 小黄瓜	huanggua hg qinggua qg hugua shuiguohuanggua sghg huangguasi hgs huangguapian hgp xiaohuanggua xhg	produce
+黄瓜	蔬菜	cucumber	青瓜 胡瓜 黄瓜丝 黄瓜片 小黄瓜	huanggua hg qinggua qg hugua huangguasi hgs huangguapian hgp xiaohuanggua xhg	produce
 胡萝卜	蔬菜	carrot	红萝卜 黄萝卜 胡罗卜 胡萝卜丝 胡萝卜丁 胡箩卜	huluobo hlb hongluobo huangluobo huluobosi hlbs huluoboding hlbd	produce
-茄子	蔬菜	eggplant	长茄子 茄瓜 紫茄子 长茄 紫茄	qiezi qz changqiezi cqz qiegua qg ziqiezi zqz changjia cj zijia zj	produce
+茄子	蔬菜	eggplant	茄瓜 紫茄子 紫茄	qiezi qz qiegua qg ziqiezi zqz zijia zj	produce
 白萝卜	蔬菜	daikon	大白萝卜 白萝卜丝 萝卜片 萝卜	bailuobo blb dabailuobo dblb bailuobosi blbs luobopian lbp luobo lb	produce
-芹菜	蔬菜	celery	西芹 芹菜段 香芹	qincai qc xiqin xq qincaiduan qcd xiangqin	produce
-小白菜	蔬菜	bok-choy	瓢儿白 上海青 小青菜 青菜 油菜 上海菜 小油菜 奶白菜	xiaobaicai xbc piaoerbai peb shanghaiqing shq xiaoqingcai xqc qingcai qc youcai yc shanghaicai shc xiaoyoucai xyc naibaicai nbc	produce
+芹菜	蔬菜	celery	芹菜段	qincai qc qincaiduan qcd	produce
+小白菜	蔬菜	bok-choy	瓢儿白 小青菜 青菜 上海菜	xiaobaicai xbc piaoerbai peb xiaoqingcai xqc qingcai qc shanghaicai shc	produce
 白菜	蔬菜	napa-cabbage	大白菜 黄芽菜 白菜心	baicai bc dabaicai dbc huangyacai hyc baicaixin bcx	produce
 包菜	蔬菜	cabbage	圆白菜 卷心菜 结球甘蓝 莲花白 洋白菜 包心菜 圆包菜 高丽菜 甘蓝	baocai bc yuanbaicai ybc juanxincai jxc jieqiuganlan jqgl lianhuabai lhb yangbaicai baoxincai bxc yuanbaocai gaolicai glc ganlan gl	produce
 西兰花	蔬菜	broccoli	西蓝花 绿花椰菜 青花菜	xilanhua xlh lvhuayecai lhyc qinghuacai qhc	produce
@@ -18,21 +18,21 @@
 韭菜	蔬菜	garlic-chives	中国韭菜 韭菜段 韭菜末	jiucai jc zhongguojiucai zgjc jiucaiduan jcd jiucaimo jcm	灵厨
 蒜苔	蔬菜	garlic-scapes	蒜薹 蒜台	suantai st	herbs
 冬瓜	蔬菜	waxgourd	冬瓜块 冬瓜片	donggua dg dongguakuai dgk dongguapian dgp	produce
-西葫芦	蔬菜	zucchini	角瓜 小瓜 节瓜	xihulu xhl jiaogua jg xiaogua xg jiegua	produce
-南瓜	蔬菜	pumpkin	老南瓜 金瓜	nangua ng laonangua lng jingua jg	produce
-小米辣	蔬菜	thai-chili	小米椒 泰椒 朝天椒 小米辣椒	xiaomila xml xiaomijiao xmj taijiao tj chaotianjiao ctj xiaomilajiao xmlj	produce
+西葫芦	蔬菜	zucchini	角瓜 小瓜	xihulu xhl jiaogua jg xiaogua xg	produce
+南瓜	蔬菜	pumpkin	金瓜	nangua ng jingua jg	produce
+小米辣	蔬菜	thai-chili	小米椒 泰椒 小米辣椒	xiaomila xml xiaomijiao xmj taijiao tj xiaomilajiao xmlj	produce
 红椒	蔬菜	red-bell-pepper	红甜椒 红灯笼椒 红柿子椒 红彩椒	hongjiao hj hongtianjiao htj hongdenglongjiao hdlj hongshizijiao hszj hongcaijiao hcj	produce
-甜椒	蔬菜	bell-pepper	彩椒 彩甜椒 柿子椒 灯笼椒 菜椒 圆椒 彩色甜椒	tianjiao tj caijiao cj caitianjiao ctj shizijiao szj denglongjiao dlj yuanjiao yj caisetianjiao cstj	produce
+甜椒	蔬菜	bell-pepper	彩甜椒 柿子椒 灯笼椒 菜椒 圆椒 彩色甜椒	tianjiao tj caijiao cj caitianjiao ctj shizijiao szj denglongjiao dlj yuanjiao yj caisetianjiao cstj	produce
 黄椒	蔬菜	yellow-bell-pepper	黄甜椒 黄彩椒	huangjiao hj huangtianjiao htj huangcaijiao hcj	produce
 辣椒	蔬菜	chili-pepper	鲜辣椒 辣子	lajiao lj xianlajiao xlj lazi lz	produce
 红辣椒	蔬菜	red-hot-chili-pepper	红尖椒 红辣子 红线椒	honglajiao hlj hongjianjiao hjj honglazi hlz hongxianjiao hxj	produce
-青辣椒	蔬菜	green-hot-chili-pepper	青尖椒 尖椒 杭椒 长青椒 线椒 青线椒	qinglajiao qlj qingjianjiao qjj jianjiao jj hangjiao hj changqingjiao cqj xianjiao xj qingxianjiao qxj	produce
+青辣椒	蔬菜	green-hot-chili-pepper	青尖椒 尖椒 长青椒 青线椒	qinglajiao qlj qingjianjiao qjj jianjiao jj changqingjiao cqj qingxianjiao qxj	produce
 玉米	蔬菜	corn	玉米棒 玉米棒子 苞米 玉米段 甜玉米 玉米穗 鲜玉米 粟米 新鲜玉米	yumi ym yumibang ymb yumibangzi ymbz baomi bm yumiduan ymd tianyumi tym yumisui yms xianyumi xym sumi sm xinxianyumi xxym	produce
 玉米粒	蔬菜	frozen-corn	甜玉米粒 冷冻玉米粒	yumili yml tianyumili tyml lengdongyumili ldyml	frozen
-豆角	蔬菜	long-bean	长豆角 豇豆 长豇豆	doujiao dj changdoujiao cdj jiangdou jd changjiangdou cjd	produce
-四季豆	蔬菜	green-bean	菜豆 芸豆 扁豆 四季豆角	sijidou sjd caidou cd yundou yd biandou bd sijidoujiao sjdj	produce
+豆角	蔬菜	long-bean	长豆角	doujiao dj changdoujiao cdj	produce
+四季豆	蔬菜	green-bean	菜豆 四季豆角	sijidou sjd caidou cd sijidoujiao sjdj	produce
 荷兰豆	蔬菜	snow-pea	荷兰豆荚	helandou hld helandoujia hldj	produce
-豌豆	蔬菜	frozen-peas	青豆 豌豆粒 青豌豆 冷冻青豆	wandou wd qingdou qd wandouli wdl qingwandou qwd lengdongqingdou ldqd	frozen
+豌豆	蔬菜	frozen-peas	豌豆粒 青豌豆	wandou wd wandouli wdl qingwandou qwd	frozen
 毛豆	蔬菜	fresh-edamame	枝豆 青毛豆	maodou md zhidou zd qingmaodou qmd	produce
 蚕豆	蔬菜	immature-seed-broadbean	胡豆 鲜蚕豆	candou cd hudou hd xiancandou xcd	produce
 黄豆芽	蔬菜	soybean-sprouts	大豆芽	huangdouya hdy dadouya ddy	灵厨
@@ -40,20 +40,20 @@
 豆芽	蔬菜	bean-sprouts	豆芽菜	douya dy douyacai dyc	herbs
 莴笋	蔬菜	celtuce	莴苣 青笋 莴笋片 莴笋丝	wosun ws woju wj qingsun qs wosunpian wsp wosunsi wss	produce
 莲藕	蔬菜	lotus-root	藕 鲜藕 藕片 藕节	lianou lo ou o xianou xo oupian op oujie oj	produce
-山药	蔬菜	chinese-yam	铁棍山药 淮山 山药片 怀山药	shanyao sy tiegunshanyao tgsy huaishan hs shanyaopian syp huaishanyao hsy	灵厨
-芋头	蔬菜	taro	芋艿 荔浦芋头 芋仔 芋头块 香芋	yutou yt yunai yn lipuyutou lpyt yuzai yz yutoukuai ytk xiangyu xy	produce
+山药	蔬菜	chinese-yam	淮山 山药片 怀山药	shanyao sy huaishan hs shanyaopian syp huaishanyao hsy	灵厨
+芋头	蔬菜	taro	芋艿 芋仔 芋头块 香芋	yutou yt yunai yn yuzai yz yutoukuai ytk xiangyu xy	produce
 红薯	蔬菜	sweet-potato	地瓜 番薯 红苕 红心红薯 甘薯	hongshu hs digua dg fanshu fs hongshao hongxinhongshu hxhs ganshu gs	produce
-紫皮红薯	蔬菜	japanese-sweet-potato	紫薯 紫地瓜	zipihongshu zphs zishu zs zidigua zdg	produce
+紫皮红薯	蔬菜	japanese-sweet-potato	紫地瓜	zipihongshu zphs zidigua zdg	produce
 苦瓜	蔬菜	bitter-melon	凉瓜	kugua kg lianggua lg	produce
 丝瓜	蔬菜	dishcloth-gourd	水瓜	sigua sg shuigua	produce
-竹笋	蔬菜	bamboo-shoot	冬笋 笋 笋片 春笋 鲜笋 竹笋片	zhusun zs dongsun ds sun s sunpian sp chunsun cs xiansun xs zhusunpian zsp	produce
+竹笋	蔬菜	bamboo-shoot	笋 笋片 鲜笋 竹笋片	zhusun zs sun s sunpian sp xiansun xs zhusunpian zsp	produce
 秋葵	蔬菜	okra	黄秋葵	qiukui qk huangqiukui hqk	produce
 空心菜	蔬菜	water-convolvulu	通菜 蕹菜	kongxincai kxc tongcai tc wengcai wc	produce
 芥蓝	蔬菜	chinese-broccoli	芥兰 芥蓝菜	jielan jl gailancai glc	produce
 茼蒿	蔬菜	garland-greens	皇帝菜 茼蒿菜	tonghao th huangdicai hdc tonghaocai thc	灵厨
 球茎茴香	蔬菜	bulb-fennel	茴香头	qiujinghuixiang qjhx huixiangtou hxt	produce
 红薯叶	蔬菜	sweet-potato-leaf	地瓜叶 番薯叶	hongshuye hsy diguaye dgy fanshuye fsy	produce
-苋菜	蔬菜	amaranth-leaf	红苋菜	xiancai xc hongxiancai hxc	produce
+苋菜	蔬菜	amaranth-leaf		xiancai xc	produce
 芥菜	蔬菜	mustard-green	大头芥	jiecai jc datoujie dtj	produce
 罗马生菜	蔬菜	romaine-lettuce	长叶莴苣	luomashengcai lmsc changyewoju cywj	produce
 球生菜	蔬菜	iceberg-lettuce	圆生菜 结球生菜 西生菜	qiushengcai qsc yuanshengcai ysc jieqiushengcai jqsc xishengcai xsc	produce
@@ -66,7 +66,7 @@
 甜菜根	蔬菜	beet	甜菜 红菜头	tiancaigen tcg tiancai tc hongcaitou hct	produce
 牛蒡	蔬菜	burdock-root	牛蒡根	niubang nb niubanggen nbg	produce
 佛手瓜	蔬菜	chayote	合掌瓜	foshougua fsg hezhanggua hzg	produce
-贝贝南瓜	蔬菜	kabocha-squash	板栗南瓜 日本南瓜	beibeinangua bbng banlinangua blng ribennangua rbng	produce
+贝贝南瓜	蔬菜	kabocha-squash	日本南瓜	beibeinangua bbng ribennangua rbng	produce
 羽衣甘蓝	蔬菜	kale		yuyiganlan yygl	produce
 马齿苋	蔬菜	purslane		machixian mcx	produce
 西洋菜	蔬菜	watercress	豆瓣菜	xiyangcai xyc doubancai dbc	produce
@@ -82,25 +82,25 @@
 猪里脊	肉蛋	pork-tenderloin	里脊肉 里脊 猪里脊肉	zhuliji zlj lijirou ljr liji lj zhulijirou zljr	meat
 猪肉末	肉蛋	ground-pork	猪肉馅 猪肉沫 绞猪肉 猪绞肉 猪肉糜	zhuroumo zrm zhurouxian zrx jiaozhurou jzr zhujiaorou zjr zhuroumi	meat
 肉末	肉蛋	ground-meat	肉沫 肉馅 肉糜 绞肉	roumo rm rouxian rx roumi jiaorou jr	meat
-排骨	肉蛋	pork-ribs	猪排骨 肋排 猪肋排 小排 猪小排 仔排	paigu pg zhupaigu zpg lepai lp zhulepai zlp xiaopai xp zhuxiaopai zxp zaipai zp	meat
+排骨	肉蛋	pork-ribs	猪排骨 肋排 小排 猪小排 仔排	paigu pg zhupaigu zpg lepai lp xiaopai xp zhuxiaopai zxp zaipai zp	meat
 猪排	肉蛋	pork-chops	猪扒 大排	zhupai zp zhuba zb dapai dp	meat
 猪肘	肉蛋	pork-hock	肘子 猪肘子	zhuzhou zz zhouzi zhuzhouzi zzz	meat
-猪肩肉	肉蛋	pork-shoulder	猪前腿肉	zhujianrou zjr zhuqiantuirou zqtr	meat
+猪肩肉	肉蛋	pork-shoulder		zhujianrou zjr	meat
 牛肉	肉蛋	beef	牛肉片 肥牛片 肥牛 牛肉丝 鲜牛肉 牛肉块	niurou nr niuroupian nrp feiniupian fnp feiniu fn niurousi nrs xianniurou xnr niuroukuai nrk	meat
 牛腩	肉蛋	beef-brisket	牛腩肉 牛腩块	niunan nn niunanrou nnr niunankuai nnk	meat
 牛里脊	肉蛋	beef-tenderloin	牛柳 牛里脊肉	niuliji nlj niuliu nl niulijirou nljr	meat
 牛排	肉蛋	beef-steak	牛扒	niupai np niuba nb	meat
 牛腱	肉蛋	beef-shank	牛腱子 牛腱肉 牛腱子肉	niujian nj niujianzi njz niujianrou njr niujianzirou njzr	meat
 牛肉末	肉蛋	ground-beef	牛肉馅 牛肉沫 碎牛肉	niuroumo nrm niurouxian nrx suiniurou snr	meat
-牛肋排	肉蛋	beef-short-rib	牛小排	niulepai nlp niuxiaopai nxp	meat
+牛肋排	肉蛋	beef-short-rib		niulepai nlp	meat
 牛尾	肉蛋	oxtail		niuwei nw	meat
 羊肉	肉蛋	lamb	羊肉片 羊肉块	yangrou yr yangroupian yrp yangroukuai yrk	meat
 羊排	肉蛋	lamb-chops	羊肋排	yangpai yp yanglepai ylp	meat
 羊腿	肉蛋	lamb-leg	羊腿肉	yangtui yt yangtuirou ytr	meat
-鸡肉	肉蛋	whole-chicken	鸡 整鸡 全鸡 三黄鸡 土鸡 母鸡 老母鸡 童子鸡	jirou jr ji j zhengji zj quanji qj sanhuangji shj tuji tj muji mj laomuji lmj tongziji tzj	meat
+鸡肉	肉蛋	whole-chicken	鸡 整鸡 全鸡 三黄鸡 土鸡 母鸡 童子鸡	jirou jr ji j zhengji zj quanji qj sanhuangji shj tuji tj muji mj tongziji tzj	meat
 鸡腿	肉蛋	chicken-drumstick	小鸡腿 鸡小腿 琵琶腿 手枪腿	jitui jt xiaojitui xjt jixiaotui jxt pipatui ppt shouqiangtui sqt	meat
 鸡腿肉	肉蛋	chicken-thighs	鸡大腿 去骨鸡腿 鸡腿块	jituirou jtr jidatui jdt qugujitui qgjt jituikuai jtk	meat
-鸡翅	肉蛋	chicken-wing	鸡中翅 翅中 鸡翅中 鸡翼 翅根 鸡翅根	jichi jc jizhongchi jzc chizhong cz jichizhong jcz jiyi jy chigen cg jichigen jcg	meat
+鸡翅	肉蛋	chicken-wing	鸡翼	jichi jc jiyi jy	meat
 鸡肉末	肉蛋	ground-chicken	鸡肉馅	jiroumo jrm jirouxian jrx	meat
 鸡肝	肉蛋	chicken-liver		jigan jg	meat
 鸭肉	肉蛋	duck	鸭 鸭子 整鸭	yarou yr ya y yazi yz zhengya zy	meat
@@ -108,12 +108,12 @@
 鸭胸	肉蛋	duck-breast	鸭胸肉	yaxiong yx yaxiongrou yxr	meat
 鹅肉	肉蛋	goose	鹅	erou er e	meat
 鹌鹑	肉蛋	quail		anchun ac	meat
-鸽子	肉蛋	squab	乳鸽	gezi gz ruge rg	meat
+鸽子	肉蛋	squab		gezi gz	meat
 兔肉	肉蛋	rabbit		turou tr	meat
 火腿	肉蛋	sliced-ham	火腿肉 火腿片	huotui ht huotuirou htr huotuipian htp	灵厨
 培根	肉蛋	bacon	烟肉 培根片	peigen pg yanrou yr peigenpian pgp	meat
-香肠	肉蛋	sausage	烤肠 猪肉肠	xiangchang xc kaochang kc zhurouchang zrc	meat
-火腿肠	肉蛋	ham-sausage	热狗肠	huotuichang htc regouchang rgc	灵厨
+香肠	肉蛋	sausage	猪肉肠	xiangchang xc zhurouchang zrc	meat
+火腿肠	肉蛋	ham-sausage		huotuichang htc	灵厨
 鸭蛋	肉蛋	duck-egg	鲜鸭蛋	yadan yd xianyadan xyd	dairy
 鹌鹑蛋	肉蛋	quail-whole-egg		anchundan acd	dairy
 鹅蛋	肉蛋	goose-whole-egg		edan ed	dairy
@@ -122,23 +122,23 @@
 皮蛋	肉蛋	century-egg	松花蛋 变蛋	pidan pd songhuadan shd biandan bd	灵厨
 猪蹄	肉蛋	trotter	猪脚 猪手	zhuti zt zhujiao zj zhushou zs	灵厨
 鸡爪	肉蛋	chicken-feet	凤爪 鸡脚	jizhao jz fengzhao fz jijiao jj	灵厨
-腊肠	肉蛋	lap-cheong	广式腊肠 中式香肠	lachang lc guangshilachang gslc zhongshixiangchang zsxc	灵厨
+腊肠	肉蛋	lap-cheong	中式香肠	lachang lc zhongshixiangchang zsxc	灵厨
 猪肝	肉蛋	pork-liver		zhugan zg	灵厨
 嫩豆腐	豆菌	silken-tofu	内酯豆腐 嫩滑豆腐 南豆腐 水豆腐 豆花豆腐 绢豆腐	nendoufu ndf neizhidoufu nzdf nenhuadoufu nhdf nandoufu shuidoufu sdf douhuadoufu dhdf juandoufu jdf	legumes
 豆腐	豆菌	tofu	白豆腐 鲜豆腐	doufu df baidoufu bdf xiandoufu xdf	legumes
 老豆腐	豆菌	extra-firm-tofu	北豆腐 硬豆腐 卤水豆腐	laodoufu ldf beidoufu bdf yingdoufu ydf lushuidoufu lsdf	legumes
 豆腐皮	豆菌	tofu-sheets	千张 干豆腐 豆皮 百叶	doufupi dfp qianzhang qz gandoufu gdf doupi dp baiye by	灵厨
-腐乳	豆菌	red-beancurd	豆腐乳 红腐乳 南乳	furu fr doufuru dfr hongfuru hfr nanru nr	灵厨
+腐乳	豆菌	red-beancurd	豆腐乳	furu fr doufuru dfr	灵厨
 豆豉	豆菌	fermented-black-beans	黑豆豉	douchi dc heidouchi hdc	legumes
 豆浆	豆菌	soy-milk	豆奶	doujiang dj dounai dn	dairy
-香菇	豆菌	shiitake-mushroom	花菇 冬菇 鲜香菇 香菇片 干香菇	xianggu xg huagu hg donggu dg xianxianggu xxg xianggupian xgp ganxianggu gxg	produce
+香菇	豆菌	shiitake-mushroom	冬菇 鲜香菇 香菇片	xianggu xg donggu dg xianxianggu xxg xianggupian xgp	produce
 金针菇	豆菌	enoki-mushroom	金针蘑 金菇	jinzhengu jzg jinzhenmo jzm jingu jg	produce
 木耳	豆菌	wood-ear-mushroom	黑木耳 云耳 泡发木耳 干木耳	muer me heimuer hme yuner ye paofamuer pfme ganmuer gme	produce
 杏鲍菇	豆菌	king-oyster	杏鲍蘑	xingbaogu xbg xingbaomo xbm	灵厨
-平菇	豆菌	oyster-mushroom	秀珍菇	pinggu pg xiuzhengu xzg	produce
+平菇	豆菌	oyster-mushroom		pinggu pg	produce
 蘑菇	豆菌	brown-mushrooms	鲜蘑菇	mogu mg xianmogu xmg	produce
 口蘑	豆菌	white-mushroom	白蘑菇 白口蘑 双孢菇	koumo km baimogu bmg baikoumo bkm shuangbaogu sbg	produce
-蟹味菇	豆菌	beech-mushroom	真姬菇 海鲜菇 白玉菇	xieweigu xwg zhenjigu zjg haixiangu hxg baiyugu byg	produce
+蟹味菇	豆菌	beech-mushroom	真姬菇	xieweigu xwg zhenjigu zjg	produce
 松茸	豆菌	new-matsutake		songrong sr	灵厨
 羊肚菌	豆菌	morel-mushroom		yangdujun ydj	produce
 牛肝菌	豆菌	fresh-porcini		niuganjun ngj	produce
@@ -146,41 +146,41 @@
 腐竹	豆菌	yuba	干腐竹	fuzhu fz ganfuzhu gfz	灵厨
 日本豆腐	豆菌	egg-tofu	玉子豆腐 鸡蛋豆腐	ribendoufu rbdf yuzidoufu yzdf jidandoufu jddf	灵厨
 银耳	豆菌	snow-fungus	白木耳 雪耳	yiner ye baimuer bme xueer xe	灵厨
-虾	水产	whole-prawn	鲜虾 大虾 基围虾 明虾 对虾 海虾 活虾 白虾 黑虎虾 青虾 罗氏虾	xia x xianxia xx daxia dx jiweixia jwx mingxia mx duixia haixia hx huoxia baixia bx heihuxia hhx qingxia qx luoshixia lsx	灵厨
+虾	水产	whole-prawn	鲜虾 大虾 对虾 海虾 活虾 白虾 青虾	xia x xianxia xx daxia dx duixia haixia hx huoxia baixia bx qingxia qx	灵厨
 虾仁	水产	bay-shrimp	鲜虾仁 冻虾仁 虾肉 冷冻去皮基围虾	xiaren xr xianxiaren xxr dongxiaren dxr xiarou lengdongqupijiweixia ldqpjwx	seafood
 小龙虾	水产	crayfish	龙虾仔	xiaolongxia xlx longxiazai lxz	灵厨
 龙虾	水产	lobster	波士顿龙虾	longxia lx boshidunlongxia bsdlx	seafood
-螃蟹	水产	whole-crab	蟹 青蟹 大闸蟹 肉蟹 梭子蟹	pangxie px xie x qingxie qx dazhaxie dzx rouxie rx suozixie szx	灵厨
+螃蟹	水产	whole-crab	蟹 肉蟹	pangxie px xie x rouxie rx	灵厨
 生蚝	水产	oyster	牡蛎 海蛎子	shenghao sh muli ml hailizi hlz	seafood
-蛤蜊	水产	clam	花甲 花蛤 文蛤 蛤蜊肉	geli gl huajia hj huaha hh wenge wg gelirou glr	seafood
-蛏子	水产	razor-clams	竹蛏	chengzi cz zhucheng zc	seafood
+蛤蜊	水产	clam	花蛤 蛤蜊肉	geli gl huaha hh gelirou glr	seafood
+蛏子	水产	razor-clams		chengzi cz	seafood
 青口	水产	mussel	淡菜 贻贝	qingkou qk dancai dc yibei yb	seafood
 扇贝	水产	scallop	鲜贝 扇贝肉	shanbei sb xianbei xb shanbeirou sbr	seafood
 鲍鱼	水产	abalone		baoyu by	seafood
-鱿鱼	水产	calamari	鲜鱿鱼 鱿鱼圈 鲜鱿	youyu yy xianyouyu xyy youyuquan yyq xianyou xy	seafood
+鱿鱼	水产	calamari	鲜鱿鱼 鲜鱿	youyu yy xianyouyu xyy xianyou xy	seafood
 章鱼	水产	baby-octopus	八爪鱼	zhangyu zy bazhaoyu bzy	seafood
 墨鱼	水产	cuttlefish-mixed-specy-mollusk	乌贼	moyu my wuzei wz	seafood
 海参	水产	sea-cucumber-cn		haishen hs	灵厨
 鲤鱼	水产	carp-fish		liyu ly	seafood
-鲈鱼	水产	bass	海鲈鱼	luyu ly hailuyu hly	seafood
+鲈鱼	水产	bass		luyu ly	seafood
 三文鱼	水产	salmon	鲑鱼 三文鱼片	sanwenyu swy guiyu gy sanwenyupian swyp	seafood
 鳕鱼	水产	cod	鳕鱼块	xueyu xy xueyukuai xyk	seafood
 金枪鱼	水产	tuna	吞拿鱼	jinqiangyu jqy tunnayu tny	seafood
-鲭鱼	水产	mackerel	青花鱼	qingyu qy qinghuayu qhy	seafood
+鲭鱼	水产	mackerel		qingyu qy	seafood
 罗非鱼	水产	tilapia		luofeiyu lfy	seafood
-鲳鱼	水产	florida-pompano-fish	金鲳鱼	changyu cy jinchangyu jcy	seafood
+鲳鱼	水产	florida-pompano-fish		changyu cy	seafood
 鳗鱼	水产	eel-mixed-specy-fish	鳗	manyu my man m	seafood
 多宝鱼	水产	european-turbot-fish		duobaoyu dby	seafood
 石斑鱼	水产	grouper-mixed-specy-fish		shibanyu sby	seafood
 鲶鱼	水产	catfish		nianyu ny	seafood
-海带	水产	kelp-seaweed	海带结 海带丝 昆布	haidai hd haidaijie hdj haidaisi hds kunbu kb	produce
+海带	水产	kelp-seaweed		haidai hd	produce
 紫菜	水产	laver-seaweed	干紫菜	zicai zc ganzicai gzc	produce
 海苔	水产	nori	寿司海苔 海苔碎	haitai ht shousihaitai ssht haitaisui hts	produce
 裙带菜	水产	wakame-seaweed		qundaicai qdc	produce
 虾皮	水产	dried-shrimp	毛虾皮	xiapi xp maoxiapi mxp	pantry
 草鱼	水产	grass-carp		caoyu cy	灵厨
 鲫鱼	水产	crucian		jiyu jy	灵厨
-带鱼	水产	hairtail	刀鱼	daiyu dy daoyu	灵厨
+带鱼	水产	hairtail		daiyu dy	灵厨
 大米	主食	rice	米 粳米 白米 香米 稻米 北方大米	dami dm mi m jingmi jm baimi bm xiangmi xm daomi beifangdami bfdm	grains
 米饭	主食	cooked-rice	熟米饭 白饭 白米饭 剩米饭 剩饭 冷饭 隔夜饭 熟饭	mifan mf shumifan smf baifan bf baimifan bmf shengmifan shengfan sf lengfan lf geyefan gyf shufan	灵厨
 面条	主食	lo-mein-noodles	面 鲜面条 手擀面 鲜面 湿面条 碱水面 碱面 热干面特有的碱水面	miantiao mt mian m xianmiantiao xmt shouganmian sgm xianmian xm shimiantiao smt jianshuimian jsm jianmian jm reganmianteyoudejianshuimian rgmtydjsm	grains
@@ -222,7 +222,7 @@
 面包糠	主食	panko-breadcrumbs	面包屑	mianbaokang mbk mianbaoxie mbx	pantry
 饺子皮	主食	dumpling-wrapper	水饺皮	jiaozipi jzp shuijiaopi sjp	灵厨
 木薯粉	主食	tapioca-starch	木薯淀粉	mushufen msf mushudianfen msdf	pantry
-淀粉	主食	cornstarch	玉米淀粉 生粉 芡粉 干淀粉	dianfen df yumidianfen ymdf shengfen sf qianfen qf gandianfen gdf	grains
+淀粉	主食	cornstarch	玉米淀粉 生粉 芡粉 干淀粉 水淀粉	dianfen df yumidianfen ymdf shengfen sf qianfen qf gandianfen gdf shuidianfen sdf	grains
 土豆淀粉	主食	potato-starch	马铃薯淀粉	tudoudianfen tddf malingshudianfen mlsdf	pantry
 苹果	果仁	apple	红苹果 红富士	pingguo pg hongpingguo hpg hongfushi hfs	produce
 梨	果仁	asian-pear	雪梨 鸭梨 香梨	li l xueli xl yali yl xiangli	produce
@@ -328,16 +328,16 @@
 红葱头	调味	shallot	干葱头	hongcongtou hct gancongtou gct	produce
 葱姜蒜	调味	scallion-ginger-garlic	葱蒜姜 姜葱蒜	congjiangsuan cjs congsuanjiang csj jiangcongsuan jcs	灵厨
 干辣椒	调味	guajillo-chili	干红辣椒 干辣椒段 辣椒干 干红椒	ganlajiao glj ganhonglajiao ghlj ganlajiaoduan gljd lajiaogan ljg ganhongjiao ghj	spices
-辣椒粉	调味	chili-powder	干辣椒面 红辣椒粉 辣椒面 辣椒末 中粗辣椒面	lajiaofen ljf ganlajiaomian gljm honglajiaofen hljf lajiaomian ljm lajiaomo zhongculajiaomian zcljm	spices
+辣椒粉	调味	chili-powder	红辣椒粉 辣椒末	lajiaofen ljf honglajiaofen hljf ljm lajiaomo	spices
 辣椒碎	调味	red-pepper-flakes	干辣椒碎	lajiaosui ljs ganlajiaosui gljs	spices
-花椒	调味	szechuan-peppercorn	花椒粒 花椒碎 红花椒 大红袍花椒	huajiao hj huajiaoli hjl huajiaosui hjs honghuajiao hhj dahongpaohuajiao dhphj	spices
+花椒	调味	szechuan-peppercorn	花椒粒 花椒碎 大红袍花椒	huajiao hj huajiaoli hjl huajiaosui hjs dahongpaohuajiao dhphj	spices
 八角	调味	star-anise	大料 八角茴香	bajiao bj daliao dl bajiaohuixiang bjhx	spices
 桂皮	调味	cassia-bark	肉桂	guipi gp rougui rg	spices
 香叶	调味	bay-leaf	月桂叶	xiangye xy yueguiye ygy	herbs
 肉桂粉	调味	cinnamon	桂皮粉	rouguifen rgf guipifen gpf	spices
 草果	调味	black-cardamom		caoguo cg	spices
 白胡椒	调味	white-pepper	白胡椒粉 胡椒粉	baihujiao bhj baihujiaofen bhjf hujiaofen hjf	spices
-黑胡椒	调味	black-pepper	黑胡椒粒 黑胡椒粉 黑椒 胡椒 胡椒粒 黑椒碎 黑椒粉	heihujiao hhj heihujiaoli hhjl heihujiaofen hhjf heijiao hj hujiao hujiaoli hjl heijiaosui hjs heijiaofen hjf	spices
+黑胡椒	调味	black-pepper	黑胡椒粉 黑椒 胡椒 胡椒粒 黑椒粉	heihujiao hhj heihujiaofen hhjf heijiao hj hujiao hujiaoli hjl heijiaofen hjf	spices
 孜然	调味	cumin	孜然籽 孜然粒	ziran zr ziranzi zrz ziranli zrl	spices
 孜然粉	调味	ground-cumin		ziranfen zrf	spices
 五香粉	调味	chinese-five-spice	五香料	wuxiangfen wxf wuxiangliao wxl	spices
@@ -360,31 +360,31 @@
 食盐	调味	salt	盐 精盐 食用盐 细盐	shiyan sy yan y jingyan jy shiyongyan syy xiyan xy	pantry
 白糖	调味	sugar	糖 白砂糖 细砂糖 绵白糖 砂糖	baitang bt tang t baishatang bst xishatang xst mianbaitang mbt shatang st	pantry
 红糖	调味	brown-sugar		hongtang ht	pantry
-冰糖	调味	rock-sugar	黄冰糖	bingtang bt huangbingtang hbt	灵厨
+冰糖	调味	rock-sugar		bingtang bt	灵厨
 糖粉	调味	powdered-sugar		tangfen tf	pantry
 糖浆	调味	golden-syrup	蔗糖糖浆 转化糖浆	tangjiang tj zhetangtangjiang zttj zhuanhuatangjiang zhtj	pantry
 味精	调味	msg	味素	weijing wj weisu ws	spices
-鸡精	调味	chicken-broth-bouillon-dry-soup	鸡粉	jijing jj jifen jf	condiments
+鸡精	调味	chicken-broth-bouillon-dry-soup		jijing jj	condiments
 酵母	调味	yeast	酵母粉 干酵母 安琪干酵母粉	jiaomu jm jiaomufen jmf ganjiaomu gjm anqiganjiaomufen aqgjmf	bakery
 泡打粉	调味	baking-powder		paodafen pdf	bakery
 小苏打	调味	baking-soda	苏打粉	xiaosuda xsd sudafen sdf	bakery
 香草精	调味	vanilla-extract		xiangcaojing xcj	spices
-食用油	油酱	vegetable-oil	油 植物油 色拉油 菜油 菜籽油 菜子油	shiyongyou syy you y zhiwuyou zwy selayou sly caiyou cy caiziyou czy	pantry
+食用油	油酱	vegetable-oil	油 植物油 色拉油 菜油	shiyongyou syy you y zhiwuyou zwy selayou sly caiyou cy	pantry
 花生油	油酱	peanut-oil		huashengyou hsy	pantry
 芝麻油	油酱	sesame-oil	香油 麻油 芝麻香油	zhimayou zmy xiangyou xy mayou my zhimaxiangyou zmxy	pantry
 橄榄油	油酱	olive-oil		ganlanyou gly	pantry
 葵花籽油	油酱	sunflower-oil	葵花油	kuihuaziyou khzy kuihuayou khy	pantry
 猪油	油酱	lard		zhuyou zy	pantry
-辣椒油	油酱	chili-oil	油泼辣子 红油 油辣子	lajiaoyou ljy youpolazi yplz hongyou hy youlazi ylz	condiments
-花椒油	油酱	pepper-oil	藤椒油	huajiaoyou hjy tengjiaoyou tjy	灵厨
-酱油	油酱	soy-sauce	老抽 老抽酱油 鲜酱油	jiangyou jy laochou lc laochoujiangyou lcjy xianjiangyou xjy	condiments
-醋	油酱	rice-vinegar	陈醋 香醋 米醋 食醋 黑醋	cu c chencu cc xiangcu xc micu mc shicu sc heicu hc	condiments
+辣椒油	油酱	chili-oil	油泼辣子 油辣子	lajiaoyou ljy youpolazi yplz youlazi ylz	condiments
+花椒油	油酱	pepper-oil		huajiaoyou hjy	灵厨
+酱油	油酱	soy-sauce	鲜酱油	jiangyou jy xianjiangyou xjy	condiments
+醋	油酱	rice-vinegar	食醋 黑醋	cu c shicu sc heicu hc	condiments
 白醋	油酱	white-vinegar		baicu bc	spices
 蚝油	油酱	oyster-sauce	耗油	haoyou hy	condiments
-料酒	油酱	shaoxing-wine	绍兴酒 黄酒	liaojiu lj shaoxingjiu sxj huangjiu hj	condiments
+料酒	油酱	shaoxing-wine	绍兴酒 黄酒 花雕酒	liaojiu lj shaoxingjiu sxj huangjiu hj huadiaojiu hdj	condiments
 味淋	油酱	mirin		weilin wl	condiments
 鱼露	油酱	nam-pla		yulu yl	condiments
-豆瓣酱	油酱	doubanjiang	郫县豆瓣酱 红油豆瓣酱 郫县豆瓣	doubanjiang dbj pixiandoubanjiang pxdbj hongyoudoubanjiang hydbj pixiandouban pxdb	灵厨
+豆瓣酱	油酱	doubanjiang	红油豆瓣酱	doubanjiang dbj hongyoudoubanjiang hydbj	灵厨
 糍粑辣椒	油酱	chili-mash	糍粑海椒	cibalajiao cblj cibahaijiao cbhj	灵厨
 辣椒酱	油酱	chili-sauce	辣酱	lajiaojiang ljj lajiang lj	condiments
 油辣椒	油酱	chili-crisp	老干妈 风味豆豉	youlajiao ylj laoganma lgm fengweidouchi fwdc	condiments
@@ -396,7 +396,7 @@
 蛋黄酱	油酱	mayonnaise	沙拉酱 美乃滋	danhuangjiang dhj shalajiang slj meinaizi mnz	condiments
 海鲜酱	油酱	hoisin-sauce		haixianjiang hxj	condiments
 柱侯酱	油酱	chee-hou		zhuhoujiang zhj	灵厨
-泡椒	油酱	pickled-chili	野山椒 泡辣椒	paojiao pj yeshanjiao ysj paolajiao plj	灵厨
+泡椒	油酱	pickled-chili	泡辣椒	paojiao pj paolajiao plj	灵厨
 酸笋	油酱	sour-bamboo		suansun ss	灵厨
 陈皮	油酱	tangerine-peel	橘皮	chenpi cp jupi jp	灵厨
 韩式辣酱	油酱	gochujang	韩国辣酱	hanshilajiang hslj hanguolajiang hglj	condiments
@@ -406,7 +406,7 @@
 高汤	油酱	chicken-broth-soup		gaotang gt	condiments
 茭白	蔬菜	water-bamboo	高笋 菰笋 茭笋	jiaobai jb gaosun gs gusun jiaosun js	灵厨
 菜心	蔬菜	choy-sum	菜薹 菜苔 广东菜心 新鲜菜心	caixin cx caitai ct guangdongcaixin gdcx xinxiancaixin xxcx	灵厨
-酸菜	蔬菜	pickled-napa	酸白菜 东北酸菜	suancai sc suanbaicai sbc dongbeisuancai dbsc	灵厨
+酸菜	蔬菜	pickled-napa	东北酸菜	suancai sc dongbeisuancai dbsc	灵厨
 午餐肉	肉蛋	luncheon-meat	午餐肉罐头 午餐肉片	wucanrou wcr wucanrouguantou wcrgt wucanroupian wcrp	灵厨
 腊肉	肉蛋	cured-pork	腊猪肉 煮熟的腊肉	larou lr lazhurou lzr zhushudelarou zsdlr	灵厨
 咸鸭蛋	肉蛋	salted-duck-egg	咸蛋 咸鸭蛋黄	xianyadan xyd xiandan xd xianyadanhuang xydh	灵厨
@@ -433,17 +433,17 @@
 十三香	调味	thirteen-spice	十三香粉	shisanxiang ssx shisanxiangfen ssxf	灵厨
 花椒粉	调味	sichuan-pepper-powder	花椒面	huajiaofen hjf huajiaomian hjm	灵厨
 白芷	调味	bai-zhi	干白芷 白芷片 白芷饮片	baizhi bz ganbaizhi gbz baizhipian bzp baizhiyinpian bzyp	Commons
-青花椒	调味	qinghua	青花椒粒 藤椒	qinghuajiao qhj qinghuajiaoli qhjl tengjiao tj	Commons
+青花椒	调味	qinghua	青花椒粒	qinghuajiao qhj qinghuajiaoli qhjl	Commons
 藏红花	调味	saffron	番红花	zanghonghua zhh fanhonghua fhh	spices
 咖喱叶	调味	curry-leaves		galiye gly	herbs
 鲜酵母	调味	fresh-yeast	新鲜酵母	xianjiaomu xjm xinxianjiaomu xxjm	bakery
 黄豆酱	油酱	yellow-bean-paste	黄酱 大豆酱	huangdoujiang hdj huangjiang hj dadoujiang ddj	灵厨
 剁椒	油酱	chopped-chili	剁辣椒 剁海椒	duojiao dj duolajiao dlj duohaijiao dhj	灵厨
-酸豆角	油酱	sour-beans	泡豇豆 酸豇豆	suandoujiao sdj paojiangdou pjd suanjiangdou sjd	灵厨
+酸豆角	油酱	sour-beans	酸豇豆	suandoujiao sdj suanjiangdou sjd	灵厨
 榨菜	油酱	mustard-tuber	榨菜丝	zhacai zc zhacaisi zcs	灵厨
 甜面酱	油酱	sweet-bean-sauce	甜酱 甜麺酱	tianmianjiang tmj tianjiang tj	Commons
 蒸鱼豉油	油酱	soy-sauce-made-from-soy		zhengyushiyou zysy	legumes
-生抽	油酱	lower-sodium-soy-sauce	生抽酱油 味极鲜	shengchou sc shengchoujiangyou scjy weijixian wjx	pantry
+生抽	油酱	lower-sodium-soy-sauce	生抽酱油	shengchou sc shengchoujiangyou scjy	pantry
 蔬菜高汤	油酱	vegetable-broth	蔬菜汤 素菜高汤	shucaigaotang scgt shucaitang sct sucaigaotang	condiments
 牛肉高汤	油酱	beef-broth-bouillon-canned-soup	牛肉汤	niurougaotang nrgt niuroutang nrt	condiments
 鸡汤	油酱	chicken-broth	鸡高汤 鸡肉高汤	jitang jt jigaotang jgt jirougaotang jrgt	pantry
@@ -451,8 +451,448 @@
 出汁	油酱	dashi-stock	日式出汁 日式高汤	chuzhi cz rishichuzhi rscz rishigaotang rsgt	condiments
 意大利面酱	油酱	marinara-sauce	意面酱 意式番茄酱	yidalimianjiang ydlmj yimianjiang ymj yishifanqiejiang ysfqj	condiments
 照烧酱	油酱	teriyaki-sauce	照烧汁	zhaoshaojiang zsj zhaoshaozhi zsz	condiments
-甜辣酱	油酱	sweet-chili-sauce	泰式甜辣酱	tianlajiang tlj taishitianlajiang tstlj	condiments
+甜辣酱	油酱	sweet-chili-sauce		tianlajiang tlj	condiments
 酸甜酱	油酱	sweet-sour-sauce	糖醋汁 甜酸酱	suantianjiang stj tangcuzhi tcz tiansuanjiang tsj	condiments
 虾酱	油酱	shrimp-paste		xiajiang xj	condiments
-干贝酱	油酱	xo-sauce	xo酱 干贝海鲜酱	ganbeijiang gbj xojiang xj ganbeihaixianjiang gbhxj	condiments
+干贝酱	油酱	xo-sauce	干贝海鲜酱	ganbeijiang gbj ganbeihaixianjiang gbhxj	condiments
 烧烤酱	油酱	barbecue-sauce	烧烤汁	shaokaojiang skj shaokaozhi skz	condiments
+肉松	肉蛋	lc800-002		rousong rs	灵厨
+百合	蔬菜	lc800-005	食用百合 鲜百合	baihe bh shiyongbaihe sybh xianbaihe xbh	灵厨
+虾滑	水产	lc800-006		xiahua xh	灵厨
+金枪鱼罐头	水产	lc800-007		jinqiangyuguantou jqygt	灵厨
+干鱿鱼	水产	lc800-011	鱿鱼干	ganyouyu gyy youyugan yyg	灵厨
+虾干	水产	lc800-012		xiagan xg	灵厨
+油菜	蔬菜	lc800-016	小油菜	youcai yc xiaoyoucai xyc	灵厨
+上海青	蔬菜	lc800-017		shanghaiqing shq	灵厨
+儿菜	蔬菜	lc800-018		ercai ec	灵厨
+鸡毛菜	蔬菜	lc800-019		jimaocai jmc	灵厨
+快菜	蔬菜	lc800-020		kuaicai kc	灵厨
+奶白菜	蔬菜	lc800-021		naibaicai nbc	灵厨
+木耳菜	蔬菜	lc800-022		muercai mec	灵厨
+冰草	蔬菜	lc800-023		bingcao bc	灵厨
+豌豆苗	蔬菜	lc800-024		wandoumiao wdm	灵厨
+萝卜苗	蔬菜	lc800-025		luobomiao lbm	灵厨
+香椿	蔬菜	lc800-026		xiangchun xc	灵厨
+荠菜	蔬菜	lc800-027		jicai jc	灵厨
+马兰头	蔬菜	lc800-028	马兰	malantou mlt malan ml	灵厨
+蕨菜	蔬菜	lc800-029		juecai jc	灵厨
+红苋菜	蔬菜	lc800-030		hongxiancai hxc	灵厨
+芝麻菜	蔬菜	lc800-031		zhimacai zmc	灵厨
+苦菊	蔬菜	lc800-032		kuju kj	灵厨
+奶油生菜	蔬菜	lc800-033		naiyoushengcai nysc	灵厨
+紫叶生菜	蔬菜	lc800-034		ziyeshengcai zysc	灵厨
+雪里红	蔬菜	lc800-035	雪里蕻	xuelihong xlh	灵厨
+红菜薹	蔬菜	lc800-036	红菜苔	hongcaitai hct	灵厨
+白菜苔	蔬菜	lc800-037		baicaitai bct	灵厨
+抱子甘蓝	蔬菜	lc800-038		baoziganlan bzgl	灵厨
+蒜黄	蔬菜	lc800-039		suanhuang sh	灵厨
+韭黄	蔬菜	lc800-040		jiuhuang jh	灵厨
+韭菜花	蔬菜	lc800-041		jiucaihua jch	灵厨
+西芹	蔬菜	lc800-042		xiqin xq	灵厨
+水芹	蔬菜	lc800-043		shuiqin sq	灵厨
+香芹	蔬菜	lc800-044		xiangqin xq	灵厨
+大头菜	蔬菜	lc800-045		datoucai dtc	灵厨
+乌塌菜	蔬菜	lc800-046		wutacai wtc	灵厨
+枸杞叶	蔬菜	lc800-047		gouqiye gqy	灵厨
+紫薯	蔬菜	lc800-048		zishu zs	灵厨
+铁棍山药	蔬菜	lc800-049		tiegunshanyao tgsy	灵厨
+青萝卜	蔬菜	lc800-050		qingluobo qlb	灵厨
+心里美萝卜	蔬菜	lc800-051		xinlimeiluobo xlmlb	灵厨
+樱桃萝卜	蔬菜	lc800-052		yingtaoluobo ytlb	灵厨
+水萝卜	蔬菜	lc800-053		shuiluobo slb	灵厨
+葛根	蔬菜	lc800-054		gegen gg	灵厨
+魔芋	蔬菜	lc800-055		moyu my	灵厨
+慈姑	蔬菜	lc800-056		cigu cg	灵厨
+菱角	蔬菜	lc800-057		lingjiao lj	灵厨
+仔姜	调味	lc800-058	子姜 嫩姜	zijiang zj zaijiang nenjiang nj	灵厨
+沙姜	调味	lc800-059		shajiang sj	灵厨
+洋姜	蔬菜	lc800-060		yangjiang yj	灵厨
+藕带	蔬菜	lc800-061		oudai od	灵厨
+冬笋	蔬菜	lc800-062		dongsun ds	灵厨
+春笋	蔬菜	lc800-063		chunsun cs	灵厨
+雷笋	蔬菜	lc800-064		leisun ls	灵厨
+苤蓝	蔬菜	lc800-065		pielan pl	灵厨
+雪莲果	蔬菜	lc800-066		xuelianguo xlg	灵厨
+小土豆	蔬菜	lc800-067		xiaotudou xtd	灵厨
+荔浦芋头	蔬菜	lc800-068		lipuyutou lpyt	灵厨
+凉薯	蔬菜	lc800-069		liangshu ls	灵厨
+线椒	蔬菜	lc800-070		xianjiao xj	灵厨
+二荆条	蔬菜	lc800-071		erjingtiao ejt	灵厨
+杭椒	蔬菜	lc800-072		hangjiao hj	灵厨
+美人椒	蔬菜	lc800-073		meirenjiao mrj	灵厨
+虎皮椒	蔬菜	lc800-074		hupijiao hpj	灵厨
+彩椒	蔬菜	lc800-075		caijiao cj	灵厨
+朝天椒	蔬菜	lc800-076		chaotianjiao ctj	灵厨
+野山椒	蔬菜	lc800-077		yeshanjiao ysj	灵厨
+圆茄子	蔬菜	lc800-078		yuanqiezi yqz	灵厨
+长茄子	蔬菜	lc800-079	长茄	changqiezi cqz changqie cq changjia cj	灵厨
+水果黄瓜	蔬菜	lc800-080		shuiguohuanggua sghg	灵厨
+旱黄瓜	蔬菜	lc800-081		hanhuanggua hhg	灵厨
+老黄瓜	蔬菜	lc800-082		laohuanggua lhg	灵厨
+节瓜	蔬菜	lc800-083		jiegua jg	灵厨
+葫芦瓜	蔬菜	lc800-084		hulugua hlg	灵厨
+板栗南瓜	蔬菜	lc800-085		banlinangua blng	灵厨
+老南瓜	蔬菜	lc800-086		laonangua lng	灵厨
+青木瓜	蔬菜	lc800-087		qingmugua qmg	灵厨
+黄小番茄	蔬菜	lc800-088		huangxiaofanqie hxfq	灵厨
+油豆角	蔬菜	lc800-089		youdoujiao ydj	灵厨
+豇豆	蔬菜	lc800-090	长豇豆	jiangdou jd changjiangdou cjd	灵厨
+扁豆	蔬菜	lc800-091		biandou bd	灵厨
+眉豆	蔬菜	lc800-092		meidou md	灵厨
+白扁豆	蔬菜	lc800-093		baibiandou bbd	灵厨
+刀豆	蔬菜	lc800-094		daodou dd	灵厨
+芸豆	蔬菜	lc800-095		yundou yd	灵厨
+白芸豆	蔬菜	lc800-096		baiyundou byd	灵厨
+青豆	蔬菜	lc800-097	冷冻青豆	qingdou qd lengdongqingdou ldqd	灵厨
+甜豆	蔬菜	lc800-098		tiandou td	灵厨
+水果玉米	蔬菜	lc800-099		shuiguoyumi sgym	灵厨
+糯玉米	蔬菜	lc800-100		nuoyumi nym	灵厨
+红秋葵	蔬菜	lc800-101		hongqiukui hqk	灵厨
+白玉菇	豆菌	lc800-102		baiyugu byg	灵厨
+海鲜菇	豆菌	lc800-103		haixiangu hxg	灵厨
+秀珍菇	豆菌	lc800-104		xiuzhengu xzg	灵厨
+姬松茸	豆菌	lc800-105		jisongrong jsr	灵厨
+竹荪	豆菌	lc800-106		zhusun zs	灵厨
+猴头菇	豆菌	lc800-107		houtougu htg	灵厨
+鸡枞菌	豆菌	lc800-108		jizongjun jzj jicongjun jcj	灵厨
+鸡油菌	豆菌	lc800-109		jiyoujun jyj	灵厨
+滑子菇	豆菌	lc800-110		huazigu hzg	灵厨
+草菇	豆菌	lc800-111		caogu cg	灵厨
+鹿茸菇	豆菌	lc800-112		luronggu lrg	灵厨
+虫草花	豆菌	lc800-113		chongcaohua cch	灵厨
+黑松露	豆菌	lc800-114		heisonglu hsl	灵厨
+榆黄蘑	豆菌	lc800-115		yuhuangmo yhm	灵厨
+榛蘑	豆菌	lc800-116		zhenmo zm	灵厨
+红菇	豆菌	lc800-117		honggu hg	灵厨
+褐蘑菇	豆菌	lc800-118		hemogu hmg	灵厨
+鸡腿菇	豆菌	lc800-119		jituigu jtg	灵厨
+花菇	豆菌	lc800-120		huagu hg	灵厨
+白灵菇	豆菌	lc800-121		bailinggu blg	灵厨
+干香菇	豆菌	lc800-122		ganxianggu gxg	灵厨
+海白菜	水产	lc800-123		haibaicai hbc	灵厨
+海葡萄	水产	lc800-124		haiputao hpt	灵厨
+海木耳	水产	lc800-125		haimuer hme	灵厨
+海带结	水产	lc800-126		haidaijie hdj	灵厨
+海带丝	水产	lc800-127		haidaisi hds	灵厨
+昆布	水产	lc800-128		kunbu kb	灵厨
+折耳根	蔬菜	lc800-129	鱼腥草	zheergen zeg yuxingcao yxc	灵厨
+猪梅花肉	肉蛋	lc800-130		zhumeihuarou zmhr	灵厨
+猪前腿肉	肉蛋	lc800-131		zhuqiantuirou zqtr	灵厨
+猪后腿肉	肉蛋	lc800-132		zhuhoutuirou zhtr	灵厨
+猪颈肉	肉蛋	lc800-133		zhujingrou zjr	灵厨
+猪肋排	肉蛋	lc800-134		zhuleipai zlp zhulepai	灵厨
+猪筒骨	肉蛋	lc800-135		zhutonggu ztg	灵厨
+猪大骨	肉蛋	lc800-136		zhudagu zdg	灵厨
+猪软骨	肉蛋	lc800-137		zhuruangu zrg	灵厨
+猪皮	肉蛋	lc800-138		zhupi zp	灵厨
+猪耳朵	肉蛋	lc800-139	猪耳	zhuerduo zed zhuer ze	灵厨
+猪舌	肉蛋	lc800-140		zhushe zs	灵厨
+猪心	肉蛋	lc800-141		zhuxin zx	灵厨
+猪腰	肉蛋	lc800-142		zhuyao zy	灵厨
+猪大肠	肉蛋	lc800-143		zhudachang zdc	灵厨
+猪血	肉蛋	lc800-144		zhuxue zx	灵厨
+猪尾	肉蛋	lc800-145		zhuwei zw	灵厨
+猪腱子肉	肉蛋	lc800-146		zhujianzirou zjzr	灵厨
+肥牛卷	肉蛋	lc800-147		feiniujuan fnj	灵厨
+牛舌	肉蛋	lc800-148		niushe ns	灵厨
+牛肚	肉蛋	lc800-149		niudu nd	灵厨
+毛肚	肉蛋	lc800-150		maodu md	灵厨
+千层肚	肉蛋	lc800-151		qiancengdu qcd	灵厨
+金钱肚	肉蛋	lc800-152		jinqiandu jqd	灵厨
+黄喉	肉蛋	lc800-153		huanghou hh	灵厨
+牛百叶	肉蛋	lc800-154		niubaiye nby	灵厨
+牛筋	肉蛋	lc800-155		niujin nj	灵厨
+牛棒骨	肉蛋	lc800-156		niubanggu nbg	灵厨
+牛杂	肉蛋	lc800-157		niuza nz	灵厨
+牛眼肉	肉蛋	lc800-158		niuyanrou nyr	灵厨
+西冷牛排	肉蛋	lc800-159		xilengniupai xlnp	灵厨
+菲力牛排	肉蛋	lc800-160		feiliniupai flnp	灵厨
+牛上脑	肉蛋	lc800-161		niushangnao nsn	灵厨
+牛板腱	肉蛋	lc800-162		niubanjian nbj	灵厨
+牛仔骨	肉蛋	lc800-163		niuzaigu nzg niuzigu	灵厨
+牛小排	肉蛋	lc800-164		niuxiaopai nxp	灵厨
+雪花牛肉	肉蛋	lc800-165		xuehuaniurou xhnr	灵厨
+牛吊龙	肉蛋	lc800-166		niudiaolong ndl	灵厨
+肥羊卷	肉蛋	lc800-167		feiyangjuan fyj	灵厨
+羊腩	肉蛋	lc800-168		yangnan yn	灵厨
+羊蝎子	肉蛋	lc800-169		yangxiezi yxz	灵厨
+羊脖	肉蛋	lc800-170		yangbo yb	灵厨
+羊蹄	肉蛋	lc800-171		yangti yt	灵厨
+羊肚	肉蛋	lc800-172		yangdu yd	灵厨
+羊腰	肉蛋	lc800-173		yangyao yy	灵厨
+羊杂	肉蛋	lc800-174		yangza yz	灵厨
+羊里脊	肉蛋	lc800-175		yangliji ylj	灵厨
+鸡翅中	肉蛋	lc800-176	鸡中翅 翅中	jichizhong jcz jizhongchi jzc chizhong cz	灵厨
+鸡翅根	肉蛋	lc800-177	翅根	jichigen jcg chigen cg	灵厨
+鸡翅尖	肉蛋	lc800-178	翅尖	jichijian jcj chijian cj	灵厨
+鸡全腿	肉蛋	lc800-179		jiquantui jqt	灵厨
+鸡骨架	肉蛋	lc800-180		jigujia jgj	灵厨
+鸡胗	肉蛋	lc800-181	鸡肫	jizhen jz jizhun	灵厨
+鸡心	肉蛋	lc800-182		jixin jx	灵厨
+鸡血	肉蛋	lc800-183		jixue jx	灵厨
+鸡皮	肉蛋	lc800-184		jipi jp	灵厨
+鸡脆骨	肉蛋	lc800-185		jicuigu jcg	灵厨
+鸡脖子	肉蛋	lc800-186		jibozi jbz	灵厨
+乌鸡	肉蛋	lc800-187		wuji wj	灵厨
+老母鸡	肉蛋	lc800-188		laomuji lmj	灵厨
+乳鸽	肉蛋	lc800-189		ruge rg	灵厨
+鸭掌	肉蛋	lc800-190		yazhang yz	灵厨
+鸭翅	肉蛋	lc800-191		yachi yc	灵厨
+鸭脖	肉蛋	lc800-192		yabo yb	灵厨
+鸭舌	肉蛋	lc800-193		yashe ys	灵厨
+鸭胗	肉蛋	lc800-194		yazhen yz	灵厨
+鸭肠	肉蛋	lc800-195		yachang yc	灵厨
+鸭血	肉蛋	lc800-196		yaxue yx	灵厨
+鹅肝	肉蛋	lc800-197		egan eg	灵厨
+咸肉	肉蛋	lc800-198		xianrou xr	灵厨
+板鸭	肉蛋	lc800-199		banya by	灵厨
+风干肠	肉蛋	lc800-200		fengganchang fgc	灵厨
+红肠	肉蛋	lc800-201		hongchang hc	灵厨
+烤肠	肉蛋	lc800-202		kaochang kc	灵厨
+脆皮肠	肉蛋	lc800-203		cuipichang cpc	灵厨
+热狗肠	肉蛋	lc800-204		regouchang rgc	灵厨
+广式腊肠	肉蛋	lc800-205		guangshilachang gslc	灵厨
+萨拉米	肉蛋	lc800-206		salami slm	灵厨
+帕尔马火腿	肉蛋	lc800-207		paermahuotui pemht	灵厨
+金华火腿	肉蛋	lc800-208		jinhuahuotui jhht	灵厨
+猪肉丸	肉蛋	lc800-209		zhurouwan zrw	灵厨
+贡丸	肉蛋	lc800-210		gongwan gw	灵厨
+牛肉干	肉蛋	lc800-211		niurougan nrg	灵厨
+猪肉脯	肉蛋	lc800-212		zhuroufu zrf zhuroupu zrp	灵厨
+卤牛肉	肉蛋	lc800-213		luniurou lnr	灵厨
+肉燕	肉蛋	lc800-214		rouyan ry	灵厨
+蛋饺	肉蛋	lc800-215		danjiao dj	灵厨
+鸡柳	肉蛋	lc800-216		jiliu jl	灵厨
+咸蛋黄	肉蛋	lc800-217		xiandanhuang xdh	灵厨
+卤蛋	肉蛋	lc800-218		ludan ld	灵厨
+茶叶蛋	肉蛋	lc800-219		chayedan cyd	灵厨
+温泉蛋	肉蛋	lc800-220		wenquandan wqd	灵厨
+溏心蛋	肉蛋	lc800-221		tangxindan txd	灵厨
+鸡蛋干	肉蛋	lc800-222		jidangan jdg	灵厨
+鸽子蛋	肉蛋	lc800-223		gezidan gzd	灵厨
+黑鱼	水产	lc800-224		heiyu hy	灵厨
+桂鱼	水产	lc800-225	鳜鱼	guiyu gy	灵厨
+黄骨鱼	水产	lc800-226	黄辣丁	huangguyu hgy huanglading hld	灵厨
+武昌鱼	水产	lc800-227		wuchangyu wcy	灵厨
+鳊鱼	水产	lc800-228		bianyu by	灵厨
+胖头鱼	水产	lc800-229		pangtouyu pty	灵厨
+鲢鱼	水产	lc800-230		lianyu ly	灵厨
+青鱼	水产	lc800-231		qingyu qy	灵厨
+泥鳅	水产	lc800-232		niqiu nq	灵厨
+黄鳝	水产	lc800-233	鳝鱼	huangshan hs shanyu sy	灵厨
+甲鱼	水产	lc800-234		jiayu jy	灵厨
+牛蛙	水产	lc800-235		niuwa nw	灵厨
+黑鱼片	水产	lc800-236		heiyupian hyp	灵厨
+巴沙鱼	水产	lc800-237		bashayu bsy	灵厨
+巴沙鱼柳	水产	lc800-238		bashayuliu bsyl	灵厨
+鲟鱼	水产	lc800-239		xunyu xy	灵厨
+虹鳟鱼	水产	lc800-240		hongzunyu hzy	灵厨
+清江鱼	水产	lc800-241		qingjiangyu qjy	灵厨
+秋刀鱼	水产	lc800-242		qiudaoyu qdy	灵厨
+沙丁鱼	水产	lc800-243		shadingyu sdy	灵厨
+鲅鱼	水产	lc800-244		bayu by	灵厨
+大黄鱼	水产	lc800-245		daihuangyu dhy	灵厨
+小黄鱼	水产	lc800-246		xiaohuangyu xhy	灵厨
+银鱼	水产	lc800-247		yinyu yy	灵厨
+刀鱼	水产	lc800-248		daoyu dy	灵厨
+比目鱼	水产	lc800-249		bimuyu bmy	灵厨
+红鲷鱼	水产	lc800-250		hongdiaoyu hdy	灵厨
+海鲈鱼	水产	lc800-251		hailuyu hly	灵厨
+东星斑	水产	lc800-252		dongxingban dxb	灵厨
+老虎斑	水产	lc800-253		laohuban lhb	灵厨
+三文鱼头	水产	lc800-254		sanwenyutou swyt	灵厨
+三文鱼腩	水产	lc800-255		sanwenyunan swyn	灵厨
+烤鳗鱼	水产	lc800-256		kaomanyu kmy	灵厨
+银鳕鱼	水产	lc800-257		yinxueyu yxy	灵厨
+青花鱼	水产	lc800-258		qinghuayu qhy	灵厨
+金鲳鱼	水产	lc800-259		jinchangyu jcy	灵厨
+三文鱼排	水产	lc800-260		sanwenyupai swyp	灵厨
+鳕鱼排	水产	lc800-261		xueyupai xyp	灵厨
+基围虾	水产	lc800-262		jiweixia jwx	灵厨
+明虾	水产	lc800-263		mingxia mx	灵厨
+河虾	水产	lc800-264		hexia hx	灵厨
+皮皮虾	水产	lc800-265	虾蛄	pipixia ppx xiagu xg	灵厨
+北极甜虾	水产	lc800-266		beijitianxia bjtx	灵厨
+黑虎虾	水产	lc800-267		heihuxia hhx	灵厨
+罗氏虾	水产	lc800-268		luoshixia lsx	灵厨
+阿根廷红虾	水产	lc800-269		agentinghongxia agthx	灵厨
+牡丹虾	水产	lc800-270		mudanxia mdx	灵厨
+大闸蟹	水产	lc800-271		dazhaxie dzx	灵厨
+梭子蟹	水产	lc800-272		suozixie szx	灵厨
+青蟹	水产	lc800-273		qingxie qx	灵厨
+帝王蟹	水产	lc800-274		diwangxie dwx	灵厨
+面包蟹	水产	lc800-275		mianbaoxie mbx	灵厨
+珍宝蟹	水产	lc800-276		zhenbaoxie zbx	灵厨
+蟹柳	水产	lc800-277		xieliu xl	灵厨
+蟹黄	水产	lc800-278		xiehuang xh	灵厨
+帝王蟹腿	水产	lc800-279		diwangxietui dwxt	灵厨
+小龙虾尾	水产	lc800-280		xiaolongxiawei xlxw	灵厨
+花甲	水产	lc800-281		huajia hj	灵厨
+白贝	水产	lc800-282		baibei bb	灵厨
+文蛤	水产	lc800-283		wenge wg	灵厨
+毛蚶	水产	lc800-284		maohan mh	灵厨
+赤贝	水产	lc800-285		chibei cb	灵厨
+北极贝	水产	lc800-286		beijibei bjb	灵厨
+象拔蚌	水产	lc800-287		xiangbabang xbb	灵厨
+海瓜子	水产	lc800-288		haiguazi hgz	灵厨
+竹蛏	水产	lc800-289		zhucheng zc	灵厨
+带子	水产	lc800-290		daizi dz	灵厨
+干贝	水产	lc800-291		ganbei gb	灵厨
+花螺	水产	lc800-292		hualuo hl	灵厨
+海螺	水产	lc800-293		hailuo hl	灵厨
+田螺	水产	lc800-294		tianluo tl	灵厨
+墨鱼仔	水产	lc800-295		moyuzai myz	灵厨
+鱿鱼须	水产	lc800-296		youyuxu yyx	灵厨
+鱿鱼圈	水产	lc800-297		youyuquan yyq	灵厨
+海蜇头	水产	lc800-298		haizhetou hzt	灵厨
+海蜇皮	水产	lc800-299		haizhepi hzp	灵厨
+海胆	水产	lc800-300		haidan hd	灵厨
+海米	水产	lc800-301		haimi hm	灵厨
+蚝豉	水产	lc800-302		haochi hc haoshi hs	灵厨
+干海参	水产	lc800-303		ganhaishen ghs	灵厨
+干鲍鱼	水产	lc800-304		ganbaoyu gby	灵厨
+小鱼干	水产	lc800-305		xiaoyugan xyg	灵厨
+银鱼干	水产	lc800-306		yinyugan yyg	灵厨
+咸鱼	水产	lc800-307		xianyu xy	灵厨
+花胶	水产	lc800-308		huajiao hj	灵厨
+鱼籽	水产	lc800-309		yuzi yz	灵厨
+鱼子酱	水产	lc800-310		yuzijiang yzj	灵厨
+明太子	水产	lc800-311		mingtaizi mtz	灵厨
+鱼豆腐	水产	lc800-312		yudoufu ydf	灵厨
+甜不辣	水产	lc800-313		tianbula tbl	灵厨
+竹轮	水产	lc800-314		zhulun zl	灵厨
+墨鱼丸	水产	lc800-315		moyuwan myw	灵厨
+虾丸	水产	lc800-316		xiawan xw	灵厨
+包心鱼丸	水产	lc800-317		baoxinyuwan bxyw	灵厨
+龙虾丸	水产	lc800-318		longxiawan lxw	灵厨
+鸣门卷	水产	lc800-319		mingmenjuan mmj	灵厨
+老抽	油酱	lc800-671	老抽酱油	laochou lc laochoujiangyou lcjy	灵厨
+味极鲜	油酱	lc800-672		weijixian wjx	灵厨
+寿司酱油	油酱	lc800-673		shousijiangyou ssjy	灵厨
+陈醋	油酱	lc800-674		chencu cc	灵厨
+香醋	油酱	lc800-675		xiangcu xc	灵厨
+米醋	油酱	lc800-676		micu mc	灵厨
+苹果醋	油酱	lc800-677		pingguocu pgc	灵厨
+红酒醋	油酱	lc800-678		hongjiucu hjc	灵厨
+意大利黑醋	油酱	lc800-679		yidaliheicu ydlhc	灵厨
+糟卤	油酱	lc800-680		zaolu zl	灵厨
+酒酿	油酱	lc800-681		jiuniang jn	灵厨
+红曲米	调味	lc800-682		hongqumi hqm	灵厨
+黄栀子	调味	lc800-683		huangzhizi hzz	灵厨
+葱油	油酱	lc800-684		congyou cy	灵厨
+蒜油	油酱	lc800-685		suanyou sy	灵厨
+红油	油酱	lc800-686		hongyou hy	灵厨
+藤椒油	油酱	lc800-687		tengjiaoyou tjy	灵厨
+核桃油	油酱	lc800-688		hetaoyou hty	灵厨
+山茶油	油酱	lc800-689		shanchayou scy	灵厨
+菜籽油	油酱	lc800-690	菜子油	caiziyou czy	灵厨
+玉米油	油酱	lc800-691		yumiyou ymy	灵厨
+牛油	油酱	lc800-692		niuyou ny	灵厨
+黑松露油	油酱	lc800-693		heisongluyou hsly	灵厨
+鲍鱼汁	油酱	lc800-694		baoyuzhi byz	灵厨
+卤水汁	油酱	lc800-695		lushuizhi lsz	灵厨
+寿喜烧汁	油酱	lc800-696		shouxishaozhi sxsz	灵厨
+白灼汁	油酱	lc800-697		baizhuozhi bzz	灵厨
+捞汁	油酱	lc800-698		laozhi lz	灵厨
+鳗鱼汁	油酱	lc800-699		manyuzhi myz	灵厨
+黑椒汁	油酱	lc800-700		heijiaozhi hjz	灵厨
+油醋汁	油酱	lc800-701		youcuzhi ycz	灵厨
+黑胡椒酱	油酱	lc800-702		heihujiaojiang hhjj	灵厨
+奶油蘑菇酱	油酱	lc800-703		naiyoumogujiang nymgj	灵厨
+罗勒青酱	油酱	lc800-704		luoleqingjiang llqj	灵厨
+番茄肉酱	油酱	lc800-705		fanqieroujiang fqrj	灵厨
+千岛酱	油酱	lc800-706		qiandaojiang qdj	灵厨
+凯撒沙拉酱	油酱	lc800-707		kaisashalajiang ksslj	灵厨
+焙煎芝麻酱	油酱	lc800-708		beijianzhimajiang bjzmj	灵厨
+蜂蜜芥末酱	油酱	lc800-709		fengmijiemojiang fmjmj	灵厨
+黄芥末酱	油酱	lc800-710		huangjiemojiang hjmj	灵厨
+青芥末	油酱	lc800-711		qingjiemo qjm	灵厨
+郫县豆瓣酱	油酱	lc800-712	郫县豆瓣	pixiandoubanjiang pxdbj pixiandouban pxdb	灵厨
+泰式甜辣酱	油酱	lc800-713		taishitianlajiang tstlj	灵厨
+是拉差辣酱	油酱	lc800-714		shilachalajiang slclj	灵厨
+冬阴功酱	油酱	lc800-715		dongyingongjiang dygj	灵厨
+红咖喱酱	油酱	lc800-716		honggalijiang hglj	灵厨
+绿咖喱酱	油酱	lc800-717		lvgalijiang lglj	灵厨
+黄咖喱酱	油酱	lc800-718		huanggalijiang hglj	灵厨
+沙茶酱	油酱	lc800-719		shachajiang scj	灵厨
+XO酱	油酱	lc800-720		xojiang xoj xj	灵厨
+叉烧酱	油酱	lc800-721		chashaojiang csj	灵厨
+排骨酱	油酱	lc800-722		paigujiang pgj	灵厨
+蒜蓉辣椒酱	油酱	lc800-723		suanronglajiaojiang srljj	灵厨
+牛肉酱	油酱	lc800-724		niuroujiang nrj	灵厨
+香菇酱	油酱	lc800-725		xianggujiang xgj	灵厨
+豆豉酱	油酱	lc800-726		douchijiang dcj	灵厨
+干黄酱	油酱	lc800-727		ganhuangjiang ghj	灵厨
+东北大酱	油酱	lc800-728		dongbeidajiang dbdj	灵厨
+韩式大酱	油酱	lc800-729		hanshidajiang hsdj	灵厨
+韩式烤肉酱	油酱	lc800-730		hanshikaoroujiang hskrj	灵厨
+红腐乳	豆菌	lc800-731		hongfuru hfr	灵厨
+南乳	豆菌	lc800-732		nanru nr	灵厨
+韭菜花酱	油酱	lc800-733		jiucaihuajiang jchj	灵厨
+蟹黄酱	油酱	lc800-734		xiehuangjiang xhj	灵厨
+黑松露酱	油酱	lc800-735		heisonglujiang hslj	灵厨
+番茄膏	油酱	lc800-736		fanqiegao fqg	灵厨
+披萨酱	油酱	lc800-737		pisajiang psj	灵厨
+塔塔酱	油酱	lc800-738		tatajiang ttj	灵厨
+莎莎酱	油酱	lc800-739		shashajiang ssj	灵厨
+鳄梨酱	油酱	lc800-740		elijiang elj	灵厨
+鹰嘴豆泥	油酱	lc800-741		yingzuidouni yzdn	灵厨
+桂花蜜	调味	lc800-742		guihuami ghm	灵厨
+红花椒	调味	lc800-743		honghuajiao hhj	灵厨
+藤椒	调味	lc800-744		tengjiao tj	灵厨
+麻椒	调味	lc800-745		majiao mj	灵厨
+辣椒面	调味	lc800-746	干辣椒面 中粗辣椒面	lajiaomian ljm ganlajiaomian gljm zhongculajiaomian zcljm	灵厨
+韩式辣椒粉	调味	lc800-747		hanshilajiaofen hsljf	灵厨
+烟熏辣椒粉	调味	lc800-748		yanxunlajiaofen yxljf	灵厨
+甜椒粉	调味	lc800-749		tianjiaofen tjf	灵厨
+黑胡椒粒	调味	lc800-750		heihujiaoli hhjl	灵厨
+白胡椒粒	调味	lc800-751		baihujiaoli bhjl	灵厨
+黑胡椒碎	调味	lc800-752	黑椒碎	heihujiaosui hhjs heijiaosui hjs	灵厨
+椒盐	调味	lc800-753		jiaoyan jy	灵厨
+烧烤料	调味	lc800-754		shaokaoliao skl	灵厨
+卤料包	调味	lc800-755		luliaobao llb	灵厨
+砂仁	调味	lc800-756		sharen sr	灵厨
+白豆蔻	调味	lc800-757	白蔻	baidoukou bdk baikou bk	灵厨
+草豆蔻	调味	lc800-758		caodoukou cdk	灵厨
+肉豆蔻	调味	lc800-759		roudoukou rdk	灵厨
+山奈	调味	lc800-760		shannai sn	灵厨
+莳萝	调味	lc800-761		shiluo sl	灵厨
+牛至	调味	lc800-762		niuzhi nz	灵厨
+鼠尾草	调味	lc800-763		shuweicao swc	灵厨
+欧芹碎	调味	lc800-764		ouqinsui oqs	灵厨
+七味粉	调味	lc800-765		qiweifen qwf	灵厨
+柚子胡椒	调味	lc800-766		youzihujiao yzhj	灵厨
+炸蒜酥	调味	lc800-767		zhasuansu zss	灵厨
+红葱酥	调味	lc800-768		hongcongsu hcs	灵厨
+虾粉	调味	lc800-769		xiafen xf	灵厨
+香菇粉	调味	lc800-770		xianggufen xgf	灵厨
+松茸鲜	调味	lc800-771		songrongxian srx	灵厨
+鸡粉	调味	lc800-772		jifen jf	灵厨
+嫩肉粉	调味	lc800-773		nenroufen nrf	灵厨
+吉士粉	调味	lc800-774		jishifen jsf	灵厨
+食用碱	调味	lc800-775		shiyongjian syj	灵厨
+玫瑰盐	调味	lc800-776		meiguiyan mgy	灵厨
+黄冰糖	调味	lc800-777		huangbingtang hbt	灵厨
+古法红糖	调味	lc800-778		gufahongtang gfht	灵厨
+四川泡菜	油酱	lc800-779		sichuanpaocai scpc	灵厨
+泡萝卜	油酱	lc800-780		paoluobo plb	灵厨
+泡豇豆	油酱	lc800-781		paojiangdou pjd	灵厨
+泡仔姜	油酱	lc800-782		paozijiang pzj paozaijiang	灵厨
+酸萝卜	油酱	lc800-783		suanluobo slb	灵厨
+酸黄瓜	油酱	lc800-784		suanhuanggua shg	灵厨
+酸白菜	蔬菜	lc800-785		suanbaicai sbc	灵厨
+梅干菜	蔬菜	lc800-786		meigancai mgc	灵厨
+雪菜	蔬菜	lc800-787		xuecai xc	灵厨
+外婆菜	油酱	lc800-788		waipocai wpc	灵厨
+橄榄菜	油酱	lc800-789		ganlancai glc	灵厨
+宜宾芽菜	油酱	lc800-790		yibinyacai ybyc	灵厨
+萝卜干	蔬菜	lc800-791		luobogan lbg	灵厨
+糖蒜	油酱	lc800-792		tangsuan ts	灵厨
+腊八蒜	油酱	lc800-793		labasuan lbs	灵厨
+黑橄榄	果仁	lc800-794		heiganlan hgl	灵厨
+绿橄榄	果仁	lc800-795		lvganlan lgl	灵厨
+贡菜	蔬菜	lc800-796		gongcai gc	灵厨
+黄花菜	蔬菜	lc800-797		huanghuacai hhc	灵厨
+笋干	蔬菜	lc800-798		sungan sg	灵厨
+玉米罐头	蔬菜	lc800-799		yumiguantou ymgt	灵厨
+黄桃罐头	果仁	lc800-800		huangtaoguantou htgt	灵厨

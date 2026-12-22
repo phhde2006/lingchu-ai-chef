@@ -18,6 +18,7 @@ import com.lingchu.aichef.data.Recipe
 import com.lingchu.aichef.data.RecipeFavoritesMutations
 import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.data.RecipeRagEngine
+import com.lingchu.aichef.data.primaryTotal
 import com.lingchu.aichef.data.RecipeStep
 import com.lingchu.aichef.data.RecommendResponse
 import com.lingchu.aichef.data.ResponsesProtocolParser
@@ -144,10 +145,11 @@ class LingChuCoreUnitTest {
             cookMinutes = 15,
             difficulty = "简单",
             matchedIngredients = listOf("茄子 2根"),
-            missingIngredients = listOf("蒜末"),
+            missingIngredients = listOf("蒜末", "红椒"),
             substitutions = listOf(
-                Substitution("蒜末", "香菜", "应剔除"),
-                Substitution("蒜末", "葱花", "安全替代")
+                Substitution("红椒", "香菜", "应剔除"),
+                Substitution("红椒", "青椒", "安全替代"),
+                Substitution("蒜末", "葱花", "调味不补买")
             ),
             steps = listOf(RecipeStep(1, "烧茄子", "下茄子翻炒", "", 90))
         )
@@ -168,7 +170,8 @@ class LingChuCoreUnitTest {
         assertEquals(1, out.size)
         assertEquals("ok_eggplant", out[0].id)
         assertEquals(50, out[0].matchPercent)
-        assertEquals(listOf("葱花"), out[0].substitutions.map { it.substitute })
+        assertEquals(listOf("红椒"), out[0].missingIngredients)
+        assertEquals(listOf("青椒"), out[0].substitutions.map { it.substitute })
     }
 
     @Test
@@ -338,8 +341,8 @@ class LingChuCoreUnitTest {
         assertEquals(2, combo.size)
         assertEquals(13, MealComboMutations.totalCookMinutes(combo))
         assertEquals(300, MealComboMutations.totalCalories(combo))
-        // 盐属于默认常备调料，不进入整桌缺料采购清单
-        assertEquals(listOf("蒜瓣", "紫菜"), MealComboMutations.mergedMissingIngredients(combo))
+        // 历史菜谱的蒜瓣和盐都不进入整桌缺料采购清单
+        assertEquals(listOf("紫菜"), MealComboMutations.mergedMissingIngredients(combo))
     }
 
     @Test
@@ -364,8 +367,10 @@ class LingChuCoreUnitTest {
         )
         assertEquals(1, filtered.size)
         val out = filtered.first()
-        // 食用油、干辣椒、盐自动归入 matchedIngredients（所需用料），仅蒜瓣留在缺少清单
-        assertEquals(listOf("蒜瓣 3粒"), out.missingIngredients)
+        assertTrue(out.missingIngredients.isEmpty())
+        assertEquals(100, out.matchPercent)
+        assertEquals(1, out.primaryTotal)
+        assertTrue("蒜瓣 3粒" in out.matchedIngredients)
         assertTrue(out.matchedIngredients.any { it.contains("食用油") })
         assertTrue(out.matchedIngredients.any { it.contains("干辣椒") })
         assertTrue(out.matchedIngredients.any { it.contains("盐") })
@@ -381,7 +386,7 @@ class LingChuCoreUnitTest {
     }
 
     @Test
-    fun ragUnlockModeAndTastePreferenceWeightWork() {
+    fun ragCoverageAndTastePreferenceWork() {
         val kb = listOf(
             KbRecipe(
                 id = "k1",
@@ -427,19 +432,19 @@ class LingChuCoreUnitTest {
         val tasteSummary = TasteProfileAnalyzer.summarize(emptyList(), manual)
         assertEquals("酸甜", tasteSummary.topFlavors.first().first)
 
-        // 2. 补料解锁模式：手头只有「番茄、青椒」，仅召回缺 1~2 样主配菜的新菜（不召回过敏花生）
-        val unlockHits = engine.retrieveForRecommend(
+        // 2. 同等主料匹配度下按口味排序，排除过敏项。
+        val hits = engine.retrieveForRecommend(
             ingredients = listOf(IngredientInput("番茄"), IngredientInput("青椒")),
             profile = UserProfile(allergens = listOf("花生")),
-            comboMode = MealComboMode.UNLOCK_NEW,
+            comboMode = MealComboMode.SINGLE,
             tasteSummary = tasteSummary
         )
-        assertTrue(unlockHits.isNotEmpty())
-        assertTrue(unlockHits.none { it.recipe.title.contains("花生") })
-        assertTrue(unlockHits.all { it.missingCoreIngredients.size in 1..2 })
+        assertTrue(hits.isNotEmpty())
+        assertTrue(hits.none { it.recipe.title.contains("花生") })
+        assertTrue(hits.all { it.matchedIngredients.size == 1 && it.missingCoreIngredients.size == 1 })
         // 因用户偏爱「酸甜 + 焖炖」，「番茄炖牛腩」在同为缺 1 样的候选中排在最前
-        assertEquals("番茄炖牛腩", unlockHits.first().recipe.title)
-        assertEquals(listOf("牛腩"), unlockHits.first().missingCoreIngredients)
+        assertEquals("番茄炖牛腩", hits.first().recipe.title)
+        assertEquals(listOf("牛腩"), hits.first().missingCoreIngredients)
 
         // 3. 主厨问答 RAG 检索
         val chefHits = engine.retrieveForChefAsk("番茄炒蛋鸡蛋怎么炒更嫩", "番茄炒蛋", UserProfile())
@@ -490,7 +495,7 @@ class LingChuCoreUnitTest {
         // 但仅海鲜过敏时，不含真鱼的素鱼香茄子仍应放行
         assertTrue(SafetyFilter.isRecipeSafeForProfile(yuxiangEggplant, seafoodProfile))
 
-        // 3. RAG 预过滤必须覆盖 quantities 字段（如配比里的花生油），且补料解锁严控 1~2 样
+        // 3. 缺三种仍可展示，配比里的花生油仍须排除。
         val engine = RecipeRagEngine(
             listOf(
                 KbRecipe(
@@ -513,9 +518,10 @@ class LingChuCoreUnitTest {
         val peanutSafeHits = engine.retrieveForRecommend(
             ingredients = listOf(IngredientInput("土豆")),
             profile = UserProfile(allergens = listOf("花生")),
-            comboMode = MealComboMode.UNLOCK_NEW
+            comboMode = MealComboMode.SINGLE
         )
-        assertTrue(peanutSafeHits.isEmpty())
+        assertEquals("miss3", peanutSafeHits.single().recipe.id)
+        assertEquals(listOf("牛肉", "胡萝卜", "洋葱"), peanutSafeHits.single().missingCoreIngredients)
 
         // 4. 流式解析：支持 finish_reason=stop / length / content_filter
         val stopEv = ResponsesProtocolParser.parseStreamEvent(

@@ -80,6 +80,125 @@
       "title": "ChefAskResponse",
       "type": "object"
     },
+    "DishGenerationRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "search": {
+          "$ref": "#/defs/DishSearchRequest"
+        },
+        "ideas": {
+          "items": {
+            "$ref": "#/defs/DishIdea"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Ideas",
+          "type": "array"
+        }
+      },
+      "required": [
+        "search",
+        "ideas"
+      ],
+      "title": "DishGenerationRequest",
+      "type": "object"
+    },
+    "DishIdea": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "main": {
+          "maxLength": 24,
+          "minLength": 1,
+          "title": "Main",
+          "type": "string"
+        },
+        "method": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "main",
+        "method",
+        "reason"
+      ],
+      "title": "DishIdea",
+      "type": "object"
+    },
+    "DishIdeasResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "ideas": {
+          "items": {
+            "$ref": "#/defs/DishIdea"
+          },
+          "maxItems": 5,
+          "title": "Ideas",
+          "type": "array"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ideas",
+        "request_id"
+      ],
+      "title": "DishIdeasResponse",
+      "type": "object"
+    },
+    "DishSearchRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "ingredients": {
+          "items": {
+            "$ref": "#/defs/Ingredient"
+          },
+          "maxItems": 40,
+          "title": "Ingredients",
+          "type": "array"
+        },
+        "profile": {
+          "$ref": "#/defs/UserProfile"
+        },
+        "taste_preferences": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Taste Preferences",
+          "type": "array"
+        }
+      },
+      "required": [
+        "query",
+        "profile"
+      ],
+      "title": "DishSearchRequest",
+      "type": "object"
+    },
     "ErrorDetail": {
       "additionalProperties": false,
       "properties": {
@@ -325,6 +444,7 @@
           "type": "string"
         },
         "tip": {
+          "default": "",
           "title": "Tip",
           "type": "string"
         },
@@ -337,15 +457,14 @@
               "type": "null"
             }
           ],
+          "default": null,
           "title": "Timer Seconds"
         }
       },
       "required": [
         "id",
         "title",
-        "instruction",
-        "tip",
-        "timer_seconds"
+        "instruction"
       ],
       "title": "RecipeStep",
       "type": "object"

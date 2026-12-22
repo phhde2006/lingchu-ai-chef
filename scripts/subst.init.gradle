@@ -1,0 +1,14 @@
+// Windows subst creates a virtual root at android/. Point the two shared inputs at the real repo.
+def contractsDir = new File(System.getenv('LC_SHARED_CONTRACTS'))
+assert new File(contractsDir,'food/lingchu-rules.json').isFile()
+assert new File(contractsDir,'fixtures/kitchen-names.json').isFile()
+gradle.beforeProject { p ->
+    if (p.path == ':app') {
+        p.pluginManager.withPlugin('com.android.application') {
+            p.androidComponents.finalizeDsl { d ->
+                d.sourceSets.getByName('main').resources.setSrcDirs([p.file('src/main/resources'), new File(contractsDir,'food')])
+                d.sourceSets.getByName('test').resources.setSrcDirs([p.file('src/test/resources'), new File(contractsDir,'fixtures')])
+            }
+        }
+    }
+}

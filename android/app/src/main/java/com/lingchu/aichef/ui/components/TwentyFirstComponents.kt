@@ -517,7 +517,7 @@ fun InteractiveTagPill(
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = fg
         )
     }
@@ -588,7 +588,7 @@ fun PulsingStatusPill(
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = dotColor,
             maxLines = 1
         )
@@ -667,7 +667,7 @@ fun GeminiChefAvatar(
     Box(modifier = modifier.size(size)) {
         Image(
             painter = painterResource(id = R.drawable.img_gemini_chef),
-            contentDescription = "灵厨 Gemini 煎蛋形象",
+            contentDescription = "灵厨",
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()

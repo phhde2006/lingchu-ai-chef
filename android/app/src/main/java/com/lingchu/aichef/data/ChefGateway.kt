@@ -12,5 +12,7 @@ interface ChefGateway {
         excludeTitles: List<String> = emptyList(),
         tasteSummary: TastePreferenceSummary? = null
     ): Result<List<Recipe>>
+    suspend fun suggestDishes(search: DishSearchRequest): List<DishIdea>
+    suspend fun generateDishes(request: DishGenerationRequest): List<Recipe>
     fun streamChefAsk(request: ChefAskRequest): Flow<StreamEvent>
 }

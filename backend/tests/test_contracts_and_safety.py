@@ -125,10 +125,11 @@ def test_safety_allergen_boundaries_and_false_positives():
         calories_kcal=220,
         match_percent=10,
         matched_ingredients=["茄子 2根"],
-        missing_ingredients=["泡椒", "蒜末"],
+        missing_ingredients=["红椒", "蒜末"],
         substitutions=[
-            Substitution(missing="蒜末", substitute="香菜", note="违规替代应被移除"),
-            Substitution(missing="蒜末", substitute="葱花", note="增香"),
+            Substitution(missing="红椒", substitute="香菜", note="违规替代应被移除"),
+            Substitution(missing="红椒", substitute="青椒", note="安全替代"),
+            Substitution(missing="蒜末", substitute="葱花", note="调味不补买"),
         ],
         steps=[RecipeStep(id=1, title="烧茄子", instruction="下茄子翻炒入味", tip="少油更健康", timer_seconds=120)],
     )
@@ -153,8 +154,9 @@ def test_safety_allergen_boundaries_and_false_positives():
     )
     assert len(res) == 1
     assert res[0].id == "ok1"
-    assert res[0].match_percent == 33  # 1 matched / (1 matched + 2 missing)
-    assert [s.substitute for s in res[0].substitutions] == ["葱花"]
+    assert res[0].match_percent == 50
+    assert res[0].missing_ingredients == ["红椒"]
+    assert [s.substitute for s in res[0].substitutions] == ["青椒"]
     assert contains_allergen_term("建议加一点花生酱提香", ["花生"]) is True
     assert contains_allergen_term("roasted eggplant", ["egg"]) is False
 
@@ -187,12 +189,14 @@ def test_safety_allergen_boundaries_and_false_positives():
         available_ingredients=[Ingredient(name="包菜")],
     )
     assert len(staple_res) == 1
-    assert staple_res[0].missing_ingredients == ["蒜瓣"]
+    assert staple_res[0].missing_ingredients == []
+    assert staple_res[0].match_percent == 100
+    assert "蒜瓣" in staple_res[0].matched_ingredients
     assert "食用油 2勺" in staple_res[0].matched_ingredients
     assert "干辣椒 3个" in staple_res[0].matched_ingredients
 
 
-def test_rag_kb_loading_unlock_mode_and_allergen_safety():
+def test_rag_kb_loading_partial_matches_and_allergen_safety():
     from app.rag import load_kb, retrieve_for_chef_ask, retrieve_for_recommend
 
     kb = load_kb()
@@ -207,16 +211,18 @@ def test_rag_kb_loading_unlock_mode_and_allergen_safety():
         equipment=["炒锅"],
         max_minutes=30,
     )
-    unlock_hits = retrieve_for_recommend(
+    hits = retrieve_for_recommend(
         ingredients=[Ingredient(name="鸡蛋"), Ingredient(name="土豆")],
         profile=profile,
-        combo_mode="补料解锁",
+        combo_mode="随心单菜",
         taste_preferences=["口味:酸甜", "做法:快炒"],
-        top_k=5,
+        top_k=610,
     )
-    assert len(unlock_hits) >= 1
-    assert all(1 <= len(h.missing_core_ingredients) <= 2 for h in unlock_hits)
-    assert all("花生" not in h.recipe.title for h in unlock_hits)
+    assert len(hits) >= 1
+    assert all(h.matched_ingredients for h in hits)
+    assert any(not h.missing_core_ingredients for h in hits)
+    assert any(len(h.missing_core_ingredients) >= 3 for h in hits)
+    assert all("花生" not in h.recipe.title for h in hits)
 
     # 显式忌口「鱼香茄子」不得被惯用语豁免，耗油异写不得绕过海鲜过敏原
     assert contains_allergen_term("鱼香茄子", ["鱼香茄子"]) is True
@@ -227,6 +233,9 @@ def test_rag_kb_loading_unlock_mode_and_allergen_safety():
 
 
 def test_lan_token_and_body_size_and_validation_guards(monkeypatch: pytest.MonkeyPatch):
+    # Resolve the dependency locally before FastAPI validates the invalid bodies.
+    monkeypatch.setenv("AI_CHEF_BASE_URL", "http://127.0.0.1:1/v1")
+    monkeypatch.setenv("AI_CHEF_API_KEY", "fixture-never-sent")
     client = TestClient(app)
 
     # 1. healthz 正常

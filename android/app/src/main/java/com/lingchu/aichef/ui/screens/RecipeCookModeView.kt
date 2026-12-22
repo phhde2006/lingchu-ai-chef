@@ -14,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,9 +77,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lingchu.aichef.data.Recipe
+import com.lingchu.aichef.data.RecipePortions
+import com.lingchu.aichef.data.isSeasoning
 import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.data.SavedTimer
+import com.lingchu.aichef.data.StepDuration
 import com.lingchu.aichef.ui.StepTimerState
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.CraftTextField
@@ -87,6 +92,7 @@ import com.lingchu.aichef.ui.theme.LingChuDesign
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RecipeCookModeView(
     vm: MainViewModel,
@@ -99,6 +105,8 @@ internal fun RecipeCookModeView(
     val context = LocalContext.current
     val view = LocalView.current
     val activeStepId by vm.activeStepId.collectAsStateWithLifecycle()
+    val basket by vm.ingredients.collectAsStateWithLifecycle()
+    val omitted by vm.omitted.collectAsStateWithLifecycle()
     val timers by vm.stepTimers.collectAsStateWithLifecycle()
     val timerMessage by vm.timerMessage.collectAsStateWithLifecycle()
     val autoSpeak by vm.autoSpeakSteps.collectAsStateWithLifecycle()
@@ -361,11 +369,21 @@ internal fun RecipeCookModeView(
                 item(key = "ingredients") {
                     val uri = androidx.compose.ui.platform.LocalUriHandler.current
                     val url = remember(recipe.ragSource) { vm.sourceUrl(recipe) }
+                    val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
                     BentoCard(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("用料", color = t.textPrimary, style = MaterialTheme.typography.titleSmall)
-                        Text((recipe.matchedIngredients + recipe.missingIngredients).joinToString(" · "),
-                            color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
-                        if (recipe.missingIngredients.isNotEmpty()) {
+                        Text(portions.heading, color = t.textPrimary, style = MaterialTheme.typography.titleSmall)
+                        val (seasonings, mains) = remember(recipe) {
+                            (recipe.matchedIngredients + recipe.missingIngredients).partition(recipe::isSeasoning)
+                        }
+                        if (mains.isNotEmpty()) {
+                            Text(mains.joinToString(" · ", transform = portions::ingredient),
+                                color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (seasonings.isNotEmpty()) {
+                            Text("常备与调味（免计分）  " + seasonings.joinToString(" · ", transform = portions::ingredient),
+                                color = t.textSecondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (recipe.missingIngredients.isNotEmpty() && basket.any { it.id !in omitted }) {
                             Text("还缺 " + recipe.missingIngredients.joinToString("、"), color = t.amber,
                                 style = MaterialTheme.typography.bodySmall)
                         }
@@ -381,10 +399,11 @@ internal fun RecipeCookModeView(
                 itemsIndexed(recipe.steps, key = { _, s -> "${recipe.id}_step_${s.id}" }) { idx, step ->
                     val isCurrent = activeStepId == step.id
                     val timerKey = remember(recipe.title, recipe.steps, step.id) {
-                        if (step.timerSeconds != null) SavedTimer.keyFor(recipe, step.id) else null
+                        SavedTimer.keyFor(recipe, step.id)
                     }
-                    val savedTimer = timerKey?.let { timers[it] }
-                    val timerState = step.timerSeconds?.let { sec -> savedTimer ?: StepTimerState(sec, sec) }
+                    val savedTimer = timers[timerKey]
+                    val timerSeconds = savedTimer?.totalSeconds ?: step.timerSeconds
+                    val timerState = savedTimer ?: timerSeconds?.let { StepTimerState(it, it) }
 
                     BentoCard(
                         onClick = { vm.selectStep(step.id) },
@@ -414,7 +433,7 @@ internal fun RecipeCookModeView(
                                         text = "STEP ${idx + 1}",
                                         fontFamily = FontFamily.Monospace,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontWeight = FontWeight.Bold,
                                         color = if (isCurrent) t.accentPrimary else t.textMuted
                                     )
                                 }
@@ -529,13 +548,13 @@ internal fun RecipeCookModeView(
                             }
                         }
 
-                        if (step.timerSeconds == null &&
-                            com.lingchu.aichef.data.StepDuration.read(step) == com.lingchu.aichef.data.StepDuration.Manual) {
-                            Text("这一步含区间或多段时长，请按步骤分开计时。", color = t.amber,
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                        // 等宽数字倒计时器舱（到点同步震动 + 响铃提示音）
-                        if (step.timerSeconds != null && step.timerSeconds > 0 && timerState != null) {
+                        if (timerState == null || timerSeconds == null) {
+                            ManualStepTimer(
+                                stepTitle = step.title,
+                                multipleTimes = remember(step) { StepDuration.read(step) == StepDuration.Manual },
+                                onStart = { seconds -> vm.toggleStepTimer(recipe, step.id, seconds) }
+                            )
+                        } else {
                             val min = timerState.remainingSeconds / 60
                             val sec = timerState.remainingSeconds % 60
                             val formatted = "%02d:%02d".format(min, sec)
@@ -559,12 +578,13 @@ internal fun RecipeCookModeView(
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Row(
+                                        modifier = Modifier.align(Alignment.CenterVertically),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
@@ -577,7 +597,7 @@ internal fun RecipeCookModeView(
                                             text = if (timerState.finished) "时间到！" else formatted,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 22.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            fontWeight = FontWeight.Bold,
                                             color = if (timerState.finished) t.emerald else t.textPrimary
                                         )
                                     }
@@ -590,7 +610,7 @@ internal fun RecipeCookModeView(
                                                 .clip(playShape)
                                                 .background(t.primaryGradient, playShape)
                                                 .clickable(role = Role.Button) {
-                                                    vm.toggleStepTimer(recipe, step.id, step.timerSeconds)
+                                                    vm.toggleStepTimer(recipe, step.id, timerSeconds)
                                                 }
                                                 .padding(horizontal = 14.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -640,13 +660,14 @@ internal fun RecipeCookModeView(
                                         style = MaterialTheme.typography.labelSmall, color = t.textSecondary)
                                 }
                                 // 快捷按灶具火力微调计时 (-15s / +15s / +30s)
-                                Row(
+                                FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
                                         text = "微调",
+                                        modifier = Modifier.align(Alignment.CenterVertically),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = t.textMuted
                                     )
@@ -658,7 +679,7 @@ internal fun RecipeCookModeView(
                                                 .background(t.cardSurface, adjShape)
                                                 .border(1.dp, t.borderHairline, adjShape)
                                                 .clickable(role = Role.Button) {
-                                                    vm.adjustStepTimer(recipe, step.id, step.timerSeconds, delta)
+                                                    vm.adjustStepTimer(recipe, step.id, timerSeconds, delta)
                                                 }
                                                 .padding(horizontal = 9.dp, vertical = 4.dp)
                                         ) {

@@ -1,6 +1,12 @@
 # 「灵厨 (LingChu)」项目汇报文档
 
-> 本文保留早期架构和验收记录。当前开发版 v1.5.0 请看 [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) 和 [回归记录](docs/verification-1.5.md)。
+> [灵厨 v1.5.0 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/tag/v1.5.0) 面向 Android 10 及以上系统，版本代码为 10。家常菜和 AI 菜谱共用跟做页。在线生成统一要求短标题、火候、操作、贴士和单步计时。离线 AI 原创菜共 75 道，225 步均有贴士，142 步带计时预设。没有预设的步骤也可临时设时，原菜谱和收藏保持不变。
+
+> 桌面名统一为「灵厨」。中文显示与自定义 API 在 Android 15 模拟器及本机模拟服务通过抽查。真实服务与真机见 LC-50。
+
+> 搜菜更新。输入时查本地，确认搜索可让 AI 先选菜名再写完整跟做卡。原有「本餐」两种模式保留。当前测试证据见 [HANDOFF.md](HANDOFF.md)。
+
+> 本文保留早期架构和验收记录。v1.5.0 正式版有 610 条检索参考、272 道离线跟做菜和 897 张食材图。「推荐菜品」与「AI 定制」按主料种类核对，缺料只提醒和计分，用量只供参考。最新验收见[项目交接](HANDOFF.md)。见 [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)、[合并验证](docs/verification-1.5-local.md)及[早期回归](docs/verification-1.5.md)。
 
 > 本文档为「灵厨 (LingChu)」AI 厨房智能助手的中文项目汇报，涵盖架构设计、文件职责、核心调用链、测试验证、运行日志排查与迭代修改记录。
 
@@ -17,7 +23,7 @@ flowchart TD
         VM["MainViewModel<br/>状态机 · 毫秒级计时器 · 配置草稿 · 详情会话守卫"]
         Prefs["PreferencesRepository & CredentialStore<br/>DataStore 原子持久化 · Android Keystore 硬件加密"]
         Safety_K["SafetyFilter & RecipeNormalizer<br/>NFKC 规范化 · 过敏原/忌口硬拦截 · 火候/计时清洗"]
-        RAG_K["RecipeRagEngine & TasteProfileAnalyzer<br/>374 道离线食谱检索 · 爱吃口味画像"]
+        RAG_K["RecipeRagEngine & TasteProfileAnalyzer<br/>610 条检索参考 · 272 道跟做 · 爱吃口味画像"]
         GW_Local["LocalBackendGateway<br/>OkHttp + SSE"]
         GW_Direct["DirectResponsesGateway<br/>Responses / Chat Completions 双协议兼容"]
     end
@@ -74,7 +80,7 @@ flowchart TD
 | `ui/components/FeatureInfoComponents.kt` | 独立通用功能介绍组件（`FeatureInfoButton` / `FeatureInfoDialog` / `FeatureGuideItem`），以紧凑 `ⓘ` 按钮按需弹窗展示规则、安全机制与配置指南。 |
 | `data/Models.kt` | 全量领域模型与纯函数变更集：`UserProfile`、`Recipe`、`TasteProfileAnalyzer`、`RecipeNormalizer`、`ShoppingListMutations`、`MealComboMutations` 等。 |
 | `data/SafetyFilter.kt` | 客户端安全拦截层：NFKC 规范化、过敏原衍生词（如酪蛋白、蚝油/耗油）拦截、常备油盐调料归类及匹配度重算。 |
-| `data/RecipeRagEngine.kt` | 客户端离线食谱 RAG 引擎，支持普通荐菜、补料解锁（卡 1~2 样主配菜）、爱吃口味加权及主厨问答检索。 |
+| `data/RecipeRagEngine.kt` | 在已选主料中检索家常菜，按主料匹配度排序，支持 AI 参考、口味偏好及主厨问答。 |
 | `data/DirectResponsesGateway.kt` | 直连 API 网关，支持 `Responses` 与 `Chat Completions` 协议探测缓存、极速/深度思考切换及流式取消传播。 |
 | `data/LocalBackendGateway.kt` | 本地/局域网后端网关，支持可取消 HTTP 请求及标准 SSE 事件流消费。 |
 | `data/PreferencesRepository.kt` & `CredentialStore.kt` | 线程安全的 DataStore 原子读写与基于 `AtomicFile` + Android Keystore 的硬件加密凭据存储。 |
@@ -121,7 +127,7 @@ flowchart TD
   - 配置强制 HTTPS（本机回环除外）与局域网绑定无 Token 拒绝；
   - 图片旋转压缩与损坏字节流拦截（`400 invalid_image`）；
   - 过敏原词边界（`egg` 不误杀 `eggplant`、`酪蛋白`/`耗油` 准确拦截、显式忌口不触发惯用语豁免）与常备调料归类；
-  - 离线 RAG 知识库加载（>=300 道）、补料解锁（严格 1~2 样主配菜）及主厨问答检索；
+  - 离线食谱检索、缺少多种主料的保留与排序、主厨问答检索。
   - 局域网 Token 鉴权（含非 ASCII 原始字节 Token 安全返回 `401`）、请求体 256 KiB 截断（`413`）与空参数拦截（`422`）；
   - `describe_preference_match` 口味/做法命中格式化及 `/api/v1/recipes/recommend` 路由注入端到端 `preference_match` + `rag_source` 回填校验。
 - **执行命令**：

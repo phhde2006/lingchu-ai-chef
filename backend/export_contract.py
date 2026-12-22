@@ -7,6 +7,7 @@ from pydantic.json_schema import models_json_schema
 from app.models import (
     ChefAskRequest, ChefAskResponse, ErrorResponse, HealthResponse,
     RecognizeResponse, RecommendRequest, RecommendResponse,
+    DishSearchRequest, DishIdeasResponse, DishGenerationRequest,
 )
 
 TARGET = Path(__file__).resolve().parents[1] / "contracts" / "api-v1.schema.json"
@@ -14,7 +15,8 @@ TARGET = Path(__file__).resolve().parents[1] / "contracts" / "api-v1.schema.json
 
 def export() -> dict:
     models = [ChefAskRequest, ChefAskResponse, ErrorResponse, HealthResponse,
-              RecognizeResponse, RecommendRequest, RecommendResponse]
+              RecognizeResponse, RecommendRequest, RecommendResponse,
+              DishSearchRequest, DishIdeasResponse, DishGenerationRequest]
     _, document = models_json_schema(
         [(model, "validation") for model in models], ref_template="#/defs/{model}"
     )

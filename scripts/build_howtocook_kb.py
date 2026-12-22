@@ -244,23 +244,9 @@ def main() -> None:
                 recipes.append(rec)
                 idx += 1
 
-    payload = {
-        "source": "Anduin2017/HowToCook",
-        "license": "Unlicense",
-        "count": len(recipes),
-        "recipes": recipes,
-    }
+    from build_kitchen import rebuild
 
-    repo_root = Path(__file__).resolve().parent.parent
-    targets = [
-        repo_root / "android" / "app" / "src" / "main" / "assets" / "recipes_kb.json",
-        repo_root / "backend" / "data" / "recipes_kb.json",
-    ]
-    serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    for target in targets:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(serialized, encoding="utf-8")
-        print(f"Wrote {target} ({len(recipes)} recipes, {len(serialized.encode('utf-8')) / 1024:.1f} KB)")
+    rebuild(write=True, originals=recipes)
 
 
 if __name__ == "__main__":

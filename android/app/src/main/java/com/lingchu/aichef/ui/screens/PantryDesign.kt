@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,8 +70,9 @@ internal val pantryColors: PantryColors
     @Composable get() = if (LingChuDesign.tokens.isDark) night else day
 
 // Small, local subsets of Noto Serif SC for fixed labels. User text uses the system fallback.
-internal val pantryTitle = FontFamily(Font(R.font.pantry_display))
-internal val pantryText = FontFamily(Font(R.font.pantry_text))
+// Match the actual font weights so Compose does not add synthetic bold to the bundled faces.
+internal val pantryTitle = FontFamily(Font(R.font.pantry_display, weight = FontWeight(710)))
+internal val pantryText = FontFamily(Font(R.font.pantry_text, weight = FontWeight(555)))
 
 @Composable
 internal fun PantryHeader(
@@ -86,9 +88,10 @@ internal fun PantryHeader(
         health.checking -> "检测中"
         health.modelVerified -> "模型已验证"
         health.connected == true -> "服务已连接"
+        health.connected == false -> "连接未通过"
         else -> "本地可用"
     }
-    val statusColor = c.active
+    val statusColor = if (health.connected == false) c.warning else c.active
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GeminiChefAvatar(size = 41.dp, cornerRadius = 13.dp)
@@ -170,8 +173,10 @@ private fun RowScope.CaptureOption(label: String, symbol: ImageVector, enabled: 
             .heightIn(min = 53.dp).padding(horizontal = 5.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(symbol, null, Modifier.size(26.dp), tint = color)
-        Spacer(Modifier.width(9.dp))
+        if (LocalDensity.current.fontScale <= 1.15f) {
+            Icon(symbol, null, Modifier.size(26.dp), tint = color)
+            Spacer(Modifier.width(9.dp))
+        }
         Text(label, color = color, fontFamily = pantryTitle, fontSize = 16.sp, lineHeight = 21.sp)
     }
 }
@@ -195,10 +200,10 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
             verticalAlignment = Alignment.CenterVertically
         ) {
             MealRoute.entries.forEach { route ->
-                val primary = route == MealRoute.READY
+                val primary = route == MealRoute.RECOMMENDED
                 val tint = if (primary) Color.White else c.active
                 Row(
-                    Modifier.weight(if (primary) 1.32f else 1f).heightIn(min = 52.dp)
+                    Modifier.weight(if (primary) 1.15f else 1f).heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(15.dp)).background(if (primary) c.button else c.wash)
                         .clickable(role = Role.Button) { onSelect(route) }.padding(vertical = 7.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
@@ -214,7 +219,7 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
     val label = when {
         busy -> "正在识别食材"
         mealSize > limit -> "请选择不超过 ${limit} 种食材"
-        mealSize == 0 -> "生成菜谱"
+        mealSize == 0 -> "选一样主料试试"
         else -> "生成菜谱（$mealSize）"
     }
     Row(

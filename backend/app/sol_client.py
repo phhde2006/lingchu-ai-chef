@@ -9,9 +9,10 @@ from pydantic import ValidationError
 
 from app.config import MODEL_NAME, REASONING_EFFORT, Settings, load_settings
 from app.errors import ServiceError, upstream_failure
-from app.models import RecognitionResult, RecommendationResult
+from app.models import DishIdeas, RecognitionResult, RecommendationResult, Recipe, DishIdea, SearchRecipes
+from app.search import SEARCH_RULES
 
-T = TypeVar("T", RecognitionResult, RecommendationResult)
+T = TypeVar("T", RecognitionResult, RecommendationResult, DishIdeas)
 
 MAX_UPSTREAM_RESPONSE_BYTES = 1_048_576  # 1 MiB
 TOTAL_REQUEST_TIMEOUT_SECONDS = 95.0
@@ -247,7 +248,8 @@ class SolClient:
         model_cls: type[T],
         image: str | None = None,
     ) -> T:
-        schema = RECOGNIZE_SCHEMA if model_cls is RecognitionResult else RECOMMEND_SCHEMA
+        schema = {RecognitionResult: RECOGNIZE_SCHEMA, RecommendationResult: RECOMMEND_SCHEMA,
+                  SearchRecipes: RECOMMEND_SCHEMA, DishIdeas: SEARCH_RULES["ideasFormat"]}[model_cls]
         payload = {
             "model": MODEL_NAME,
             "reasoning": {"effort": REASONING_EFFORT},
@@ -260,6 +262,19 @@ class SolClient:
             raise ServiceError(502, "invalid_model_output", "模型返回内容为空，请重试。", True)
         try:
             raw_obj = json.loads(text)
+            # Search returns independent cards. Preserve valid siblings if one row is malformed.
+            if model_cls in (DishIdeas, SearchRecipes):
+                key, item, limit = ("ideas", DishIdea, 5) if model_cls is DishIdeas else ("recipes", Recipe, 3)
+                if isinstance(raw_obj, dict) and isinstance(raw_obj.get(key), list):
+                    valid = []
+                    for row in raw_obj[key][:limit]:
+                        try:
+                            valid.append(item.model_validate(row))
+                        except ValidationError:
+                            continue
+                    if raw_obj[key] and not valid:
+                        raise ValueError("invalid search response")
+                    raw_obj[key] = valid
             return model_cls.model_validate(raw_obj)
         except (ValueError, ValidationError) as exc:
             raise ServiceError(502, "invalid_model_output", "模型输出未通过契约校验。", True) from exc

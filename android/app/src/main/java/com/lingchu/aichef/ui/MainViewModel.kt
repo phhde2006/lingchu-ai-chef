@@ -35,6 +35,7 @@ import com.lingchu.aichef.data.MealRules
 import com.lingchu.aichef.data.ShoppingAmount
 import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.data.MealComboMode
+import com.lingchu.aichef.data.primaryCount
 import com.lingchu.aichef.data.MealComboMutations
 import com.lingchu.aichef.data.PersistedIngredient
 import com.lingchu.aichef.data.PantryCatalog
@@ -80,7 +81,16 @@ data class EditableIngredient(
     val amount: String = "",
     val category: String = "其他",
     val needsReview: Boolean = false
-)
+) {
+    // Preserve old notes on disk for the same item, without treating them as current stock.
+    fun renamed(clean: String): EditableIngredient {
+        val same = PantryCatalog.identity(name) == PantryCatalog.identity(clean)
+        return copy(name = clean, amount = if (same) amount else "",
+            category = if (same) category else "手动", needsReview = false)
+    }
+
+    fun forRecommendation() = IngredientInput(name = name)
+}
 
 data class StepTimerState(
     val totalSeconds: Int,
@@ -91,6 +101,16 @@ data class StepTimerState(
 )
 
 object StepTimerLogic {
+    /** Blank fields mean zero. Match the same limits as saved and model-provided timers. */
+    fun customSeconds(minutes: String, seconds: String): Int? {
+        if (minutes.length > 3 || seconds.length > 2 ||
+            minutes.any { it !in '0'..'9' } || seconds.any { it !in '0'..'9' }) return null
+        val m = minutes.toIntOrNull() ?: 0
+        val s = seconds.toIntOrNull() ?: 0
+        if (s >= 60) return null
+        return (m * 60 + s).takeIf { it in 1..14400 }
+    }
+
     private const val MIN_ADJUST_MILLIS = 5_000L
     private const val MAX_ADJUST_MILLIS = 14_400_000L
 
@@ -202,7 +222,7 @@ data class ConnectionConfigDraft(
 }
 
 enum class MealRoute(val label: String) {
-    READY("现在就能做"), ONE_MORE("再买一样"), AI("AI 定制")
+    RECOMMENDED("推荐菜品"), AI("AI 定制")
 }
 
 enum class AppTab(val label: String) {
@@ -372,10 +392,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         RecipeNormalizer.normalizeRecipes(saved).map { MealRules.reconcile(it, keys) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    private fun currentRecommendations(recipes: List<Recipe>, keys: Set<String>): List<Recipe> {
+        val matched = recipes.map { MealRules.reconcile(it, keys) }.filter { it.primaryCount > 0 }
+        return MealRules.arrange(matched, _resultMode.value, limit = recipes.size)
+    }
+
     private fun refreshInventory() {
         val keys = selectedKeys()
         fun refresh(recipe: Recipe) = MealRules.reconcile(recipe, keys)
-        _recipes.update { it.map(::refresh) }
+        _recipes.update { currentRecommendations(it, keys) }
         _selectedComboRecipes.update { it.map(::refresh) }
         _activeRecipe.update { it?.let(::refresh) }
         _activeChatRecipe.update { it?.let(::refresh) }
@@ -404,15 +429,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val recommending: StateFlow<Boolean> = _recommending.asStateFlow()
 
     private val _recipes = MutableStateFlow<List<Recipe>>(emptyList())
-    val recipes: StateFlow<List<Recipe>> = _recipes.asStateFlow()
+    private val shownLocalTitles = linkedSetOf<String>()
     private val dismissedRecipeTitles = linkedSetOf<String>()
 
-    private val _mealRoute = MutableStateFlow(MealRoute.READY)
+    private val _mealRoute = MutableStateFlow(MealRoute.RECOMMENDED)
     val mealRoute = _mealRoute.asStateFlow()
+    private val resultRoute = MutableStateFlow(MealRoute.RECOMMENDED)
+    // Switching to AI opens the controls only. Do not relabel local cards or send an AI request.
+    val recipes = combine(_recipes, _mealRoute, resultRoute) { cards, selected, source ->
+        if (selected == source) cards else emptyList()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val _mealHint = MutableStateFlow("")
     val mealHint = _mealHint.asStateFlow()
+    private val _aiUnavailable = MutableStateFlow(false)
+    val aiUnavailable = _aiUnavailable.asStateFlow()
 
     fun sourceUrl(recipe: Recipe) = ragEngine.sourceUrl(recipe.ragSource)
+
+    internal val dishSearch = DishSearchController(viewModelScope, { ragEngine }, {
+        SearchKitchen(
+            (profileState.value as? ProfileLoadState.Ready)?.profile?.takeIf { pendingProfileEdits == 0 },
+            _ingredients.value.filterNot { it.id in _omitted.value }.map { it.forRecommendation() },
+            tastePreferenceSummary.value.takeIf { useTasteWeight.value && !it.isEmpty },
+            connectionConfig.value
+        )
+    }, ::gatewayFor, ::connectionHint)
 
     private val _resultMode = MutableStateFlow(MealComboMode.SINGLE)
     val resultMode = _resultMode.asStateFlow()
@@ -480,6 +521,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch { restoreTimers() }
+        viewModelScope.launch {
+            combine(profileState, ingredients, omitted, connectionConfig, useTasteWeight) { _, _, _, _, _ -> Unit }
+                .collect { dishSearch.refresh() }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             _homeRecipeCount.value = ragEngine.homeCount
             _ragRecipeCount.value = ragEngine.size
@@ -507,15 +552,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val (mode, savedRecipes) = prefs.loadRecentRecipes()
             val current = profileState.first { it !is ProfileLoadState.Loading } as? ProfileLoadState.Ready
             if (current != null && savedRecipes.isNotEmpty() && _recipes.value.isEmpty() && recommendGen.get() == 0L) {
-                _resultMode.value = mode
-                _mealRoute.value = if (savedRecipes.all { it.ragSource.startsWith("离线") }) {
-                    if (mode == MealComboMode.UNLOCK_NEW) MealRoute.ONE_MORE else MealRoute.READY
-                } else MealRoute.AI
-                _selectedComboMode.value = mode
-                val keys = selectedKeys()
-                _recipes.value = savedRecipes.filter {
-                    SafetyFilter.isRecipeSafeForProfile(it, current.profile) && MealRules.allowed(it, current.profile, mode)
-                }.map { MealRules.reconcile(it, keys) }
+                val isLocal = savedRecipes.all { it.ragSource.startsWith("离线") }
+                val restoredMode = if (isLocal) MealComboMode.SINGLE else mode
+                _resultMode.value = restoredMode
+                resultRoute.value = if (isLocal) MealRoute.RECOMMENDED else MealRoute.AI
+                _mealRoute.value = resultRoute.value
+                _selectedComboMode.value = restoredMode
+                _recipes.value = currentRecommendations(savedRecipes.filter {
+                    SafetyFilter.isRecipeSafeForProfile(it, current.profile) && MealRules.allowed(it, current.profile, restoredMode)
+                }, selectedKeys())
             }
         }
         viewModelScope.launch {
@@ -555,8 +600,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         _recipeError.value = null
         dismissedRecipeTitles.clear()
+        shownLocalTitles.clear()
         refreshInventory()
-        _mealHint.value = if (_recipes.value.isNotEmpty()) "上次菜谱已按本餐食材重新核对，份量请看配料表。" else ""
+        _aiUnavailable.value = false
+        _mealHint.value = if (_recipes.value.isNotEmpty()) "已按本餐食材更新，菜谱用量供参考。" else ""
         val omittedIds = _omitted.value
         val snapshot = _ingredients.value.map {
             PersistedIngredient(
@@ -622,7 +669,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val seen = _ingredients.value.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) }
         val newItems = additions.mapNotNull {
             if (it.name.isBlank() || !seen.add(it.key)) null else
-                EditableIngredient(name = it.name, amount = it.amount, category = "已购")
+                EditableIngredient(name = it.name, category = "已购")
         }
         if (newItems.isNotEmpty()) {
             _ingredients.value += newItems
@@ -840,12 +887,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .onSuccess { info ->
                     if (gen != healthGen.get()) return@onSuccess
                     val ms = SystemClock.elapsedRealtime() - start
-                    if (info.service.startsWith("direct-verified")) {
+                    if (info.service == "direct-reachable" && info.status == "limited") {
+                        _healthState.value = HealthBadgeState(
+                            connected = true,
+                            message = "接口已连接，测试回答达到长度上限。请试问主厨。"
+                        )
+                    } else if (info.service.startsWith("direct-verified")) {
                         _healthState.value = HealthBadgeState(
                             checking = false,
                             connected = true,
                             modelVerified = true,
-                            message = "模型已验证 (${info.reasoningEffort}) · ${info.model} (${ms}ms)"
+                            message = "模型已验证 · ${info.reasoningEffort} · ${info.model} · ${ms} 毫秒"
                         )
                     } else {
                         _healthState.value = HealthBadgeState(
@@ -942,7 +994,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** 返回 true 表示新增成功，false 表示为空或已存在同名项 */
-    fun addManualIngredient(name: String, amount: String = ""): Boolean {
+    fun addManualIngredient(name: String): Boolean {
         val clean = name.trim()
         if (clean.isEmpty() || clean.length > 40) return false
         var added = false
@@ -953,7 +1005,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 added = true
                 current + EditableIngredient(
                     name = clean,
-                    amount = amount.trim().take(30),
                     category = "手动",
                     needsReview = false
                 )
@@ -963,19 +1014,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return added
     }
 
-    fun updateIngredient(id: String, newName: String, newAmount: String): Boolean {
+    fun updateIngredient(id: String, newName: String): Boolean {
         val clean = newName.trim()
         if (clean.isEmpty() || clean.length > 40) return false
         val key = PantryCatalog.identity(clean)
         if (_ingredients.value.any { it.id != id && PantryCatalog.identity(it.name) == key }) return false
         _ingredients.update { list ->
             list.map {
-                if (it.id != id) it else it.copy(
-                    name = clean,
-                    amount = newAmount.trim().take(30),
-                    category = if (PantryCatalog.identity(it.name) == key) it.category else "手动",
-                    needsReview = false
-                )
+                if (it.id != id) it else it.renamed(clean)
             }
         }
         persistPantrySnapshot()
@@ -1037,41 +1083,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         persistRecentRecipesSnapshot()
     }
 
-    fun rerollRecipes(modeOverride: MealComboMode? = null) {
-        if (modeOverride != null) {
-            _selectedComboMode.value = modeOverride
-        }
-        if (_ingredients.value.isEmpty()) {
-            _scanNotice.value = "请先拍照识别或勾选食材，再为你重新选菜"
-            _selectedTab.value = AppTab.SCAN
+    fun selectMeals(route: MealRoute) {
+        dishSearch.edit("")
+        if (_recommending.value) return
+        if (route == MealRoute.RECOMMENDED) {
+            recommendRecipes(route)
             return
         }
-        val currentTitles = if (_selectedComboMode.value == _resultMode.value) _recipes.value.map { it.title } else emptyList()
-        recommendRecipes(
-            comboMode = _selectedComboMode.value,
-            excludeTitles = currentTitles,
-            route = _mealRoute.value
-        )
+        // Selecting a style is free. Only the explicit generate action below calls the gateway.
+        recommendGen.incrementAndGet()
+        _mealRoute.value = route
+        _recipeError.value = null
+        _aiUnavailable.value = false
+        _mealHint.value = ""
+        _recipesStaleNotice.value = null
+        _selectedTab.value = AppTab.RECIPES
+        closeRecipeDetail()
     }
 
-    fun selectMeals(route: MealRoute) {
-        val mode = when (route) {
-            MealRoute.ONE_MORE -> MealComboMode.UNLOCK_NEW
-            MealRoute.READY -> MealComboMode.SINGLE
-            MealRoute.AI -> _selectedComboMode.value
-        }
-        _selectedComboMode.value = mode
-        recommendRecipes(mode, route = route)
-    }
+    fun rerollRecipes() = recommendRecipes(_mealRoute.value, reroll = true)
 
-    fun recommendRecipes(
-        comboMode: MealComboMode = _selectedComboMode.value,
-        excludeTitles: List<String> = emptyList(),
-        route: MealRoute = _mealRoute.value
-    ) {
+    fun recommendRecipes(route: MealRoute = _mealRoute.value, reroll: Boolean = false) {
+        dishSearch.edit("")
+        val comboMode = if (route == MealRoute.AI) _selectedComboMode.value else MealComboMode.SINGLE
+        val excludeTitles = if (reroll && resultRoute.value == route && comboMode == _resultMode.value) {
+            _recipes.value.map { it.title }
+        } else emptyList()
         val currentIngredients = _ingredients.value.filterNot { it.id in _omitted.value }
         if (currentIngredients.size !in 1..RecommendationLimits.INGREDIENTS) {
-            _scanNotice.value = "请为这餐选择 1 至 40 种食材，其他食材会保留在篮中"
+            _scanNotice.value = if (currentIngredients.isEmpty()) "选一样主料试试" else
+                "这餐最多选择 40 种食材，其他食材会保留在篮中"
             _selectedTab.value = AppTab.SCAN
             return
         }
@@ -1098,22 +1139,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _recipeError.value = null
             _recipesStaleNotice.value = null
             _mealHint.value = ""
+            _aiUnavailable.value = false
             _mealRoute.value = route
             _selectedTab.value = AppTab.RECIPES
             closeRecipeDetail()
 
             try {
-                val inputs = currentIngredients.map {
-                    IngredientInput(name = it.name, amount = it.amount.ifBlank { null })
-                }
+                val inputs = currentIngredients.map { it.forRecommendation() }
                 val activeTasteSummary = if (useTasteWeight.value) {
                     tastePreferenceSummary.value.takeUnless { it.isEmpty }
                 } else {
                     null
                 }
                 val mergedExclude = RecommendationLimits.exclusions(excludeTitles, dismissedRecipeTitles)
-                val dismissedKeys = (excludeTitles + dismissedRecipeTitles).map(SafetyFilter::titleKey).toSet()
-                val useAi = route == MealRoute.AI
+                val seasoningsOnly = inputs.all { SafetyFilter.isDefaultPantryStaple(it.name) }
+                val useAi = route == MealRoute.AI && !seasoningsOnly
                 val remote = if (useAi && cfgSnapshot != null) withContext(Dispatchers.Default) {
                     gatewayFor(cfgSnapshot).recommendRecipes(
                         inputs, profSnapshot, comboMode, mergedExclude, activeTasteSummary
@@ -1122,51 +1162,62 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (gen != recommendGen.get()) return@launch
                 val online = remote?.getOrNull()
                 var hint = ""
-                var actualMode = comboMode
-                var actualRoute = route
+                val actualRoute = if (online != null) MealRoute.AI else MealRoute.RECOMMENDED
+                val actualMode = if (online != null) comboMode else MealComboMode.SINGLE
+                val continuing = actualRoute == route && excludeTitles.isNotEmpty()
+                val dismissed = dismissedRecipeTitles.toList()
+                val previous = if (continuing) shownLocalTitles + excludeTitles else emptySet()
+                var restarted = false
                 val candidates = if (online != null) {
                     markVerified(cfgSnapshot)
-                    online
+                    online.map { recipe ->
+                        recipe.copy(preferenceMatch = activeTasteSummary?.let {
+                            TasteProfileAnalyzer.describePreferenceMatch(recipe, it)
+                        }.orEmpty())
+                    }
                 } else {
                     if (useAi) {
                         val detail = remote?.exceptionOrNull()?.let(::connectionHint) ?: "请先检查连接配置"
-                        hint = "$detail。已切换到本地菜谱。"
+                        hint = "$detail。已返回本地推荐。"
+                    } else if (seasoningsOnly) {
+                        hint = "选一样主料试试。常备调味不参与评分。"
                     }
-                    val needed = if (comboMode == MealComboMode.UNLOCK_NEW) 1 else 0
-                    actualRoute = if (needed == 1) MealRoute.ONE_MORE else MealRoute.READY
                     withContext(Dispatchers.Default) {
-                        val matches = ragEngine.homeMeals(inputs, profSnapshot, comboMode, needed, dismissedKeys.toList())
-                        if (matches.isEmpty() && comboMode == MealComboMode.SINGLE && excludeTitles.isEmpty()) {
-                            val extra = ragEngine.homeMeals(inputs, profSnapshot, MealComboMode.UNLOCK_NEW, 1, dismissedKeys.toList())
-                            if (extra.isNotEmpty()) {
-                                hint += "现有食材还配不齐，以下各补一样就能做。"
-                                actualMode = MealComboMode.UNLOCK_NEW
-                                actualRoute = MealRoute.ONE_MORE
-                            }
-                            extra
-                        } else matches
+                        fun local(skip: Collection<String>) = ragEngine.homeMeals(
+                            inputs, profSnapshot, MealComboMode.SINGLE, dismissed + skip, activeTasteSummary
+                        )
+                        val next = local(previous)
+                        if (next.isEmpty() && previous.size > excludeTitles.size) {
+                            restarted = true
+                            local(excludeTitles)
+                        } else next
                     }
                 }
                 val latestProfVer = (profileState.value as? ProfileLoadState.Ready)?.version
                 if (gen != recommendGen.get() || latestProfVer != profVer || pendingProfileEdits > 0) return@launch
-                val checked = candidates.filterNot { SafetyFilter.titleKey(it.title) in dismissedKeys }.map { recipe ->
-                    recipe.copy(preferenceMatch = activeTasteSummary?.let {
-                        TasteProfileAnalyzer.describePreferenceMatch(recipe, it)
-                    }.orEmpty())
-                }
-                if (checked.isEmpty() && excludeTitles.isNotEmpty() && _recipes.value.isNotEmpty()) {
+                val checked = if (online != null) {
+                    val excluded = (excludeTitles + dismissed).mapTo(hashSetOf(), SafetyFilter::titleKey)
+                    MealRules.arrange(candidates.filterNot { SafetyFilter.titleKey(it.title) in excluded }, comboMode)
+                } else candidates
+                if (checked.isEmpty() && continuing && _recipes.value.isNotEmpty()) {
                     _mealHint.value = hint + "暂时没有其他符合条件的菜，已保留上一批。"
                     return@launch
                 }
+                if (actualRoute == MealRoute.RECOMMENDED) {
+                    if (!continuing || restarted) shownLocalTitles.clear()
+                    shownLocalTitles.addAll(checked.map { it.title })
+                }
                 _mealHint.value = hint
+                _aiUnavailable.value = useAi && online == null
+                resultRoute.value = actualRoute
                 _mealRoute.value = actualRoute
                 _resultMode.value = actualMode
-                _selectedComboMode.value = actualMode
                 _recipes.value = checked
                 persistRecentRecipesSnapshot()
-                if (checked.isEmpty()) {
-                    _recipeError.value = MealRules.shortage(checked, comboMode).ifBlank {
-                        "没找到符合条件的菜谱，请换一组食材或调整搭配模式。"
+                if (checked.isEmpty() && !seasoningsOnly) {
+                    _recipeError.value = MealRules.shortage(checked, actualMode).ifBlank {
+                        if (actualRoute == MealRoute.AI) "这次没有合适的定制菜，可以换个搭配或看看推荐菜品。"
+                        else "暂时没有匹配的家常菜，试试换一种主料或选择 AI 定制。"
                     }
                 }
             } catch (ce: CancellationException) {
@@ -1235,7 +1286,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val now = SystemClock.elapsedRealtime()
-        for (entry in entries) {
+        for (saved in entries) {
+            // Old step metadata may normalize differently now. Use exactly the snapshot opened by the detail page.
+            val normalized = RecipeNormalizer.normalizeRecipes(listOf(saved.recipe)).singleOrNull() ?: continue
+            val entry = saved.copy(recipe = normalized)
             if (entry.totalSeconds !in 1..14400 || entry.recipe.steps.none { it.id == entry.stepId }) continue
             val left = entry.left(now, boot)
             val running = entry.canResume(boot) && left > 0L
@@ -1624,11 +1678,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun mutateProfile(markRecipesStale: Boolean = false, block: (UserProfile) -> UserProfile) {
         pendingProfileEdits++
+        dishSearch.refresh()
         stopChefStreaming()
         if (markRecipesStale) {
             recommendGen.incrementAndGet()
             recommendJob?.cancel()
             _recommending.value = false
+            shownLocalTitles.clear()
             val hadAny = _recipes.value.isNotEmpty() || _selectedComboRecipes.value.isNotEmpty() || _activeRecipe.value != null
             if (_recipes.value.isNotEmpty()) {
                 _recipes.value = emptyList()
@@ -1657,6 +1713,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } finally {
                 pendingProfileEdits--
+                if (pendingProfileEdits == 0) dishSearch.refresh()
             }
         }
     }
@@ -1707,6 +1764,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val next = current.edit(changed)
             if ((next.directApiKey != changed.directApiKey) || (next.lanToken != changed.lanToken)) {
                 _healthState.value = HealthBadgeState(message = "地址已修改，请为新地址重新填写凭据。")
+            } else if (next != current) {
+                _healthState.value = HealthBadgeState(message = "配置已修改，保存后生效。")
             }
             next
         }
@@ -1725,6 +1784,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 com.lingchu.aichef.data.EndpointValidator.parseAndValidateLocalBackend(config.backendUrl)
             } else {
                 com.lingchu.aichef.data.EndpointValidator.parseAndValidateDirectApi(config.directBaseUrl)
+                if (verify) require(config.directApiKey.isNotBlank()) { "请填写 API Key 后再验证模型" }
             }
         } catch (e: IllegalArgumentException) {
             _healthState.value = HealthBadgeState(connected = false, message = e.message ?: "请检查服务地址")

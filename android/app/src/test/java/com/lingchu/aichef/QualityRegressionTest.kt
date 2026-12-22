@@ -43,13 +43,14 @@ class QualityRegressionTest {
         assertEquals(4, list.map { it.id }.distinct().size)
     }
 
-    @Test fun unlockExclusionsAndLimits() {
+    @Test fun coverageExclusionsAndLimits() {
         val raw = (0..3).map { n -> dish.copy(id = n.toString(), title = "菜$n",
             matchedIngredients = listOf("土豆"), missingIngredients = listOf("牛肉", "青椒", "洋葱").take(n)) }
-        val accepted = SafetyFilter.filterAndScore(raw, profile, pantry, MealComboMode.UNLOCK_NEW)
-        assertEquals(listOf("菜1", "菜2"), accepted.map { it.title })
-        assertEquals("菜2", SafetyFilter.filterAndScore(raw, profile, pantry,
-            MealComboMode.UNLOCK_NEW, listOf("菜1")).single().title)
+        val accepted = SafetyFilter.filterAndScore(raw, profile, pantry)
+        assertEquals(listOf("菜0", "菜1", "菜2"), accepted.map { it.title })
+        val more = SafetyFilter.filterAndScore(raw, profile, pantry, excludeTitles = listOf("菜1"))
+        assertEquals(listOf(100, 33, 25), more.map { it.matchPercent })
+        assertEquals(listOf("牛肉", "青椒", "洋葱"), more.last().missingIngredients)
         for (size in listOf(20, 21, 24)) {
             val result = RecommendationLimits.exclusions(listOf("旧菜"), (1..size).map { "菜$it" })
             assertEquals(20, result.size)

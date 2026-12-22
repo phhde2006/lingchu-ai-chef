@@ -2,8 +2,17 @@ package com.lingchu.aichef.data
 
 import kotlin.math.roundToInt
 
-val Recipe.primaryCount: Int get() = matchedIngredients.count { !SafetyFilter.isDefaultPantryStaple(it) }
+fun Recipe.isSeasoning(raw: String) = SafetyFilter.isDefaultPantryStaple(raw, title)
+val Recipe.primaryCount: Int get() = matchedIngredients.count { !isSeasoning(it) }
 val Recipe.primaryTotal: Int get() = primaryCount + missingIngredients.size
+
+// For a dish built around an aromatic, show the ingredient itself in place of a score.
+val Recipe.seasoningMain: String? get() {
+    val main = SafetyFilter.rules.seasoningMains[title.trim()] ?: return null
+    return (matchedIngredients + missingIngredients).firstOrNull {
+        SafetyFilter.cleanIngredientKey(it) == main
+    }?.let(SafetyFilter::bareName)
+}
 
 /** Shared rule vocabulary lives in contracts/food. Keep the decision order in sync with backend/app/safety.py. */
 object MealRules {
@@ -18,7 +27,7 @@ object MealRules {
     }
     private val detectedInStep by lazy {
         val names = (rules.stepFoods + rules.aliases.filterValues { it in rules.stepFoods }.keys +
-            rules.preparations.filterValues { it in rules.stepFoods }.keys + rules.staples)
+            rules.preparations.filterValues { it in rules.stepFoods }.keys + rules.staples + rules.seasonings)
             .filter { it.length >= 2 }.distinct().sortedByDescending { it.length }
         Regex(names.joinToString("|") { Regex.escape(it) })
     }
@@ -42,20 +51,26 @@ object MealRules {
 
     /** Re-evaluate historical dishes without deleting them or trusting claims made for an earlier basket. */
     fun reconcile(recipe: Recipe, available: Set<String>?): Recipe {
+        val title = recipe.title.trim()
         val have = linkedMapOf<String, String>()
         val need = linkedMapOf<String, String>()
         fun classify(items: List<String>, claimed: Boolean) {
             for (raw in items) {
                 val key = SafetyFilter.cleanIngredientKey(raw)
                 if (key.isEmpty() || key in have || key in need) continue
-                val present = key in rules.staples || (available?.contains(key) ?: claimed)
+                val present = SafetyFilter.isStapleKey(key, title) || (available?.contains(key) ?: claimed)
                 (if (present) have else need)[key] = raw.trim()
             }
         }
         classify(recipe.matchedIngredients, true)
         classify(recipe.missingIngredients, false)
-        classify(unlisted(recipe), false)
-        val core = have.keys.count { it !in rules.staples }
+        // A short reference in a step can point back to a specific listed ingredient.
+        // Never use this table to turn a generic basket item into a specific cut.
+        val listed = have.keys + need.keys
+        classify(unlisted(recipe).filterNot { raw ->
+            rules.stepReferences[SafetyFilter.cleanIngredientKey(raw)]?.any { it in listed } == true
+        }, false)
+        val core = have.keys.count { !SafetyFilter.isStapleKey(it, title) }
         val total = core + need.size
         return recipe.copy(
             matchedIngredients = have.values.toList(), missingIngredients = need.values.toList(),
@@ -63,26 +78,31 @@ object MealRules {
         )
     }
 
-    fun allowed(recipe: Recipe, profile: UserProfile, mode: MealComboMode): Boolean {
+    fun allowed(recipe: Recipe, profile: UserProfile, mode: MealComboMode): Boolean =
+        permits(recipe.cookMinutes, recipe.equipmentUsed + recipe.steps.map { it.instruction }, profile, mode)
+
+    fun permits(minutes: Int, equipment: List<String>, profile: UserProfile, mode: MealComboMode): Boolean {
         val limit = if (mode == MealComboMode.QUICK_SOLO) minOf(15, profile.maxMinutes) else profile.maxMinutes
-        if (recipe.cookMinutes !in 1..limit) return false
-        if (profile.equipment.isEmpty()) return true // Empty is an explicitly unfiltered equipment list.
+        if (minutes !in 1..limit) return false
+        if (profile.equipment.isEmpty()) return true
         val owned = profile.equipment.mapTo(hashSetOf()) { appliances[it.trim().lowercase()] ?: it.trim() }
-        val text = (recipe.equipmentUsed + recipe.steps.map { it.instruction }).joinToString(" ").lowercase()
+        val text = equipment.joinToString(" ").lowercase()
         return appliances.none { (keyword, gear) -> keyword in text && gear !in owned }
     }
 
     private fun isSoup(recipe: Recipe) = soup.containsMatchIn(recipe.title.trim())
     private fun protein(recipe: Recipe) = (recipe.matchedIngredients + recipe.missingIngredients)
-        .filterNot(SafetyFilter::isDefaultPantryStaple).any { raw ->
-            val key = SafetyFilter.cleanIngredientKey(raw).replace("鱼腥草", "")
+        .filterNot(recipe::isSeasoning).any { raw ->
+            val key = SafetyFilter.cleanIngredientKey(raw).replace("鱼腥草", "").replace("贝贝南瓜", "")
             rules.proteinFoods.any { it in key }
         }
 
     fun arrange(choices: List<Recipe>, mode: MealComboMode, limit: Int = 3): List<Recipe> {
         val ranked = choices.sortedWith(
-            compareBy<Recipe> { it.missingIngredients.size }.thenByDescending { it.matchPercent }
+            compareByDescending<Recipe> { it.matchPercent }
                 .thenByDescending { it.primaryCount }
+                .thenByDescending { it.preferenceMatch.isNotBlank() }
+                .thenBy { it.cookMinutes }
         )
         return when (mode) {
             MealComboMode.MEAT_AND_VEG -> {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -43,6 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.lingchu.aichef.data.PantryCatalog
 import com.lingchu.aichef.data.PantryFood
@@ -53,7 +56,6 @@ internal fun PantryField(
     onChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    next: Boolean = false,
     search: Boolean = false,
     onSubmit: () -> Unit = {}
 ) {
@@ -69,7 +71,7 @@ internal fun PantryField(
             .border(1.dp, if (focused) c.active else c.line, shape),
         textStyle = TextStyle(color = c.ink, fontSize = 16.sp, lineHeight = 21.sp),
         cursorBrush = SolidColor(c.active),
-        keyboardOptions = KeyboardOptions(imeAction = if (next) ImeAction.Next else ImeAction.Done),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onSubmit(); focus.clearFocus() }),
         decorationBox = { input ->
             Row(
@@ -151,8 +153,6 @@ private fun FoodTile(
 internal fun QuickPantryPicker(
     name: String,
     changeName: (String) -> Unit,
-    amount: String,
-    changeAmount: (String) -> Unit,
     hint: String?,
     selected: Set<String>,
     add: (String) -> Unit,
@@ -183,8 +183,10 @@ internal fun QuickPantryPicker(
             Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PantryField(name, changeName, "食材名", Modifier.weight(1.55f), next = true)
-            PantryField(amount, changeAmount, "份量", Modifier.weight(1f), onSubmit = submit)
+            PantryField(
+                name, changeName, "食材名或拼音", Modifier.weight(1f),
+                search = true, onSubmit = submit
+            )
             Box(
                 Modifier.width(50.dp).height(46.dp).clip(RoundedCornerShape(12.dp))
                     .background(c.button).clickable(role = Role.Button, onClick = submit),
@@ -213,7 +215,7 @@ internal fun QuickPantryPicker(
                                 val checked = PantryCatalog.identity(food.name) in selected
                                 FoodTile(food, checked, Modifier.weight(1f)) {
                                     focus.clearFocus()
-                                    if (name.isNotBlank() || amount.isNotBlank()) {
+                                    if (name.isNotBlank()) {
                                         add(food.name)
                                     } else {
                                         toggle(food)
@@ -229,9 +231,8 @@ internal fun QuickPantryPicker(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PantryCatalogSheet(
+internal fun PantryCatalogScreen(
     initialSearch: String,
     selected: Set<String>,
     toggle: (PantryFood) -> Unit,
@@ -242,20 +243,34 @@ internal fun PantryCatalogSheet(
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     val foods = remember(query, group) { PantryCatalog.choices(query, group) }
     val state = rememberLazyGridState()
-    LaunchedEffect(query, group) { state.scrollToItem(0) }
+    fun filter(text: String, category: String?) {
+        if (text == query && category == group) return
+        query = text
+        group = category
+        // Reset with the next layout, never on a tap, IME resize or restored composition.
+        state.requestScrollToItem(0)
+    }
 
-    ModalBottomSheet(
-        onDismissRequest = dismiss, containerColor = c.paper, contentColor = c.ink,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // A separate full-screen window keeps the grid out of the sheet's nested drag chain.
+    Dialog(
+        onDismissRequest = dismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.87f).imePadding().padding(horizontal = 17.dp)) {
+        val focus = LocalFocusManager.current
+        Column(
+            Modifier.fillMaxSize().background(c.paper)
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = dismiss) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回食材篮", tint = c.ink)
+                }
                 PantrySectionTitle("全部食材", Modifier.weight(1f))
-                TextButton(onClick = dismiss) { Text("完成（${selected.size}）", color = c.active) }
+                TextButton(onClick = dismiss) { Text("完成（${selected.size}）", color = c.active, fontFamily = pantryText) }
             }
             Spacer(Modifier.height(6.dp))
             PantryField(
-                query, { query = it.take(40); group = null }, "食材名、拼音或首字母",
+                query, { filter(it.take(40), null) }, "食材名、拼音或首字母",
                 Modifier.fillMaxWidth(), search = true
             )
             LazyRow(
@@ -268,12 +283,24 @@ internal fun PantryCatalogSheet(
                     Text(
                         label, Modifier.clip(RoundedCornerShape(14.dp))
                             .background(if (active) c.wash else Color.Transparent)
-                            .clickable(role = Role.Tab) { group = key }
+                            .clickable(role = Role.Tab) {
+                                focus.clearFocus()
+                                filter(query, key)
+                            }
                             .padding(horizontal = 11.dp, vertical = 9.dp),
                         fontSize = 15.sp, color = if (active) c.active else c.muted, fontFamily = pantryText
                     )
                 }
             }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("共 ${foods.size} 项", Modifier.weight(1f), color = c.muted, fontSize = 13.sp, fontFamily = pantryText)
+                if (query.isNotBlank() || group != null) {
+                    TextButton(onClick = { focus.clearFocus(); filter("", null) }) {
+                        Text("清除筛选", color = c.active, fontFamily = pantryText)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             if (foods.isEmpty()) {
                 Text(
                     if (group != null) "这个分类没有匹配的食材，试试全部分类。" else "没有匹配的图片，可返回首页手动添加。",

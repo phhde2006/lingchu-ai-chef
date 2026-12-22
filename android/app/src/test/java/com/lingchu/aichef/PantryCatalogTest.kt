@@ -82,6 +82,36 @@ class PantryCatalogTest {
         assertEquals(PantryCatalog.foods.size, PantryCatalog.groups.sumOf { PantryCatalog.search("", it).size })
     }
 
+    @Test fun shortPinyinDoesNotMatchPhotoIdsOrUnfinishedAliases() {
+        fun names(query: String, group: String? = null) = PantryCatalog.choices(query, group).map { it.name }
+        val tu = listOf("土豆", "兔肉", "吐司", "土豆淀粉")
+        assertEquals(tu, names("tu"))
+        assertEquals(tu, names(" ＴＵ "))
+        assertEquals(listOf("兔肉"), names("tu", "肉蛋"))
+        assertEquals(listOf("土豆", "土豆淀粉"), names("tu dou"))
+        assertTrue(names("sou").isEmpty())
+        assertFalse("海苔" in names("shou"))
+        for (q in listOf("egg", "tomato", "tuna", "turmeric", "sour-bamboo", "nori")) {
+            assertTrue(q, names(q).isEmpty())
+        }
+        assertEquals("海苔", names("hai tai").first())
+        assertEquals("鸡蛋", names("jidan").first())
+        assertEquals("鸡蛋", names("tujidan").first())
+        assertEquals("海苔", names("shousihaitai").first())
+        assertEquals("土鸡蛋", names("土鸡蛋").first())
+        assertEquals("土豆", names("td").first())
+    }
+
+    @Test fun catalogStartsWithTheFullPinyinAndInitialsOfEachMainName() {
+        for (food in PantryCatalog.foods) {
+            val keys = food.phonetics
+            assertTrue(food.name, keys.size >= 2 && keys.all { it.matches(Regex("[a-z]+")) })
+            assertEquals(food.name, food.name.length, keys[1].length)
+            assertTrue(food.name, keys[0].startsWith(keys[1].first()))
+            for (key in keys.take(2)) assertTrue(key, food in PantryCatalog.search(key))
+        }
+    }
+
     @Test fun exactQueriesRetainTheUsersIngredientEvenIfItSharesAnImage() {
         for (raw in listOf("老抽", "老抽酱油", "黄豆酱", "花椒粉", "鸡蛋液", "菜籽油", "冷水", "热水", "番茄")) {
             val tile = PantryCatalog.choices(" $raw ").first()

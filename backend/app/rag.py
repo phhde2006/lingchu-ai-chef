@@ -1,4 +1,4 @@
-"""灵厨后端轻量食谱 RAG 检索引擎（基于 Anduin2017/HowToCook Unlicense 公开食谱库）。"""
+"""灵厨后端轻量食谱 RAG 检索引擎（HowToCook 和独立标注的家庭配方）。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.models import Ingredient, Recipe, UserProfile
-from app.safety import RULES, _clean_ing_key, _matcher, is_default_pantry_staple
+from app.safety import GEAR, RULES, _clean_ing_key, _matcher, is_default_pantry_staple
 
 KB_PATH = Path(__file__).resolve().parent.parent / "data" / "recipes_kb.json"
 
@@ -28,6 +28,10 @@ class KbRecipe:
     steps_brief: str
     optional_ingredients: tuple[str, ...] = ()
     source_path: str = ""
+    source_type: str = "original"
+    source_name: str = "HowToCook"
+    cook_minutes: int | None = None
+    equipment_used: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +65,10 @@ def load_kb() -> tuple[KbRecipe, ...]:
                     steps_brief=str(item.get("steps_brief", "")),
                     optional_ingredients=tuple(item.get("optional_ingredients", [])),
                     source_path=str(item.get("source_path", "")),
+                    source_type=item.get("source_type", "original"),
+                    source_name=item.get("source_name", "HowToCook"),
+                    cook_minutes=item.get("cook_minutes"),
+                    equipment_used=tuple(item.get("equipment_used", [])),
                 )
             )
         return tuple(out)
@@ -89,6 +97,15 @@ def _is_safe(kb: KbRecipe, blocked_fn) -> bool:
         kb.steps_brief,
     ]
     return not any(blocked_fn(f) for f in fields)
+
+
+@lru_cache(maxsize=1024)
+def _required(kb: KbRecipe) -> tuple[tuple[str, str], ...]:
+    keys = {}
+    for item in kb.ingredients:
+        if item not in kb.optional_ingredients and not is_default_pantry_staple(item, kb.title):
+            keys.setdefault(_clean_ing_key(item), item)
+    return tuple(keys.items())
 
 
 def retrieve_for_recommend(
@@ -120,15 +137,18 @@ def retrieve_for_recommend(
         else:
             pref_flavors.add(token)
 
-    unlock_mode = combo_mode == "补料解锁"
+    limit = min(15, profile.max_minutes) if combo_mode == "一人快手" else profile.max_minutes
+    owned = {GEAR.get(s.strip().lower(), s.strip()) for s in profile.equipment}
     hits: list[RagHit] = []
     for kb in kb_list:
         if kb.title.strip().lower() in excl:
             continue
-        by_key = {}
-        for item in kb.ingredients:
-            if item not in kb.optional_ingredients and not is_default_pantry_staple(item):
-                by_key.setdefault(_clean_ing_key(item), item)
+        if kb.cook_minutes is not None:
+            if not 1 <= kb.cook_minutes <= limit:
+                continue
+            if owned and any(GEAR.get(s, s) not in owned for s in kb.equipment_used):
+                continue
+        by_key = dict(_required(kb))
         core = list(by_key.values())
         if not core:
             continue
@@ -145,32 +165,23 @@ def retrieve_for_recommend(
             + (0.08 if any(_ing_match(p, c) for p in pref_ings for c in core) else 0.0),
         )
 
-        if unlock_mode:
-            if len(missing) == 1:
-                mode_bonus = 0.55
-            elif len(missing) == 2:
-                mode_bonus = 0.42
-            else:
-                continue
-            score = 0.35 * overlap + 0.12 * min(len(matched), 3) + mode_bonus + taste_bonus
-        else:
-            mode_bonus = 0.0
-            if combo_mode == "两菜一汤" and kb.category in {"荤菜", "素菜", "汤粥"}:
-                mode_bonus = 0.18
-            elif combo_mode == "一荤一素" and kb.category in {"荤菜", "素菜", "水产"}:
-                mode_bonus = 0.15
-            elif combo_mode == "一人快手" and (kb.difficulty == "简单" or kb.category in {"主食", "早餐"}):
-                mode_bonus = 0.18
-            elif combo_mode == "减脂轻食" and ("清淡" in kb.flavors or "凉拌" in kb.methods or "蒸煮" in kb.methods):
-                mode_bonus = 0.22
-            score = 0.55 * overlap + 0.10 * min(len(matched), 4) - 0.06 * len(missing) + mode_bonus + taste_bonus
+        mode_bonus = 0.0
+        if combo_mode == "两菜一汤" and kb.category in {"荤菜", "素菜", "汤粥"}:
+            mode_bonus = 0.18
+        elif combo_mode == "一荤一素" and kb.category in {"荤菜", "素菜", "水产"}:
+            mode_bonus = 0.15
+        elif combo_mode == "一人快手" and (kb.difficulty == "简单" or kb.category in {"主食", "早餐"}):
+            mode_bonus = 0.18
+        elif combo_mode == "减脂轻食" and ("清淡" in kb.flavors or "凉拌" in kb.methods or "蒸煮" in kb.methods):
+            mode_bonus = 0.22
+        score = 0.55 * overlap + 0.10 * min(len(matched), 4) + mode_bonus + taste_bonus
 
         hits.append(RagHit(kb, score, matched, missing))
 
     hits.sort(key=lambda h: (
-        len(h.missing_core_ingredients),
         -len(h.matched_ingredients) / (len(h.matched_ingredients) + len(h.missing_core_ingredients)),
-        -h.score,
+        -len(h.matched_ingredients), -h.score,
+        h.recipe.cook_minutes if h.recipe.cook_minutes is not None else float("inf"),
     ))
     if combo_mode == "两菜一汤" and len(hits) > top_k:
         soups = [h for h in hits if h.recipe.category == "汤粥"][:2]
@@ -188,24 +199,21 @@ def model_source(recipe: Recipe, hits: list[RagHit]) -> str:
     ]
     if len(matches) != 1:
         return "AI 生成"
-    return f"AI 生成 · 同菜参考 HowToCook #{matches[0].id}"
+    return f"AI 生成 · 同菜参考 {matches[0].source_name} #{matches[0].id}"
 
 
-def format_hits_for_recommend(hits: list[RagHit], unlock_mode: bool = False) -> str:
+def format_hits_for_recommend(hits: list[RagHit]) -> str:
     if not hits:
         return ""
-    lines = ["【公开真实食谱库（HowToCook）RAG 参考知识】"]
-    if unlock_mode:
-        lines.append("以下真实食谱与用户现有食材有交集且仅需补买 1~2 样主配菜即可解锁，请优先参考其精准配比与真实步骤耗时：")
-    else:
-        lines.append("以下为本地食谱库召回的高相关真实菜谱，请优先参考其精准用量、火候与真实耗时：")
+    lines = ["【灵厨食谱库参考 · 家庭配方时间为估计】"]
+    lines.append("请按已备食材参考下列用料和步骤。")
     for idx, h in enumerate(hits, start=1):
         r = h.recipe
         optional = f"可选：{'、'.join(r.optional_ingredients)}。" if r.optional_ingredients else ""
-        miss = f"需补买:{'、'.join(h.missing_core_ingredients)}" if h.missing_core_ingredients else "主料已齐"
+        miss = f"还缺 {'、'.join(h.missing_core_ingredients)}" if h.missing_core_ingredients else "主料已齐"
         qty = f" 配比参考:{r.quantities}。" if r.quantities else ""
         lines.append(
-            f"{idx}.《{r.title}》[{r.category}/{'/'.join(r.flavors)}/{'/'.join(r.methods)}] "
+            f"{idx}.《{r.title}》[{r.source_name}][{r.category}/{'/'.join(r.flavors)}/{'/'.join(r.methods)}] "
             f"已有:{'、'.join(h.matched_ingredients)}；{miss}。{optional}{qty} 步骤参考:{r.steps_brief}"
         )
     return "\n".join(lines)
@@ -320,8 +328,8 @@ def describe_preference_match(recipe: Recipe, taste_preferences: list[str] | Non
 def format_hits_for_chef(hits: list[KbRecipe]) -> str:
     if not hits:
         return ""
-    lines = ["【公开食谱库（HowToCook）参考资料】"]
+    lines = ["【灵厨食谱库参考】"]
     for idx, r in enumerate(hits, start=1):
         qty = f" 配比:{r.quantities}。" if r.quantities else ""
-        lines.append(f"{idx}.《{r.title}》{qty} 做法:{r.steps_brief}")
+        lines.append(f"{idx}.《{r.title}》[{r.source_name}]{qty} 做法:{r.steps_brief}")
     return "\n".join(lines)

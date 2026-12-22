@@ -70,11 +70,6 @@ enum class MealComboMode(val label: String, val subtitle: String, val promptHint
         subtitle = "按现有食材精选 3 道最匹配单菜供挑选",
         promptHint = "自由推荐 3 道风格各异、食材利用率最高的家常单菜供用户挑选。"
     ),
-    UNLOCK_NEW(
-        label = "补料解锁",
-        subtitle = "用现有食材 + 仅补买 1~2 样主配菜，解锁全新硬菜",
-        promptHint = "请进入「补料解锁」模式：基于用户现有食材，每道菜只需额外补买 1~2 样常见主料或配菜（不含油盐干香料），即可做出 3 道完全不同的拓展新菜！请在 missing_ingredients 中清晰列出需要补买的 1~2 样核心食材，并在 summary 开头写明「补买XX即可解锁」。"
-    ),
     MEAT_AND_VEG(
         label = "一荤一素",
         subtitle = "1 道主菜 + 1 道爽口素菜，营养均衡",
@@ -354,7 +349,7 @@ object TasteProfileAnalyzer {
             inferFlavors(corpus).forEach { flavorCounts[it] = (flavorCounts[it] ?: 0) + 1 }
             inferMethods(corpus).forEach { methodCounts[it] = (methodCounts[it] ?: 0) + 1 }
             recipe.matchedIngredients
-                .filterNot { SafetyFilter.isDefaultPantryStaple(it) }
+                .filterNot(recipe::isSeasoning)
                 .forEach { ing ->
                     val clean = ing.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
                         .replace(Regex("[0-9０-９]+.*$"), "").trim()
@@ -607,7 +602,8 @@ object CookedDishMutations {
 object RecipeNormalizer {
     private val explicitHeatRegex = Regex("(猛火快炒|猛火|中大火|中小火|大火|中火|小火|微火|无需开火|不开火|免开火|关火)")
     private val prepOnlyRegex = Regex("(洗|切|改刀|备菜|准备|调汁|调制料汁|装盘|盛出|摆盘|撒葱花|打散|搅拌均匀)")
-    private val activeCookRegex = Regex("(炒|煎|炸|焖|炖|煮|蒸|烤|焯|烫|腌|烧|熬|收汁|爆香|煸|滑|烘|加热|回锅)")
+    private val activeCookRegex = Regex("(炒|煎|炸|焖|炖|煮|蒸|烤|焯|烫|腌|烧|熬|收汁|爆香|煸|滑|烘|加热|回锅|煨|炝锅|至熟透|至热透)")
+    private val restingRegex = Regex("静置|冷藏|浸泡|泡发|醒面|醒发|发酵|腌制|冷却|散热")
     private val slowCookRegex = Regex("(炖|煲|卤|红烧|清蒸|蒸|烤|熬|焖|腌|泡发|醒面)")
 
     /** 提取步骤火候标签；若模型未单独填 heat，则从正文中提取兜底。 */
@@ -646,7 +642,8 @@ object RecipeNormalizer {
     fun sanitizeStepTimer(step: RecipeStep, cookMinutes: Int): Int? {
         val text = "${step.title} ${step.instruction}"
         // 纯备菜/调汁/装盘步骤不显示无意义倒计时
-        if (prepOnlyRegex.containsMatchIn(text) && !activeCookRegex.containsMatchIn(text)) {
+        if (prepOnlyRegex.containsMatchIn(text) && !activeCookRegex.containsMatchIn(text) &&
+            !restingRegex.containsMatchIn(text)) {
             return null
         }
         // Only correct a complete, unambiguous duration. Never take just the tail of a range or multiple actions.
@@ -724,7 +721,7 @@ object MealComboMutations {
     fun mergedMissingIngredients(combo: List<Recipe>): List<String> =
         combo.fold(emptyList<ShoppingItem>()) { existing, recipe ->
             ShoppingListMutations.mergeItems(
-                existing, recipe.missingIngredients.filterNot(SafetyFilter::isDefaultPantryStaple),
+                existing, recipe.missingIngredients.filterNot(recipe::isSeasoning),
                 recipe.title, Int.MAX_VALUE
             ).first
         }.asReversed().map { it.name }

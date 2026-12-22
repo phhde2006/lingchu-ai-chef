@@ -8,37 +8,40 @@
 
 **灵厨 (LingChu)** 是一款基于 **Kotlin + Jetpack Compose (Material 3)** 与 **Python FastAPI** 双模架构的开源家庭厨房助手。
 
-**main 开发版 1.5.0（versionCode 10）**。打开识材页，点选鸡蛋和西红柿，选择「现在就能做」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
+**[下载灵厨 v1.5.0 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk)（versionCode 10）**。打开识材页，点选鸡蛋和西红柿，选择「推荐菜品」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
 
-本次只更新源码，未发布安装包。[已有正式版本](https://github.com/phhde2006/lingchu-ai-chef/releases) · [更新日志](CHANGELOG.md) · [本次验证记录](docs/verification-1.5.md) · [项目交接](HANDOFF.md)
+[最新交接与验证](HANDOFF.md) · [合并时验证](docs/verification-1.5-local.md) · [已有正式版本](https://github.com/phhde2006/lingchu-ai-chef/releases) · [更新日志](CHANGELOG.md) · [原开发版验证](docs/verification-1.5.md)
 
 ## 识材首页
 
 <p>
-  <img src="docs/images/home-1.5.png" width="31%" alt="开发版识材首页">
+  <img src="docs/images/home-1.5.png" width="31%" alt="合并前的开发版识材首页">
   <img src="docs/images/pantry-catalog.webp" width="31%" alt="分类搜索全部食材">
   <img src="docs/images/pantry-dark.webp" width="31%" alt="1.4 深色主题示例">
 </p>
 
-图库含 9 类 457 张 WebP 图片，支持中文、别名、拼音与首字母搜索。输入 `xhs` 可以找到西红柿。按 374 道菜中至少出现两次的食材原名统计，图库覆盖 258/263（98.10%）。未命中的名称仍可手动添加。此指标只衡量名称配图。
+首页默认显示 10 个常用食材。点「全部食材」可浏览 9 类 897 张离线图片。如果仍有搜索词，先点输入框右侧的清除按钮，再选「全部」。上方截图来自合并前版本，当前录入只需食材名。
+
+输入汉字、拼音或首字母即可搜索。`tu` 只列土豆、兔肉、吐司、土豆淀粉。`xhs` 和 `fanqie` 都能找到西红柿。610 条检索记录中，至少出现两次的食材原名共 324 个，其中 318 个有配图（98.15%）。未命中的名称仍可手动添加。这项统计仅衡量名称配图。
 
 ## 选择做什么
 
 | 入口 | 适用场景 | 需要联网 |
 |---|---|---|
-| 现在就能做 | 在 36 道完整家常菜里选主料已齐的菜。没有符合条件的菜时，会明确提示是否改看补料方案 | 否 |
-| 再买一样 | 仅显示还缺一种主料的本地菜。把缺料加入清单，买好勾选后一键回填 | 否 |
-| AI 定制 | 结合 374 条检索参考和个人档案生成菜谱，支持单菜、补料、套餐、快手和轻食。接口失败时会提示并尝试本地菜 | 是 |
+| 搜菜 | 在「荐菜 → 本餐」输入「香辣」、菜名、主料、做法或拼音。空篮也能查，开启 AI 补充并点搜索后自动提名和补全，已有同款直接跟做 | 本地无需，AI 补充需要 |
+| 推荐菜品 | 从 272 道本地跟做菜里找至少命中一种主料的菜，按主料匹配度排序。缺料列在菜名下，点开可看全 | 否 |
+| AI 定制 | 先选单菜、套餐、快手或轻食，再点「开始定制」。结合 610 条检索参考和厨房档案生成，连接失败时回到本地推荐 | 生成时需要 |
 
-- 食材按本餐勾选的名称匹配，份量供备菜参考。食用油、盐等常备品默认已有，单列展示。菜谱卡显示已备主料数和需要的总数。调料不会抬高主料覆盖率。
+- 点选食材即可，无需填写克数或人数。主料匹配度按已选种数占所需种数的比例计算。缺几种都可查看，购物清单由用户手动添加。葱姜蒜作调味时单列，是否勾选都不影响得分。推荐卡和跟做页提供人数与用量参考。
 - 单次推荐最多选择 40 项。主页可手动点选或搜索。拍照、相册识别会把压缩后的照片发往所选服务，识别结果可编辑。
 - 切换厨房档案会重新检查过敏原和忌口。收藏冲突时会提示并阻止跟做。词表只能识别已收录的表达，请核对实际食材和标签。
+- 家常菜和 AI 菜谱共用跟做页。每一步都能计时。有明确时长时点「开始计时」，多段、区间或没有预设时点「设置计时」，可用快捷时长或输入分、秒。计时可暂停、继续、微调和重置。到点请按步骤贴士检查实际状态。
 - 跟做支持大字步骤、屏幕常亮、中文朗读和倒计时。退出页面可在荐菜页继续，系统结束应用后不保证响铃。作品展柜最多 60 件，可导出照片、菜谱、评分与心得组成的 ZIP，不含聊天内容。
 - 主厨会按当前菜谱和步骤提供快捷问题。「独立新聊」会清除本轮菜谱上下文，历史可在会话列表查看。
 
 ## 安装与可选联网功能
 
-从源码构建的预览版包名为 `com.lingchu.aichef.preview`，可与正式应用并存。已有的 1.4.0 下载文件可能叫 `-v1.4.0.apk`，可原名放入 `release/`。后续 1.5.0 正式包约定名为 `LingChu-v1.5.0.apk`，目前没有该版本的 Release。
+预览版和正式版的桌面名称均为「灵厨」，两者的设置与密钥分别保存。从源码构建的预览版包名为 `com.lingchu.aichef.preview`，可与正式应用并存。正式版包名为 `com.lingchu.aichef`。在 Android 10 及以上设备，已安装 1.4.0 正式版的用户可直接安装 [LingChu-v1.5.0.apk](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk) 覆盖升级，保留应用数据。使用自建后端时，请同步更新至同版本以启用搜菜补全和新的计时规则。
 
 ### USB 连接电脑
 
@@ -48,7 +51,7 @@
 
 ### 手机直连或其他网络
 
-- 在「口味与设置」选择「API 直连」，输入 HTTPS 地址、密钥与模型名。可使用兼容 `/v1/responses` 或 `/v1/chat/completions` 的服务。「仅保存」不会发测试请求，「保存并验证模型」会发送简短请求，可能计费。
+- 在「口味与设置」选择「API 直连」，输入 HTTPS 地址、密钥与模型名。基础地址按协议补全，裸域名默认补 `/v1`。若服务商给了以 `/responses` 或 `/chat/completions` 结尾的完整地址，直接粘贴即可。「仅保存」不会发测试请求。「保存并验证模型」会发送简短请求，遇到协议或参数不兼容时可能重试并计费。若提示达到长度上限，可到「主厨」提一个简短问题确认能否收到正文。
 - 正式构建只允许 HTTPS 或本机回环。调试版在可信家庭网络可用 `启动灵厨后端-局域网模式.bat`，按终端提示输入地址与访问口令。明文 HTTP 仅限联调。
 - 地址与凭据由 Android Keystore 加密为一份配置。地址变更后需重新填写对应密钥或口令。后端测试仅核对连通、授权与配置，实际请求成功后才显示模型已验证。
 
@@ -93,6 +96,8 @@ cd android
 ### 3. 数据与覆盖率维护
 
 ```powershell
+python scripts/build_kitchen.py
+
 # 核对离线食材图库对内置食谱常用原名的覆盖率（支持 --csv 导出）
 python scripts/pantry_coverage.py
 
@@ -102,14 +107,14 @@ python scripts/build_howtocook_kb.py ..\HowToCook
 
 ---
 
-检索库使用 [HowToCook 固定快照](https://github.com/Anduin2017/HowToCook/tree/d9766cbec47531dd500a3b4585a2d89115606c2e)。`home-recipes.json` 是单独整理的 36 张离线卡，步骤与用量独立维护。更换上游快照时需复核菜名和来源 ID。
+检索库的原始 374 条记录使用 [HowToCook 固定快照](https://github.com/Anduin2017/HowToCook/tree/d9766cbec47531dd500a3b4585a2d89115606c2e)。`home-recipes.json` 含 36 张原有卡和 236 张新增卡。新增部分有 161 张改编卡、75 张 AI 原创卡。项目方已确认本版可公开分发全部 272 张卡。改编资料保留原始出处，未标明许可的上游条目仍标记为 `unspecified`。更换上游快照时需复核菜名和来源 ID。
 
 ## 仓库结构
 
 ```text
 lingchu-ai-chef/
 ├── android/                     # Kotlin + Jetpack Compose 安卓客户端 (com.lingchu.aichef)
-│   ├── app/src/main/assets/     # 离线食谱库、457 张食材图 (pantry/) 与素材许可说明
+│   ├── app/src/main/assets/     # 离线食谱库、897 张食材图 (pantry/) 与素材许可说明
 │   └── app/src/main/resources/  # 食材索引表 pantry.tsv
 ├── backend/                     # FastAPI 代理、RAG、安全过滤与接口导出 (端口 18790)
 ├── contracts/                   # 前后端共享 API Schema、规则词表与测试样例
@@ -125,6 +130,6 @@ lingchu-ai-chef/
 
 ## 致谢与开源协议
 
-- 离线食谱知识库（374 道结构化食谱）构建自公共领域项目 [Anduin2017/HowToCook](https://github.com/Anduin2017/HowToCook)（Unlicense）。
+- 原始 374 条食谱检索记录构建自项目 [Anduin2017/HowToCook](https://github.com/Anduin2017/HowToCook)（Unlicense）。
 - 食材配图与中文字体来源详见 [图片与字体来源说明](android/app/src/main/assets/licenses/Pantry-notices.md)（包含 Ingredient Atlas CC0、Wikimedia Commons 实拍图及 Noto Serif SC OFL）。
-- 本项目基于 [MIT License](LICENSE) 开源。
+- 源代码按 [MIT License](LICENSE) 授权。第三方数据、配图和字体按各自的许可处理。

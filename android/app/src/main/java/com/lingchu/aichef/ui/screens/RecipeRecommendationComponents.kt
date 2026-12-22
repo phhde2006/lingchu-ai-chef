@@ -60,10 +60,13 @@ import androidx.compose.ui.unit.dp
 import com.lingchu.aichef.data.MealComboMode
 import com.lingchu.aichef.data.MealComboMutations
 import com.lingchu.aichef.data.Recipe
-import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.data.SafetyFilter
+import com.lingchu.aichef.data.RecipePortions
+import com.lingchu.aichef.data.RecipeNormalizer
 import com.lingchu.aichef.data.primaryCount
 import com.lingchu.aichef.data.primaryTotal
+import com.lingchu.aichef.data.isSeasoning
+import com.lingchu.aichef.data.seasoningMain
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
@@ -93,7 +96,8 @@ internal fun RecipeSkeletonCard() {
 }
 
 @Composable
-internal fun ComboAndRerollCard(
+internal fun RecommendationControls(
+    ai: Boolean,
     selectedMode: MealComboMode,
     ingredientCount: Int,
     hasExistingRecipes: Boolean,
@@ -103,6 +107,25 @@ internal fun ComboAndRerollCard(
     onGoScan: () -> Unit
 ) {
     val t = LingChuDesign.tokens
+    if (!ai) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("已选 $ingredientCount 种食材", color = t.textSecondary, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f))
+            androidx.compose.material3.TextButton(onClick = onGoScan, enabled = !recommending) {
+                Text("重选食材", color = t.textSecondary)
+            }
+            androidx.compose.material3.TextButton(onClick = onReroll, enabled = !recommending) {
+                Icon(Icons.Default.Refresh, contentDescription = null, tint = t.accentPrimary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("换一批", color = t.accentPrimary, fontWeight = FontWeight.Bold)
+            }
+        }
+        return
+    }
     BentoCard(
         containerColor = t.cardElevated,
         borderColor = t.borderStrong,
@@ -125,20 +148,20 @@ internal fun ComboAndRerollCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "搭配模式",
+                    text = "想吃什么搭配",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = t.textPrimary
                 )
                 FeatureInfoButton(
-                    title = "搭配模式说明",
+                    title = "定制搭配",
                     items = remember {
                         MealComboMode.entries.map { FeatureGuideItem(it.label, it.subtitle) }
                     }
                 )
             }
             Text(
-                text = if (ingredientCount > 0) "已备 $ingredientCount 样" else "待选食材",
+                text = "已选 $ingredientCount 种食材",
                 style = MaterialTheme.typography.labelSmall,
                 color = t.textMuted
             )
@@ -174,6 +197,7 @@ internal fun ComboAndRerollCard(
                 }
             }
         }
+        Text(selectedMode.subtitle, color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -181,13 +205,12 @@ internal fun ComboAndRerollCard(
         ) {
             val rerollLabel = when {
                 recommending -> "生成中..."
-                hasExistingRecipes && selectedMode == MealComboMode.SINGLE -> "换一批"
-                hasExistingRecipes -> "按模式重选"
-                else -> "生成菜谱"
+                hasExistingRecipes -> "换一批"
+                else -> "开始定制"
             }
             GradientPrimaryButton(
                 text = rerollLabel,
-                icon = Icons.Default.Refresh,
+                icon = if (hasExistingRecipes) Icons.Default.Refresh else Icons.Default.RestaurantMenu,
                 onClick = onReroll,
                 enabled = !recommending,
                 modifier = Modifier.weight(1.45f),
@@ -414,9 +437,60 @@ internal fun HeatLevelBadge(heat: String) {
         Text(
             text = clean,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             color = tint
         )
+    }
+}
+
+@Composable
+private fun MainIngredientStatus(recipe: Recipe, missing: List<String>) {
+    val t = LingChuDesign.tokens
+    val special = recipe.seasoningMain
+    val complete = missing.isEmpty()
+    val expandable = missing.size > 2
+    var expanded by remember(recipe.id, missing) { mutableStateOf(false) }
+    val tint = if (complete) t.emerald else t.amber
+    val message = when {
+        !complete -> {
+            val names = if (expanded) missing else missing.take(2)
+            "还缺 " + names.joinToString("、", transform = SafetyFilter::bareName)
+        }
+        special != null -> "主料为$special"
+        recipe.primaryTotal == 0 -> "仅调味"
+        else -> "主料已齐"
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(shape)
+            .background(if (complete) t.emeraldSoftBg else t.amberSoftBg)
+            .then(if (expandable) Modifier.clickable(role = Role.Button) { expanded = !expanded } else Modifier)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(message, style = MaterialTheme.typography.titleSmall, color = tint,
+                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (expandable) {
+                Text(if (expanded) "收起" else "展开 ${missing.size} 样", color = tint,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (special == null && recipe.primaryTotal > 0) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("主料 ${recipe.primaryCount}/${recipe.primaryTotal}", color = t.textSecondary,
+                    style = MaterialTheme.typography.labelMedium)
+                Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(50))
+                    .background(t.textMuted.copy(alpha = 0.16f))) {
+                    Box(Modifier.fillMaxWidth(recipe.matchPercent.coerceIn(0, 100) / 100f)
+                        .height(5.dp).clip(RoundedCornerShape(50)).background(t.primaryGradient))
+                }
+                Text("匹配 ${recipe.matchPercent}%", color = t.textPrimary,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
@@ -427,7 +501,6 @@ internal fun RecipeBentoCard(
     recipe: Recipe,
     isFavorite: Boolean,
     isInCombo: Boolean,
-    isUnlockMode: Boolean = false,
     conflictRestrictions: List<String>,
     profileReady: Boolean,
     onToggleFavorite: () -> Unit,
@@ -438,11 +511,11 @@ internal fun RecipeBentoCard(
     onClick: () -> Unit
 ) {
     val t = LingChuDesign.tokens
+    val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
     val allowed = profileReady && conflictRestrictions.isEmpty()
-    val matchPct = recipe.matchPercent.coerceIn(0, 100)
     var addedMissingFeedback by remember(recipe.id) { mutableStateOf(false) }
-    val realMissingPreview = remember(recipe.missingIngredients) {
-        recipe.missingIngredients.filterNot { SafetyFilter.isDefaultPantryStaple(it) }
+    val realMissing = remember(recipe.title, recipe.missingIngredients) {
+        recipe.missingIngredients.filterNot(recipe::isSeasoning)
     }
 
     BentoCard(
@@ -450,27 +523,6 @@ internal fun RecipeBentoCard(
         borderColor = if (rank == 1) t.accentPrimary.copy(alpha = 0.42f) else t.borderHairline,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 补料解锁模式顶部高亮条：直白告知补买哪 1~2 样主配菜即可解锁
-        if (isUnlockMode && realMissingPreview.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(t.amberSoftBg)
-                    .border(1.dp, t.amber.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(Icons.Default.AddShoppingCart, contentDescription = null, tint = t.amber, modifier = Modifier.size(16.dp))
-                Text(
-                    text = "补买：${realMissingPreview.joinToString("、")}",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = t.amber
-                )
-            }
-        }
         if (conflictRestrictions.isNotEmpty()) {
             Row(
                 modifier = Modifier
@@ -491,7 +543,7 @@ internal fun RecipeBentoCard(
             }
         }
 
-        // 顶部编号 + 标题 + 收藏星标 + 匹配率胶囊
+        // Keep the full width of the title available on small screens.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -517,7 +569,7 @@ internal fun RecipeBentoCard(
                         text = if (rank < 10) "0$rank" else "$rank",
                         fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = if (rank == 1) t.accentPrimary else t.textSecondary
                     )
                 }
@@ -573,40 +625,10 @@ internal fun RecipeBentoCard(
                         )
                     }
                 }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(t.emeraldSoftBg)
-                        .border(1.dp, t.emerald.copy(alpha = 0.4f), RoundedCornerShape(50))
-                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "主料 ${recipe.primaryCount}/${recipe.primaryTotal}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = t.emerald
-                    )
-                }
             }
         }
 
-        // 渐变匹配度细进度条
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(50))
-                .background(t.subtleSurface)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(matchPct / 100f)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(t.primaryGradient)
-            )
-        }
+        MainIngredientStatus(recipe, realMissing)
 
         // RAG 真实食谱来源 & 爱吃偏好命中轻提示
         if (recipe.ragSource.isNotBlank() || recipe.preferenceMatch.isNotBlank()) {
@@ -654,8 +676,8 @@ internal fun RecipeBentoCard(
             }
         }
 
-        Text(
-            text = recipe.summary,
+        if (portions.description.isNotBlank()) Text(
+            text = portions.description,
             style = MaterialTheme.typography.bodyMedium,
             color = t.textSecondary,
             maxLines = 2,
@@ -720,12 +742,14 @@ internal fun RecipeBentoCard(
             }
         }
 
-        // 已有主料 vs 所需常备调料 vs 缺少采购食材
-        val (stapleNeeds, mainMatched) = remember(recipe.matchedIngredients) {
-            recipe.matchedIngredients.partition { SafetyFilter.isDefaultPantryStaple(it) }
-        }
-        val realMissing = remember(recipe.missingIngredients) {
-            recipe.missingIngredients.filterNot { SafetyFilter.isDefaultPantryStaple(it) }
+        Text(
+            portions.heading,
+            color = t.textPrimary,
+            style = MaterialTheme.typography.titleSmall
+        )
+        // Display hints never become inventory or shopping keys.
+        val (stapleNeeds, mainMatched) = remember(recipe.title, recipe.matchedIngredients) {
+            recipe.matchedIngredients.partition(recipe::isSeasoning)
         }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -740,7 +764,7 @@ internal fun RecipeBentoCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "✓ $ing",
+                        text = "✓ ${portions.ingredient(ing)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = t.emerald
                     )
@@ -755,7 +779,7 @@ internal fun RecipeBentoCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "常备 · $staple",
+                        text = "常备调味 · ${portions.ingredient(staple)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = t.textSecondary
                     )
@@ -770,7 +794,7 @@ internal fun RecipeBentoCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "缺 $miss",
+                        text = "缺 ${portions.ingredient(miss)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = t.amber
                     )

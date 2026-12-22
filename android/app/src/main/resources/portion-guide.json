@@ -1,0 +1,547 @@
+{
+  "approxGrams": {
+    "西红柿 1个": 150,
+    "西红柿 2个": 300,
+    "西红柿 3个": 450,
+    "鸡蛋 1个": 50,
+    "鸡蛋 2个": 100,
+    "鸡蛋 3个": 150,
+    "鸡蛋 4个": 200,
+    "洋葱 1个": 200,
+    "洋葱 2个": 400,
+    "洋葱 0.5个": 100,
+    "土豆 1个": 180,
+    "土豆 2个": 360,
+    "青椒 1个": 70,
+    "青椒 2个": 140,
+    "青椒 3个": 210,
+    "青椒 4个": 280,
+    "黄椒 2个": 200,
+    "尖椒 2个": 100,
+    "生菜 1棵": 300,
+    "黄瓜 1根": 200,
+    "西葫芦 1根": 300,
+    "玉米 2根": 500,
+    "嫩豆腐 1盒": 300,
+    "鸡翅中 8个": 350,
+    "苦瓜 1根": 250,
+    "丝瓜 1根": 300,
+    "莴笋 1根": 300,
+    "胡萝卜 1根": 150,
+    "香菇 6朵": 120,
+    "茭白 2根": 200,
+    "杏鲍菇 2根": 300,
+    "茄子 2根": 350,
+    "娃娃菜 1棵": 200,
+    "大蒜 12瓣": 50,
+    "馄饨 16个": 240,
+    "小番茄 10个": 150,
+    "球茎茴香 2个": 300,
+    "罗马生菜 1颗": 300,
+    "玉米笋 1盒": 150,
+    "甜菜根 1个": 150,
+    "苹果 1个": 200,
+    "牛蒡 1根": 200,
+    "鸭腿 2只": 500,
+    "鸽子 1只": 400,
+    "米饭 1碗": 200,
+    "橘子 1个": 120,
+    "荔枝 10颗": 200,
+    "杨梅 20颗": 200,
+    "哈密瓜 1个": 1200,
+    "甜瓜 1个": 400,
+    "石榴 2个": 600,
+    "虾 10只": 200,
+    "粉丝 1小把": 40,
+    "罗非鱼 1条": 500,
+    "鲳鱼 1条": 350,
+    "石斑鱼 1条": 600,
+    "柿子 3个": 450,
+    "绢豆腐 1盒": 300,
+    "蛤蜊 1盘": 500,
+    "干鱿鱼 1条": 80,
+    "鸡腿 2只": 400,
+    "虾 5只": 100,
+    "嫩豆腐 0.5块": 150
+  },
+  "recipes": {
+    "r3_eedd7ea4_home": {
+      "title": "球茎茴香炒牛肉",
+      "yieldLabel": "约2～3人份",
+      "suggestions": {
+        "牛肉": "约200克"
+      }
+    },
+    "r3_2872de5e_home": {
+      "title": "咸蛋芥菜汤",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_2b3877b5_home": {
+      "title": "蒜汁白灼罗马生菜",
+      "yieldLabel": "约2人份"
+    },
+    "r3_2965a947_home": {
+      "title": "火腿肠炒玉米笋",
+      "yieldLabel": "约2人份"
+    },
+    "r3_0b34978f_home": {
+      "title": "甜菜根苹果汁",
+      "yieldLabel": "约2人份"
+    },
+    "r3_681a9435_home": {
+      "title": "芝麻牛蒡丝",
+      "yieldLabel": "约2人份"
+    },
+    "r3_e941a60a_home": {
+      "title": "蒜香拌羽衣甘蓝",
+      "yieldLabel": "约2人份"
+    },
+    "r3_347ec859_home": {
+      "title": "蒜醋拌马齿苋",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "马齿苋": "约300克"
+      }
+    },
+    "r3_7a8e9725_home": {
+      "title": "蜜枣西洋菜排骨汤",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_f811d0d0_home": {
+      "title": "土豆红烧鸭腿",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_1861f154_home": {
+      "title": "双椒啤酒焖鹅",
+      "yieldLabel": "约3～4人份",
+      "suggestions": {
+        "鹅肉": "约600克"
+      }
+    },
+    "r3_ef23a868_home": {
+      "title": "香菇枸杞鸽子汤",
+      "yieldLabel": "约2人份"
+    },
+    "r3_d74ff4ac_home": {
+      "title": "秋葵虾滑酿羊肚菌",
+      "yieldLabel": "约2～3人份",
+      "suggestions": {
+        "肉末": "约50克"
+      }
+    },
+    "r3_0fd06d27_home": {
+      "title": "蒜蓉粉丝蒸龙虾",
+      "yieldLabel": "约2～3人份",
+      "suggestions": {
+        "龙虾": "约500克",
+        "粉丝": "约50克"
+      }
+    },
+    "r3_1d03e33c_home": {
+      "title": "番茄青口汤",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_daa160fe_home": {
+      "title": "金枪鱼罐头炒饭",
+      "yieldLabel": "约1人份"
+    },
+    "r3_4e96f1bc_home": {
+      "title": "蜂蜜热橘饮",
+      "yieldLabel": "约1人份"
+    },
+    "r3_5ed1b753_home": {
+      "title": "冰糖金桔酱",
+      "yieldLabel": "一锅"
+    },
+    "r3_6b638807_home": {
+      "title": "蒸葡萄汁",
+      "yieldLabel": "约1～2人份"
+    },
+    "r3_259a765e_home": {
+      "title": "荔枝杨梅饮",
+      "yieldLabel": "约4～5人份"
+    },
+    "r3_c8c7b549_home": {
+      "title": "鲜榨哈密瓜汁",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_292dad10_home": {
+      "title": "甜瓜椰汁冻",
+      "yieldLabel": "约2人份",
+      "keepRatio": true
+    },
+    "r3_e326312b_home": {
+      "title": "手压石榴汁",
+      "yieldLabel": "约1～2人份"
+    },
+    "r3_f4a9f408_home": {
+      "title": "山竹榴莲酸奶昔",
+      "yieldLabel": "约1人份"
+    },
+    "r3_854aa6e3_home": {
+      "title": "榴莲芝士披萨",
+      "yieldLabel": "约2～3人份",
+      "suggestions": {
+        "马苏里拉奶酪": "约80克"
+      },
+      "keepRatio": true
+    },
+    "r3_cbcb7c41_home": {
+      "title": "焦香烤榴莲",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "榴莲": "果肉约200克"
+      }
+    },
+    "r3_53861d22_home": {
+      "title": "枇杷雪梨银耳羹",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_e1056878_home": {
+      "title": "原味烤榛子",
+      "yieldLabel": "约3～4人份",
+      "suggestions": {
+        "榛子": "约120克"
+      }
+    },
+    "r3_8c6d1808_home": {
+      "title": "五香水煮葵花籽",
+      "yieldLabel": "约6～8人份"
+    },
+    "r3_758c8e23_green_home": {
+      "title": "绿茶牛奶饮",
+      "yieldLabel": "约2人份"
+    },
+    "r3_758c8e23_jasmine_home": {
+      "title": "茉莉花茶牛奶饮",
+      "yieldLabel": "约2人份"
+    },
+    "r3_1a83e0a8_home": {
+      "title": "孜然干煸茶树菇",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "茶树菇": "约300克",
+        "胡萝卜": "半根",
+        "洋葱": "半个"
+      }
+    },
+    "r3_a1ef3ebc_home": {
+      "title": "柠檬黑椒煎龙利鱼",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "龙利鱼": "约300克"
+      }
+    },
+    "r3_22806f44_home": {
+      "title": "葱姜清蒸龙利鱼",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "龙利鱼": "约300克"
+      }
+    },
+    "r3_f4537ed9_home": {
+      "title": "海鲜麻辣香锅",
+      "yieldLabel": "约4～6人份"
+    },
+    "r3_3f0cf161_home": {
+      "title": "荸荠猪肉水饺",
+      "yieldLabel": "约5～6人份",
+      "suggestions": {
+        "饺子皮": "约60张"
+      }
+    },
+    "r3_8b6e012a_home": {
+      "title": "清炒佛手瓜",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "佛手瓜": "1个（约300克）",
+        "红椒": "半个"
+      }
+    },
+    "r3_b371efb6_home": {
+      "title": "原味蒸贝贝南瓜",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "贝贝南瓜": "1个（约400克）"
+      }
+    },
+    "r3_caed123a_home": {
+      "title": "蒜蓉粉丝蒸扇贝",
+      "yieldLabel": "约2人份"
+    },
+    "r3_307b5c26_home": {
+      "title": "蒜香蚝汁鲍鱼",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "鲍鱼": "约4只（带壳约300克）"
+      }
+    },
+    "r3_c9ca6883_home": {
+      "title": "海参蒸蛋",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "海参": "熟海参约60克",
+        "鸡蛋": "2个（约100克）"
+      }
+    },
+    "r3_1922c2b3_home": {
+      "title": "姜蒜清蒸鳕鱼",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "鳕鱼": "约300克"
+      }
+    },
+    "r3_579ca1b1_home": {
+      "title": "葱姜蒸罗非鱼",
+      "yieldLabel": "约2～3人份"
+    },
+    "r3_c7d3c1ba_home": {
+      "title": "红烧鲳鱼",
+      "yieldLabel": "约2人份"
+    },
+    "r3_492bb9a5_home": {
+      "title": "豉油清蒸多宝鱼",
+      "yieldLabel": "约3～4人份",
+      "suggestions": {
+        "多宝鱼": "1条（约600克）"
+      }
+    },
+    "r3_95ae7851_home": {
+      "title": "清蒸石斑鱼",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_0c1389ae_home": {
+      "title": "三色糙米饭",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_4060d67b_home": {
+      "title": "香蕉蓝莓奶昔",
+      "yieldLabel": "约1人份"
+    },
+    "r3_bbfec8c2_home": {
+      "title": "酸甜煎日本豆腐",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "日本豆腐": "2条（约200克）"
+      }
+    },
+    "r3_4c2f6e4f_home": {
+      "title": "蜂蜜樱桃煎",
+      "yieldLabel": "一锅"
+    },
+    "r3_40b3e2b0_home": {
+      "title": "椰子红枣鸡汤",
+      "yieldLabel": "约3～4人份",
+      "suggestions": {
+        "鸡肉": "约500克",
+        "椰子": "约1个"
+      }
+    },
+    "r3_825e3420_home": {
+      "title": "柿子软饼",
+      "yieldLabel": "约3～4人份",
+      "suggestions": {
+        "中筋面粉": "按果泥湿度添"
+      }
+    },
+    "r3_dda94069_home": {
+      "title": "无花果苹果瘦肉汤",
+      "yieldLabel": "约4～6人份"
+    },
+    "r3_ed884e1c_home": {
+      "title": "香蕉核桃蛋糕",
+      "yieldLabel": "约6～8人份",
+      "keepRatio": true
+    },
+    "r3_5c1b11f7_home": {
+      "title": "松子炒玉米",
+      "yieldLabel": "约2人份"
+    },
+    "r3_da557f00_home": {
+      "title": "原味烤南瓜籽",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_bdc4a908_home": {
+      "title": "马苏里拉奶酪饼干",
+      "yieldLabel": "约4～6人份",
+      "keepRatio": true
+    },
+    "r3_982ffa93_home": {
+      "title": "咖啡冻焦糖奶茶",
+      "yieldLabel": "约2人份",
+      "keepRatio": true
+    },
+    "r3_85435d7e_home": {
+      "title": "迷迭香培根青酱意面",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "意面": "约180克",
+        "培根": "约60克"
+      }
+    },
+    "r3_ec39f78c_home": {
+      "title": "蒜香迷迭香烤土豆",
+      "yieldLabel": "约2人份"
+    },
+    "r3_9bfa789c_home": {
+      "title": "白胡椒猪肚鸡汤",
+      "yieldLabel": "约3～4人份",
+      "suggestions": {
+        "猪肚": "约350克"
+      }
+    },
+    "r3_16757533_home": {
+      "title": "木鱼花拌绢豆腐",
+      "yieldLabel": "约2人份"
+    },
+    "r3_b7839b0f_home": {
+      "title": "五香水煮蚕豆",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "蚕豆": "约300克"
+      }
+    },
+    "r3_d90df0fe_home": {
+      "title": "酱香煎猪排",
+      "yieldLabel": "约1人份"
+    },
+    "r3_c2ed40b4_home": {
+      "title": "虾仁裙带菜味噌汤",
+      "yieldLabel": "约2人份"
+    },
+    "r3_ba151fba_home": {
+      "title": "双椒洋葱炒鸡肝",
+      "yieldLabel": "约3人份"
+    },
+    "r3_94dcddbb_home": {
+      "title": "洋葱青蒜炒猪肝",
+      "yieldLabel": "约2人份"
+    },
+    "r3_799ae502_home": {
+      "title": "荷兰豆炒香肠",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_93b36d7d_home": {
+      "title": "五香卤鹌鹑蛋",
+      "yieldLabel": "约4～6人份"
+    },
+    "r3_629df48b_home": {
+      "title": "蒜香辣炒蛤蜊",
+      "yieldLabel": "约2～3人份"
+    },
+    "r3_7025d242_home": {
+      "title": "青椒炒干鱿鱼丝",
+      "yieldLabel": "约2～3人份"
+    },
+    "r3_a9bf6515_home": {
+      "title": "黄豆粉鲜奶麻薯",
+      "yieldLabel": "约2人份",
+      "keepRatio": true
+    },
+    "r3_3761c058_home": {
+      "title": "芒果奶油千层盒",
+      "yieldLabel": "约2～3人份",
+      "suggestions": {
+        "芒果": "果肉约150克"
+      },
+      "keepRatio": true
+    },
+    "r3_45bd9826_home": {
+      "title": "木瓜椰香奶冻",
+      "yieldLabel": "约2～3人份",
+      "keepRatio": true
+    },
+    "r3_e2ac0f84_home": {
+      "title": "花生黑芝麻汤圆",
+      "yieldLabel": "约4～6人份",
+      "keepRatio": true
+    },
+    "r3_99690695_home": {
+      "title": "辣白菜五花肉豆腐汤",
+      "yieldLabel": "约2～3人份"
+    },
+    "r3_c52a609d_home": {
+      "title": "鸡蛋豆芽炒河粉",
+      "yieldLabel": "约2人份"
+    },
+    "r3_4def097b_home": {
+      "title": "椰浆西米露",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "西米": "约60克",
+        "椰浆": "约150毫升"
+      }
+    },
+    "r3_5dd4f132_home": {
+      "title": "荞麦饭",
+      "yieldLabel": "约2人份"
+    },
+    "r3_bd09662c_home": {
+      "title": "肉桂核桃燕麦脆饼",
+      "yieldLabel": "约4～6人份",
+      "keepRatio": true
+    },
+    "r3_04ba1972_home": {
+      "title": "韭菜虾干猪肉煎饺",
+      "yieldLabel": "约3人份",
+      "suggestions": {
+        "饺子皮": "约30张",
+        "韭菜": "约150克",
+        "猪肉末": "约200克",
+        "虾干": "约20克"
+      }
+    },
+    "r3_bd215dc6_home": {
+      "title": "谷朊粉蒸烤麸",
+      "yieldLabel": "约3～4人份",
+      "keepRatio": true
+    },
+    "r3_d48e0b04_home": {
+      "title": "紫薯牛奶馅饼",
+      "yieldLabel": "约4～6人份",
+      "keepRatio": true
+    },
+    "r3_bd4795f0_home": {
+      "title": "花生杂豆高粱粥",
+      "yieldLabel": "约3人份",
+      "suggestions": {
+        "高粱": "约60克",
+        "红豆": "约20克",
+        "绿豆": "约20克",
+        "花生": "约20克"
+      }
+    },
+    "r3_f66a0d88_home": {
+      "title": "速溶咖啡泡沫饮",
+      "yieldLabel": "约1人份",
+      "suggestions": {
+        "速溶咖啡": "1勺（约2克）"
+      }
+    },
+    "r3_68504f70_home": {
+      "title": "桑葚干红枣膏",
+      "yieldLabel": "一锅"
+    },
+    "r3_bd6afab0_home": {
+      "title": "干香菇土豆焖鸡腿",
+      "yieldLabel": "约3～4人份"
+    },
+    "r3_d249d12c_home": {
+      "title": "柠檬凉拌鸡丝",
+      "yieldLabel": "约2人份",
+      "suggestions": {
+        "鸡胸肉": "约250克",
+        "柠檬": "半个"
+      }
+    },
+    "r3_83a93796_home": {
+      "title": "香葱肉松面包",
+      "yieldLabel": "约5～6人份",
+      "suggestions": {
+        "鸡蛋": "蛋液60克",
+        "肉松": "约50克"
+      },
+      "keepRatio": true
+    }
+  }
+}

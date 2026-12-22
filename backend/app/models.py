@@ -70,6 +70,40 @@ class RecommendRequest(ContractModel):
     taste_preferences: list[str] = Field(default_factory=list, max_length=20)
 
 
+class DishSearchRequest(ContractModel):
+    query: str = Field(min_length=1, max_length=80)
+    ingredients: list[Ingredient] = Field(default_factory=list, max_length=40)
+    profile: UserProfile
+    taste_preferences: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("query")
+    @classmethod
+    def nonblank_query(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("搜索词不能为空")
+        return value.strip()
+
+
+class DishIdea(ContractModel):
+    title: str = Field(min_length=1, max_length=40)
+    main: str = Field(min_length=1, max_length=24)
+    method: str = Field(min_length=1, max_length=40)
+    reason: str = Field(min_length=1, max_length=100)
+
+
+class DishIdeas(ContractModel):
+    ideas: list[DishIdea] = Field(max_length=5)
+
+
+class DishIdeasResponse(DishIdeas):
+    request_id: str
+
+
+class DishGenerationRequest(ContractModel):
+    search: DishSearchRequest
+    ideas: list[DishIdea] = Field(min_length=1, max_length=3)
+
+
 class Substitution(ContractModel):
     missing: str
     substitute: str
@@ -81,8 +115,8 @@ class RecipeStep(ContractModel):
     title: str
     heat: str = ""
     instruction: str
-    tip: str
-    timer_seconds: int | None
+    tip: str = ""
+    timer_seconds: int | None = None
 
 
 class Recipe(ContractModel):
@@ -104,6 +138,10 @@ class Recipe(ContractModel):
 
 class RecommendationResult(ContractModel):
     recipes: list[Recipe]
+
+
+class SearchRecipes(RecommendationResult):
+    """A search batch can be salvaged one recipe at a time."""
 
 
 class RecommendResponse(ContractModel):

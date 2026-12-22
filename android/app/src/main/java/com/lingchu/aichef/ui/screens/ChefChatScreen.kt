@@ -226,7 +226,7 @@ fun ChefChatScreen(vm: MainViewModel) {
                     Text(
                         text = if (sessions.isNotEmpty()) "历史 ${sessions.size}" else "历史",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = t.textSecondary
                     )
                 }

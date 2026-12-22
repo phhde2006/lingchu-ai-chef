@@ -115,7 +115,6 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     var showCamera by remember { mutableStateOf(false) }
     var permissionDeniedTip by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
-    var amount by rememberSaveable { mutableStateOf("") }
     var hint by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCatalog by rememberSaveable { mutableStateOf(false) }
@@ -133,17 +132,16 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
         hint = when {
             value.isBlank() -> "请先输入食材名称"
             value.length > 40 -> "食材名不能超过 40 个字"
-            vm.addManualIngredient(value, amount) -> {
+            vm.addManualIngredient(value) -> {
                 name = ""
-                amount = ""
                 null
             }
-            else -> "食材篮里已有这一项，可点铅笔修改份量。"
+            else -> "食材篮里已经有了。"
         }
     }
 
     fun toggle(food: PantryFood) {
-        // A sheet and the quick grid can outlive each other's composition. Read the current row on tap.
+        // Both pickers use the current basket, even on consecutive taps before recomposition.
         val key = PantryCatalog.identity(food.name)
         val existing = vm.ingredients.value.firstOrNull { PantryCatalog.identity(it.name) == key }
         if (existing != null) {
@@ -218,7 +216,6 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
             item(key = "add") {
                 QuickPantryPicker(
                     name = name, changeName = { name = it; hint = null },
-                    amount = amount, changeAmount = { amount = it.take(30) },
                     hint = hint, selected = selectedNames,
                     add = ::add, toggle = ::toggle, openCatalog = { showCatalog = true }
                 )
@@ -276,7 +273,7 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     }
 
     if (showCatalog) {
-        PantryCatalogSheet(name, selectedNames, ::toggle) { showCatalog = false }
+        PantryCatalogScreen(name, selectedNames, ::toggle) { showCatalog = false }
     }
     if (showCamera) {
         CameraCaptureDialog(
@@ -289,7 +286,6 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     }
     ingredients.firstOrNull { it.id == editingId }?.let { target ->
         var editName by rememberSaveable(target.id) { mutableStateOf(target.name) }
-        var editAmount by rememberSaveable(target.id) { mutableStateOf(target.amount) }
         val error = when {
             editName.isBlank() -> "请输入食材名"
             editName.trim().length > 40 -> "食材名不能超过 40 个字"
@@ -302,15 +298,14 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
             title = { Text("编辑食材", color = c.ink, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PantryField(editName, { editName = it }, "食材名", Modifier.fillMaxWidth(), next = true)
-                    PantryField(editAmount, { editAmount = it.take(30) }, "份量", Modifier.fillMaxWidth())
+                    PantryField(editName, { editName = it }, "食材名", Modifier.fillMaxWidth())
                     if (error != null) Text(error, color = c.error, fontSize = 13.sp)
                 }
             },
             confirmButton = {
                 TextButton(
                     enabled = error == null,
-                    onClick = { if (vm.updateIngredient(target.id, editName, editAmount)) editingId = null }
+                    onClick = { if (vm.updateIngredient(target.id, editName)) editingId = null }
                 ) { Text("保存", color = if (error == null) c.active else c.muted) }
             },
             dismissButton = {
@@ -376,10 +371,10 @@ private fun BasketRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(item.name, color = c.ink, fontSize = 16.sp, lineHeight = 22.sp,
-                fontFamily = if (item.name == food?.name) pantryText else null,
+                fontFamily = if (food != null && (item.name == food.name || item.name in food.aliases)) pantryText else null,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOf(item.category, item.amount).filter { it.isNotBlank() }.joinToString(" · "),
+            if (item.category.isNotBlank()) Text(
+                item.category,
                 color = c.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             if (item.needsReview) {

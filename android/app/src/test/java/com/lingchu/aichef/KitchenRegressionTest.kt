@@ -133,7 +133,9 @@ class KitchenRegressionTest {
         val dish = tomato.copy(matchedIngredients = listOf("包菜"), steps = listOf(RecipeStep(1, "炒菜", "加入包菜。")))
         assertTrue(MealRules.reconcile(dish, setOf(SafetyFilter.cleanIngredientKey("卷心菜"))).missingIngredients.isEmpty())
         val hits = engine.retrieveForRecommend(basket, profile, MealComboMode.SINGLE)
-        assertEquals("htc_360", hits.first().recipe.id)
+        assertEquals(setOf("htc_360", "htc_246"), hits.take(2).map { it.recipe.id }.toSet())
+        assertEquals(hits[0].score, hits[1].score, 0.0)
+        assertTrue(hits.take(2).all { it.missingCoreIngredients.isEmpty() })
         assertTrue("htc_360" in engine.modelSource(tomato, hits))
         assertEquals("AI 生成", engine.modelSource(tomato.copy(title = "创意炒蛋"), hits))
         assertEquals("AI 生成", engine.modelSource(tomato.copy(matchedIngredients = listOf("鸡蛋")), hits))
@@ -141,9 +143,73 @@ class KitchenRegressionTest {
             MealComboMode.SINGLE, topK = 500).none { it.recipe.id == "htc_360" })
     }
 
-    @Test fun localCardsAreCompleteAndTwoOfflineRoutesAreDisjoint() {
-        assertEquals(374, engine.size)
-        assertEquals(36, engine.homeCount)
+    @Test fun seasoningRolesHoldForEveryHomeCardAndExplicitStepGarnishes() {
+        for (dish in cards) {
+            val mains = dish.matchedIngredients.filterNot(dish::isSeasoning)
+            val basket = mains.mapTo(hashSetOf(), SafetyFilter::cleanIngredientKey)
+            assertTrue(dish.title, basket.isNotEmpty())
+            val checked = MealRules.reconcile(dish, basket)
+            assertEquals(dish.title, 100, checked.matchPercent)
+            assertEquals(dish.title, basket.size, checked.primaryTotal)
+            assertEquals(dish.title, checked, MealRules.reconcile(dish,
+                dish.matchedIngredients.mapTo(hashSetOf(), SafetyFilter::cleanIngredientKey)))
+        }
+        val recipe = tomato.copy(steps = listOf(RecipeStep(1, "调香", "加入蒜末，撒入葱花。")))
+        val checked = MealRules.reconcile(recipe, setOf("番茄", "鸡蛋"))
+        assertTrue(checked.matchedIngredients.containsAll(listOf("蒜末", "葱花")))
+        assertEquals(2, checked.primaryTotal)
+        assertTrue(checked.missingIngredients.isEmpty())
+    }
+
+    @Test fun seasoningsAreNeutralAcrossBasketsAndNeverOverrideRestrictions() {
+        val seasonings = listOf("葱花 2克", "姜片 3片", "蒜末 1勺", "白胡椒粒", "韩式辣椒酱", "花生油")
+        val old = tomato.copy(missingIngredients = seasonings + "洋葱")
+        val checked = SafetyFilter.filterAndScore(listOf(old), profile, basket).single()
+        val extra = seasonings.map { IngredientInput(it) }
+        assertEquals(checked, SafetyFilter.filterAndScore(listOf(old), profile, basket + extra).single())
+        assertEquals(67, checked.matchPercent)
+        assertEquals(2, checked.primaryCount)
+        assertEquals(3, checked.primaryTotal)
+        assertEquals(listOf("洋葱"), checked.missingIngredients)
+        assertTrue(checked.matchedIngredients.containsAll(seasonings))
+        assertEquals(listOf("洋葱"), MealComboMutations.mergedMissingIngredients(listOf(old)))
+        assertTrue(SafetyFilter.filterAndScore(listOf(old), profile, extra).isEmpty())
+        for (term in listOf("大蒜", "葱", "姜", "花生")) {
+            assertTrue(term, SafetyFilter.filterAndScore(listOf(old),
+                profile.copy(excludedFoods = listOf(term)), basket).isEmpty())
+        }
+        for (name in listOf("洋葱", "蒜苗", "青蒜", "蒜苔", "蒜薹", "青椒", "球茎茴香", "吉利丁片", "酵母")) {
+            assertFalse(name, old.isSeasoning(name))
+        }
+    }
+
+    @Test fun homeCardsAndKnowledgeIgnoreAromaticsButGarlicAsTheDishRequiresGarlic() {
+        val mode = MealComboMode.SINGLE
+        val meat = listOf(IngredientInput("猪肉"), IngredientInput("青椒"))
+        val garlic = listOf(IngredientInput("大蒜"))
+        fun local(items: List<IngredientInput>) = engine.homeMeals(items, profile, mode)
+        fun hits(items: List<IngredientInput>) = engine.retrieveForRecommend(items, profile, mode, topK = 610)
+        val dish = local(meat).single { it.title == "辣椒炒肉" }
+        assertEquals(2, dish.primaryTotal)
+        assertEquals(100, dish.matchPercent)
+        assertEquals(dish, local(meat + garlic).single { it.id == dish.id })
+        assertEquals(hits(meat).single { it.recipe.id == dish.id },
+            hits(meat + garlic).single { it.recipe.id == dish.id })
+        assertEquals(50, MealRules.reconcile(dish, setOf("猪肉")).matchPercent)
+        assertEquals(1, local(listOf(IngredientInput("西兰花"))).single { it.title == "蒜蓉西兰花" }.primaryTotal)
+        assertTrue(local(emptyList()).isEmpty())
+        assertTrue(local(listOf(IngredientInput("小葱"))).isEmpty())
+        val panFried = local(garlic).single()
+        assertEquals("香煎蒜瓣", panFried.title)
+        assertEquals("大蒜", panFried.seasoningMain)
+        assertEquals(listOf("蒜"), MealRules.reconcile(panFried, emptySet())
+            .missingIngredients.map(SafetyFilter::cleanIngredientKey))
+        assertEquals(listOf("香煎蒜瓣"), hits(garlic).map { it.recipe.title })
+    }
+
+    @Test fun localCardsShareOneRankedList() {
+        assertEquals(374 + 147 + 89, engine.size)
+        assertEquals(36 + 147 + 89, engine.homeCount)
         for (card in cards) {
             val keys = card.matchedIngredients.mapTo(hashSetOf(), SafetyFilter::cleanIngredientKey)
             val check = MealRules.reconcile(card, keys)
@@ -151,17 +217,49 @@ class KitchenRegressionTest {
             assertEquals(card.title, 100, check.matchPercent)
             assertTrue(card.steps.size >= 3 && card.steps.all { it.instruction.endsWith("。") })
         }
-        val ready = engine.homeMeals(basket, profile, MealComboMode.SINGLE, 0)
+        val ready = engine.homeMeals(basket, profile, MealComboMode.SINGLE)
         val classic = ready.single { it.id == "htc_360" }
-        assertTrue(ready.all { it.missingIngredients.isEmpty() })
+        assertTrue(classic.missingIngredients.isEmpty())
+        assertTrue(ready.any { it.missingIngredients.isNotEmpty() })
+        assertTrue(ready.zipWithNext().all { (first, next) -> first.matchPercent >= next.matchPercent })
         assertTrue(engine.sourceUrl(classic.ragSource)!!.contains("/dishes/"))
         assertNull(engine.sourceUrl("AI 生成"))
-        val missing = engine.homeMeals(egg, profile, MealComboMode.UNLOCK_NEW, 1)
-        assertTrue(missing.any { it.id == "htc_360" })
-        assertTrue(missing.all { it.missingIngredients.size == 1 })
+        val limited = engine.homeMeals(egg, profile, MealComboMode.SINGLE)
+        val more = engine.homeMeals(egg, profile, MealComboMode.SINGLE, limited.map { it.title })
+        assertTrue(more.none { it in limited })
+        assertEquals(50, (limited + more).single { it.id == "htc_360" }.matchPercent)
         assertFalse(engine.homeMeals(basket, profile.copy(excludedFoods = listOf("西红柿")),
-            MealComboMode.SINGLE, 0).any { it.id == "htc_360" })
+            MealComboMode.SINGLE).any { it.id == "htc_360" })
     }
+
+    @Test fun recommendedMealsIncludeDishesMissingSeveralMains() {
+        assertEquals(listOf("推荐菜品", "AI 定制"), com.lingchu.aichef.ui.MealRoute.entries.map { it.label })
+        val pepper = listOf(IngredientInput("青椒"))
+        val first = engine.homeMeals(pepper, profile, MealComboMode.SINGLE)
+        val next = engine.homeMeals(pepper, profile, MealComboMode.SINGLE, first.map { it.title })
+        val beef = (first + next).single { it.title == "黑椒牛柳" }
+        assertEquals(33, beef.matchPercent)
+        assertEquals(1, beef.primaryCount)
+        assertEquals(3, beef.primaryTotal)
+        assertEquals(listOf("牛肉", "洋葱"), beef.missingIngredients.map(SafetyFilter::bareName))
+        val blocked = profile.copy(allergens = listOf("牛肉"))
+        assertFalse(engine.homeMeals(pepper, blocked, MealComboMode.SINGLE, first.map { it.title })
+            .any { it.id == beef.id })
+    }
+
+    @Test fun matchPercentageIsNotPenalizedTwiceForMissingItems() {
+        val one = tomato.copy(title = "缺一", matchedIngredients = listOf("土豆"), missingIngredients = listOf("鸡蛋"))
+        val two = tomato.copy(title = "缺二", matchedIngredients = listOf("土豆", "洋葱", "青椒"),
+            missingIngredients = listOf("牛肉", "胡萝卜", "大蒜"))
+        val full = tomato.copy(title = "齐全", matchedIngredients = listOf("土豆", "青椒"))
+        val choices = listOf(one, two, full).map {
+            MealRules.reconcile(it.copy(steps = listOf(RecipeStep(1, "炒", "加热。"))), setOf("土豆", "洋葱", "青椒"))
+        }
+        val sorted = MealRules.arrange(choices, MealComboMode.SINGLE)
+        assertEquals(listOf(100, 60, 50), sorted.map { it.matchPercent })
+        assertEquals(listOf("牛肉", "胡萝卜"), sorted[1].missingIngredients)
+    }
+
 
     @Test fun configLoadFailureAndInterruptedWriteCannotMixCredentials() = runBlocking {
         val a = ConnectionConfig(directBaseUrl = "https://a.invalid", directApiKey = "example-a")

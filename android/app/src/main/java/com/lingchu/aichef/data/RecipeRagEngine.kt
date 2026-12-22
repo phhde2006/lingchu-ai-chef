@@ -20,7 +20,12 @@ data class KbRecipe(
     val quantities: String = "",
     @SerialName("steps_brief") val stepsBrief: String = "",
     @SerialName("optional_ingredients") val optionalIngredients: List<String> = emptyList(),
-    @SerialName("source_path") val sourcePath: String = ""
+    @SerialName("source_path") val sourcePath: String = "",
+    @SerialName("source_type") val sourceType: String = "original",
+    @SerialName("source_name") val sourceName: String = "HowToCook",
+    @SerialName("source_url") val sourceUrl: String = "",
+    @SerialName("cook_minutes") val cookMinutes: Int? = null,
+    @SerialName("equipment_used") val equipmentUsed: List<String> = emptyList()
 )
 
 @Serializable
@@ -31,6 +36,12 @@ data class RecipeKnowledgeBasePayload(
     val recipes: List<KbRecipe> = emptyList()
 )
 
+internal fun safeReference(kb: KbRecipe, blocked: (String) -> Boolean): Boolean =
+    !blocked(kb.title) && !blocked(kb.summary) && !blocked(kb.category) &&
+        !kb.flavors.any(blocked) && !kb.methods.any(blocked) &&
+        !kb.ingredients.any(blocked) && !kb.staples.any(blocked) && !kb.optionalIngredients.any(blocked) &&
+        !blocked(kb.quantities) && !blocked(kb.stepsBrief)
+
 data class RagRecipeHit(
     val recipe: KbRecipe,
     val score: Double,
@@ -40,20 +51,39 @@ data class RagRecipeHit(
 )
 
 /**
- * 端侧零依赖轻量食谱 RAG 检索引擎（基于 Anduin2017/HowToCook Unlicense 公开食谱库）。
- * 支持：1) 现有食材高匹配召回；2) 补料解锁（仅缺 1~2 样主配菜）；3) 爱吃口味部分权重加分；4) 主厨问答检索。
+ * 端侧零依赖轻量食谱 RAG 检索引擎（HowToCook 及分开标注的家庭改编、原创配方）。
+ * 按主料覆盖率、命中种数和口味排序。缺料数量不决定是否召回。
  */
 class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Recipe> = emptyList()) {
     private val sources = recipes.associateBy { it.id }
     private val local = RecipeNormalizer.normalizeRecipes(homeRecipes).mapNotNull { item ->
         val source = sources[item.id]?.takeIf { it.title == item.title && it.sourcePath.isNotBlank() }
             ?: return@mapNotNull null
-        item.copy(ragSource = "离线家常改编 · HowToCook #" + source.id)
+        val label = when (source.sourceType) {
+            "adapted" -> "离线家庭改编 · " + source.sourceName +
+                if (source.id.startsWith("r3_")) " · 未试做" else ""
+            "ai_original" -> "离线 AI 原创 · 未试做"
+            "original" -> "离线家常改编 · HowToCook"
+            else -> return@mapNotNull null
+        }
+        item.copy(ragSource = label + " #" + source.id)
     }
     val homeCount get() = local.size
+    internal val dishSearch by lazy { DishSearchIndex(recipes, local) }
 
     fun sourceUrl(label: String): String? {
-        val id = label.substringAfterLast("HowToCook #", "")
+        val id = label.substringAfterLast(" #", "")
+        val entry = sources[id] ?: return null
+        if (entry.sourceType == "adapted") {
+            if (entry.id.startsWith("r3_")) {
+                return entry.sourceUrl.takeIf {
+                    Regex("""https://www\.xiachufang\.com/recipe/[0-9]+/""").matches(it) &&
+                        it == "https://www.xiachufang.com/" + entry.sourcePath
+                }
+            }
+            return entry.sourceUrl.takeIf { it.startsWith("https://github.com/") && "/blob/" in it }
+        }
+        if (entry.sourceType != "original" || "HowToCook #" !in label) return null
         val path = sources[id]?.sourcePath?.takeIf { it.startsWith("dishes/") && ".." !in it } ?: return null
         return "https://github.com/Anduin2017/HowToCook/blob/d9766cbec47531dd500a3b4585a2d89115606c2e/" +
             path.split('/').joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
@@ -62,17 +92,19 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
     /** Only complete, separately edited recipes may enter cooking mode. No network or untrusted model text. */
     fun homeMeals(
         ingredients: List<IngredientInput>, profile: UserProfile, mode: MealComboMode,
-        missing: Int? = null, excludeTitles: List<String> = emptyList()
+        excludeTitles: List<String> = emptyList(), tasteSummary: TastePreferenceSummary? = null
     ): List<Recipe> {
         val keys = ingredients.mapTo(hashSetOf()) { SafetyFilter.cleanIngredientKey(it.name) }
         val excluded = excludeTitles.mapTo(hashSetOf(), SafetyFilter::titleKey)
         val eligible = local.asSequence()
             .filter { SafetyFilter.titleKey(it.title) !in excluded && MealRules.allowed(it, profile, mode) }
             .map { MealRules.reconcile(it, keys) }
-            .filter { it.primaryCount > 0 && it.missingIngredients.size <= 1 }
-            .filter { missing == null || it.missingIngredients.size == missing }
-            .filter { mode != MealComboMode.UNLOCK_NEW || it.missingIngredients.size == 1 }
-            .filter { SafetyFilter.isRecipeSafeForProfile(it, profile) }.toList()
+            .filter { it.primaryCount > 0 && SafetyFilter.isRecipeSafeForProfile(it, profile) }
+            .map { card ->
+                if (tasteSummary == null) card else card.copy(
+                    preferenceMatch = TasteProfileAnalyzer.describePreferenceMatch(card, tasteSummary)
+                )
+            }.toList()
         return MealRules.arrange(eligible, mode, limit = 10)
     }
 
@@ -82,7 +114,7 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
         val reference = hits.singleOrNull { hit ->
             hit.recipe.title == title && coreByRecipe[hit.recipe.id]?.keys?.all { it in names } == true
         } ?: return "AI 生成"
-        return "AI 生成 · 同菜参考 HowToCook #" + reference.recipe.id
+        return "AI 生成 · 同菜参考 " + reference.recipe.sourceName + " #" + reference.recipe.id
     }
 
 
@@ -119,15 +151,9 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
     private fun matcher(profile: UserProfile?) =
         SafetyFilter.matcher(profile?.let { it.allergens + it.excludedFoods }.orEmpty())
 
-    private fun isSafe(kb: KbRecipe, blocked: (String) -> Boolean): Boolean =
-        !blocked(kb.title) && !blocked(kb.summary) && !blocked(kb.category) &&
-            !kb.flavors.any(blocked) && !kb.methods.any(blocked) &&
-            !kb.ingredients.any(blocked) && !kb.staples.any(blocked) && !kb.optionalIngredients.any(blocked) &&
-            !blocked(kb.quantities) && !blocked(kb.stepsBrief)
-
     private val coreByRecipe by lazy {
         recipes.associate { kb ->
-            kb.id to kb.ingredients.filterNot { it in kb.optionalIngredients || SafetyFilter.isDefaultPantryStaple(it) }
+            kb.id to kb.ingredients.filterNot { it in kb.optionalIngredients || SafetyFilter.isDefaultPantryStaple(it, kb.title) }
                 .distinctBy(SafetyFilter::cleanIngredientKey)
                 .associateBy(SafetyFilter::cleanIngredientKey)
         }
@@ -145,13 +171,15 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
 
         val blocked = matcher(profile)
         val userIngs = ingredients.map { SafetyFilter.cleanIngredientKey(it.name) }.filter { it.isNotEmpty() }.toSet()
-        val excludedSet = excludeTitles.map { it.trim().lowercase() }.toSet()
+        val excludedSet = excludeTitles.mapTo(hashSetOf()) { SafetyFilter.titleKey(it) }
         val preferredFlavors = tasteSummary?.topFlavors?.take(3)?.map { it.first }?.toSet().orEmpty()
         val preferredMethods = tasteSummary?.topMethods?.take(2)?.map { it.first }?.toSet().orEmpty()
         val preferredIngs = tasteSummary?.topIngredients?.take(4)?.map { it.first }?.toSet().orEmpty()
 
         val candidates = recipes.mapNotNull { kb ->
-            if (kb.title.trim().lowercase() in excludedSet) return@mapNotNull null
+            if (SafetyFilter.titleKey(kb.title) in excludedSet) return@mapNotNull null
+            if (kb.cookMinutes != null && !MealRules.permits(kb.cookMinutes, kb.equipmentUsed, profile, comboMode))
+                return@mapNotNull null
             val byName = coreByRecipe.getValue(kb.id)
             val coreIngs = byName.values
             if (coreIngs.isEmpty()) return@mapNotNull null
@@ -160,7 +188,7 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
             val missing = coreIngs.filterNot { it in matched }
 
             // 至少要命中 1 样现有食材
-            if (matched.isEmpty() || !isSafe(kb, blocked)) return@mapNotNull null
+            if (matched.isEmpty() || !safeReference(kb, blocked)) return@mapNotNull null
 
             val overlapRatio = matched.size.toDouble() / coreIngs.size.toDouble()
             val hitFlavorTags = kb.flavors.filter { it in preferredFlavors }
@@ -172,14 +200,6 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
                 .coerceAtMost(0.35)
 
             val modeBonus = when (comboMode) {
-                MealComboMode.UNLOCK_NEW -> {
-                    // 补料解锁模式：严格卡在缺 1~2 样主配菜
-                    when (missing.size) {
-                        1 -> 0.55
-                        2 -> 0.42
-                        else -> return@mapNotNull null
-                    }
-                }
                 MealComboMode.MEAT_AND_VEG -> if (kb.category in setOf("荤菜", "素菜", "水产")) 0.15 else 0.0
                 MealComboMode.TWO_DISH_SOUP -> if (kb.category in setOf("荤菜", "素菜", "汤粥")) 0.18 else 0.0
                 MealComboMode.QUICK_SOLO -> if (kb.difficulty == "简单" || kb.category in setOf("主食", "早餐")) 0.18 else 0.0
@@ -187,12 +207,8 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
                 MealComboMode.SINGLE -> 0.0
             }
 
-            // 普通模式优先高匹配、低缺料；补料解锁模式优先“有交集 + 缺 1~2 样新主料”
-            val baseScore = if (comboMode == MealComboMode.UNLOCK_NEW) {
-                0.35 * overlapRatio + 0.12 * min(matched.size, 3) + modeBonus + tasteBonus
-            } else {
-                0.55 * overlapRatio + 0.10 * min(matched.size, 4) - 0.06 * missing.size + modeBonus + tasteBonus
-            }
+            // 缺料已体现在覆盖率中，不再按缺料种数扣分。
+            val baseScore = 0.55 * overlapRatio + 0.10 * min(matched.size, 4) + modeBonus + tasteBonus
 
             RagRecipeHit(
                 recipe = kb,
@@ -201,9 +217,11 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
                 missingCoreIngredients = missing,
                 matchedTasteTags = (hitFlavorTags + hitMethodTags).distinct()
             )
-        }.sortedWith(compareBy<RagRecipeHit> { it.missingCoreIngredients.size }
-            .thenByDescending { it.matchedIngredients.size.toDouble() / (it.matchedIngredients.size + it.missingCoreIngredients.size) }
-            .thenByDescending { it.score })
+        }.sortedWith(compareByDescending<RagRecipeHit> {
+            it.matchedIngredients.size.toDouble() / (it.matchedIngredients.size + it.missingCoreIngredients.size)
+        }.thenByDescending { it.matchedIngredients.size }
+            .thenByDescending { it.score }
+            .thenBy { it.recipe.cookMinutes ?: Int.MAX_VALUE })
 
         if (comboMode == MealComboMode.TWO_DISH_SOUP && candidates.size > topK) {
             // 保证两菜一汤检索池里一定混入汤粥候选
@@ -244,27 +262,23 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
             kb.methods.forEach { md ->
                 if (query.contains(md.lowercase())) score += 1.0
             }
-            if (score <= 0.0 || !isSafe(kb, blocked)) null else (kb to score)
+            if (score <= 0.0 || !safeReference(kb, blocked)) null else (kb to score)
         }.sortedByDescending { it.second }.take(topK).map { it.first }
     }
 
-    fun formatHitsForRecommendPrompt(hits: List<RagRecipeHit>, unlockMode: Boolean): String {
+    fun formatHitsForRecommendPrompt(hits: List<RagRecipeHit>): String {
         if (hits.isEmpty()) return ""
         return buildString {
-            appendLine("【HowToCook 食谱库精炼参考】")
-            if (unlockMode) {
-                appendLine("以下真实食谱仅需补买 1~2 样主配菜即可解锁，请参考其配比与真实火候耗时：")
-            } else {
-                appendLine("请参考以下真实食谱的用量配比与火候节奏（按用户食材灵活微调，严守过敏/忌口红线）：")
-            }
+            appendLine("【灵厨食谱库参考 · 家庭配方时间为估计】")
+            appendLine("请参考下列配方的用量与火候，按现有食材调整，遵守过敏与忌口限制。")
             hits.forEachIndexed { idx, hit ->
                 val r = hit.recipe
                 val missPart = if (hit.missingCoreIngredients.isNotEmpty()) {
-                    "补买:${hit.missingCoreIngredients.joinToString("、")}"
+                    "还缺 ${hit.missingCoreIngredients.joinToString("、")}"
                 } else {
                     "主料齐"
                 }
-                append("${idx + 1}.《${r.title}》[${r.category}] ")
+                append("${idx + 1}.《${r.title}》[${r.sourceName}][${r.category}] ")
                 append("已有:${hit.matchedIngredients.joinToString("、")}；$missPart。")
                 if (r.optionalIngredients.isNotEmpty()) append(" 可选：" + r.optionalIngredients.joinToString("、"))
                 if (r.quantities.isNotBlank()) append(" 配比：" + r.quantities + "。")
@@ -276,9 +290,9 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
     fun formatHitsForChefPrompt(hits: List<KbRecipe>): String {
         if (hits.isEmpty()) return ""
         return buildString {
-            appendLine("【HowToCook 参考】")
+            appendLine("【灵厨食谱库参考】")
             hits.forEachIndexed { idx, r ->
-                append("${idx + 1}.《${r.title}》")
+                append("${idx + 1}.《${r.title}》[${r.sourceName}]")
                 if (r.optionalIngredients.isNotEmpty()) append(" 可选：" + r.optionalIngredients.joinToString("、"))
                 if (r.quantities.isNotBlank()) append(" 配比：" + r.quantities + "。")
                 if (r.stepsBrief.isNotBlank()) appendLine(" 做法:${r.stepsBrief}") else appendLine()

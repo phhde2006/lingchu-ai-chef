@@ -261,7 +261,7 @@ fun ShoppingListBottomSheet(
                                 Text(
                                     text = item.name,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (item.checked) FontWeight.Normal else FontWeight.SemiBold,
+                                    fontWeight = if (item.checked) FontWeight.Normal else FontWeight.Bold,
                                     color = if (item.checked) t.textMuted else t.textPrimary,
                                     textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
                                 )
