@@ -4,6 +4,12 @@
 
 ---
 
+## [未发布]
+
+### 仓库许可
+
+- 原创代码由 MIT 调整为 MITNC-1.0，既有发布版本的许可不变。
+
 ## [v1.5.0](https://github.com/phhde2006/lingchu-ai-chef/releases/tag/v1.5.0) - 2026-12-22
 
 `versionCode 10`。[下载 Android 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk)。见[最新核验](HANDOFF.md)、[本地合并记录](docs/verification-1.5-local.md)和[原开发版记录](docs/verification-1.5.md)。

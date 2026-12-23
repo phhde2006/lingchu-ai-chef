@@ -1,12 +1,12 @@
 # 灵厨 (LingChu)
 
 [![Release](https://img.shields.io/github/v/release/phhde2006/lingchu-ai-chef?label=Release)](https://github.com/phhde2006/lingchu-ai-chef/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-orange.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-API%2029%2B%20(Target%2035)-3DDC84)](android/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21%20%2B%20Jetpack%20Compose-7F52FF)](android/)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%2B%20Python%203.12-009688)](backend/)
 
-**灵厨 (LingChu)** 是一款基于 **Kotlin + Jetpack Compose (Material 3)** 与 **Python FastAPI** 双模架构的开源家庭厨房助手。
+**灵厨 (LingChu)** 是一款基于 **Kotlin + Jetpack Compose (Material 3)** 与 **Python FastAPI** 双模架构的家庭厨房助手。
 
 **[下载灵厨 v1.5.0 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk)（versionCode 10）**。打开识材页，点选鸡蛋和西红柿，选择「推荐菜品」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
 
@@ -128,8 +128,8 @@ lingchu-ai-chef/
 
 ---
 
-## 致谢与开源协议
+## 致谢与许可
 
 - 原始 374 条食谱检索记录构建自项目 [Anduin2017/HowToCook](https://github.com/Anduin2017/HowToCook)（Unlicense）。
 - 食材配图与中文字体来源详见 [图片与字体来源说明](android/app/src/main/assets/licenses/Pantry-notices.md)（包含 Ingredient Atlas CC0、Wikimedia Commons 实拍图及 Noto Serif SC OFL）。
-- 源代码按 [MIT License](LICENSE) 授权。第三方数据、配图和字体按各自的许可处理。
+- 本仓库原创代码采用 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）。第三方数据、配图和字体按各自的许可处理。
