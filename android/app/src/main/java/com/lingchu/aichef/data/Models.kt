@@ -67,8 +67,8 @@ object RecommendationLimits {
 enum class MealComboMode(val label: String, val subtitle: String, val promptHint: String) {
     SINGLE(
         label = "随心单菜",
-        subtitle = "按现有食材精选 3 道最匹配单菜供挑选",
-        promptHint = "自由推荐 3 道风格各异、食材利用率最高的家常单菜供用户挑选。"
+        subtitle = "优先常见家常做法，缺料会标明",
+        promptHint = "请推荐 3 道风格各异、做法符合日常习惯的家常单菜供用户挑选。"
     ),
     MEAT_AND_VEG(
         label = "一荤一素",
@@ -283,7 +283,7 @@ data class TastePreferenceSummary(
         if (topFlavors.isNotEmpty()) parts += "偏爱口味：${topFlavors.take(3).joinToString("、") { it.first }}"
         if (topMethods.isNotEmpty()) parts += "偏爱做法：${topMethods.take(2).joinToString("、") { it.first }}"
         if (likedTitles.isNotEmpty()) parts += "平时爱吃：${likedTitles.take(5).joinToString("、")}"
-        return "用户爱吃偏好参考（仅作约 30% 的加权偏好，请让 1~2 道贴合偏爱，保留 1 道换换风味避免单调）：${parts.joinToString("；")}。"
+        return "用户爱吃偏好参考（在保留常见做法的基础上，请让 1~2 道贴合偏爱，保留 1 道换换风味避免单调）：${parts.joinToString("；")}。"
     }
 }
 

@@ -326,4 +326,46 @@ class KitchenRegressionTest {
             folder.delete()
         }
     }
+
+    @Test fun customRecipeRankAndRoleSelectionPreserveCommonOrder() {
+        val fullBasket = listOf("鸡蛋", "西红柿", "排骨", "土豆").map(::IngredientInput)
+        val hits = engine.retrieveForRecommend(fullBasket, profile, MealComboMode.SINGLE, topK = 6)
+
+        val badBraised = tomato.copy(
+            id = "bad",
+            title = "红烧排骨",
+            matchedIngredients = listOf("排骨"),
+            missingIngredients = emptyList(),
+            steps = listOf(RecipeStep(1, "焯水", "清水焯水捞出。"))
+        )
+        val normalDish = tomato.copy(
+            id = "normal",
+            title = "自创小炒土豆",
+            matchedIngredients = listOf("土豆"),
+            missingIngredients = listOf("牛肉", "青椒"),
+            steps = listOf(RecipeStep(1, "炒制", "热油翻炒土豆。"))
+        )
+        val tomatoDish = tomato.copy(
+            id = "ref",
+            title = "番茄炒蛋",
+            matchedIngredients = listOf("番茄", "鸡蛋"),
+            missingIngredients = emptyList(),
+            steps = listOf(RecipeStep(1, "翻炒", "热油翻炒鸡蛋与番茄。"))
+        )
+
+        val filtered = SafetyFilter.filterAndScore(
+            listOf(badBraised, normalDish, tomatoDish),
+            profile,
+            fullBasket,
+            MealComboMode.SINGLE,
+            customReferences = hits
+        )
+        assertEquals(listOf("番茄炒蛋", "自创小炒土豆", "红烧排骨"), filtered.map { it.title })
+
+        val arranged = MealRules.arrange(filtered, MealComboMode.SINGLE)
+        assertEquals(listOf("番茄炒蛋", "红烧排骨", "自创小炒土豆"), arranged.map { it.title })
+
+        val roleKept = MealRules.selectRoles(listOf(badBraised, normalDish, tomatoDish), MealComboMode.SINGLE)
+        assertEquals(listOf("红烧排骨", "自创小炒土豆", "番茄炒蛋"), roleKept.map { it.title })
+    }
 }

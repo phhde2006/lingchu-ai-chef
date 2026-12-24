@@ -1,5 +1,6 @@
 package com.lingchu.aichef.ui.screens
 
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import com.lingchu.aichef.data.PantryCatalog
 import com.lingchu.aichef.data.PantryFood
@@ -254,8 +257,14 @@ internal fun PantryCatalogScreen(
     // A separate full-screen window keeps the grid out of the sheet's nested drag chain.
     Dialog(
         onDismissRequest = dismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        properties = DialogProperties(decorFitsSystemWindows = false)
     ) {
+        // Let Android constrain the grid to the actual window. Compose 1.7's non-default
+        // width mode measures against the whole display, including space behind system bars.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        LaunchedEffect(window) {
+            window?.setLayout(MATCH_PARENT, MATCH_PARENT)
+        }
         val focus = LocalFocusManager.current
         Column(
             Modifier.fillMaxSize().background(c.paper)

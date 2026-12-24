@@ -415,7 +415,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun currentRecommendations(recipes: List<Recipe>, keys: Set<String>): List<Recipe> {
         val matched = recipes.map { MealRules.reconcile(it, keys) }.filter { it.primaryCount > 0 }
-        return MealRules.arrange(matched, _resultMode.value, limit = recipes.size)
+        return if (resultRoute.value == MealRoute.AI) {
+            MealRules.selectRoles(matched, _resultMode.value, limit = recipes.size)
+        } else MealRules.arrange(matched, _resultMode.value, limit = recipes.size)
     }
 
     private fun refreshInventory() {
@@ -1301,7 +1303,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (gen != recommendGen.get() || latestProfVer != profVer || pendingProfileEdits > 0) return@launch
                 val checked = if (online != null) {
                     val excluded = (excludeTitles + dismissed).mapTo(hashSetOf(), SafetyFilter::titleKey)
-                    MealRules.arrange(candidates.filterNot { SafetyFilter.titleKey(it.title) in excluded }, comboMode)
+                    MealRules.selectRoles(candidates.filterNot { SafetyFilter.titleKey(it.title) in excluded }, comboMode)
                 } else candidates
                 if (checked.isEmpty() && continuing && _recipes.value.isNotEmpty()) {
                     _mealHint.value = hint + "暂时没有其他符合条件的菜，已保留上一批。"

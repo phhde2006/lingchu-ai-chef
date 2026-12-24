@@ -104,6 +104,11 @@ object MealRules {
                 .thenByDescending { it.preferenceMatch.isNotBlank() }
                 .thenBy { it.cookMinutes }
         )
+        return selectRoles(ranked, mode, limit)
+    }
+
+    // Retain the caller's order within each role, including when restoring an AI meal.
+    fun selectRoles(ranked: List<Recipe>, mode: MealComboMode, limit: Int = 3): List<Recipe> {
         return when (mode) {
             MealComboMode.MEAT_AND_VEG -> {
                 val mains = ranked.filterNot(::isSoup)

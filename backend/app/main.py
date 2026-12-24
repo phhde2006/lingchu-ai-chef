@@ -38,6 +38,7 @@ from app.models import (
     RecommendResponse,
 )
 from app.rag import (
+    custom_recipe_rank,
     describe_preference_match,
     model_source,
     format_hits_for_chef,
@@ -408,7 +409,7 @@ async def recommend(
     else:
         combo_line = ""
     taste_line = (
-        f"用户爱吃偏好参考（仅作约 30% 加权偏好，让 1~2 道贴合偏爱，保留 1 道换换口味）：{'、'.join(body.taste_preferences)}。\n"
+        f"用户爱吃偏好参考（在保留常见做法的基础上，让 1~2 道贴合偏爱，保留 1 道换换口味）：{'、'.join(body.taste_preferences)}。\n"
         if body.taste_preferences
         else ""
     )
@@ -420,7 +421,7 @@ async def recommend(
     rag_section = f"{rag_block}\n" if rag_block else ""
     dev_prompt = (
         "你是「灵厨」家庭主厨与营养搭配师。请根据用户 JSON 数据中的现有食材与个人厨房档案，推荐最多 3 道简体中文菜谱。\n"
-        "每道菜至少用到一种已选主配菜，优先推荐主料匹配度高的菜。缺几种都可推荐，请在 missing_ingredients 列全缺少的必需主配菜，不要把调味或可选配料算作缺料。\n"
+        f"{RULES['customRecipePrompt']}\n"
         f"{combo_line}"
         f"{taste_line}"
         f"{exclude_line}"
@@ -438,6 +439,7 @@ async def recommend(
     safe = filter_recipes(
         result.recipes, body.profile, body.ingredients,
         exclude_titles=body.exclude_titles, combo_mode=body.combo_mode,
+        custom_rank=lambda recipe: custom_recipe_rank(recipe, rag_hits),
     )
     enriched = []
     for rec in safe:

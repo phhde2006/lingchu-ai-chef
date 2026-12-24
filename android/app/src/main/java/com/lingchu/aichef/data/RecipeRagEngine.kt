@@ -4,7 +4,6 @@ import android.content.Context
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.math.min
 
 @Serializable
 data class KbRecipe(
@@ -50,9 +49,30 @@ data class RagRecipeHit(
     val matchedTasteTags: List<String>
 )
 
+private val cookingActions by lazy {
+    SafetyFilter.rules.cookingActions.map { (title, action) -> Regex(title) to Regex(action) }
+}
+
+// Stable tiers keep the model's common-dish order. A missing pantry item still belongs to the recipe.
+internal fun customRecipeRank(recipe: Recipe, hits: List<RagRecipeHit>): Int {
+    val title = SafetyFilter.rules.titleAliases[recipe.title.trim()] ?: recipe.title.trim()
+    val instructions = recipe.steps.joinToString(" ") { it.instruction }
+    if (cookingActions.any { (name, action) ->
+            name.containsMatchIn(title) && !action.containsMatchIn(instructions)
+        }) return -1
+    val listed = (recipe.matchedIngredients + recipe.missingIngredients)
+        .mapTo(hashSetOf(), SafetyFilter::cleanIngredientKey)
+    val supported = hits.any { hit ->
+        hit.recipe.title == title && hit.recipe.sourceType in setOf("original", "adapted") &&
+            hit.recipe.stepsBrief.isNotBlank() && (hit.matchedIngredients + hit.missingCoreIngredients)
+                .all { SafetyFilter.cleanIngredientKey(it) in listed }
+    }
+    return if (supported) 1 else 0
+}
+
 /**
  * 端侧零依赖轻量食谱 RAG 检索引擎（HowToCook 及分开标注的家庭改编、原创配方）。
- * 按主料覆盖率、命中种数和口味排序。缺料数量不决定是否召回。
+ * 离线推荐按主料覆盖率排序。AI 定制优先使用带做法的有来源配方。
  */
 class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Recipe> = emptyList()) {
     private val sources = recipes.associateBy { it.id }
@@ -195,7 +215,6 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
             val hitMethodTags = kb.methods.filter { it in preferredMethods }
             val hitPrefIng = preferredIngs.any { SafetyFilter.cleanIngredientKey(it) in byName }
 
-            // 口味偏好作为部分权重（约 30% 量级，不淹没食材匹配）
             val tasteBonus = (hitFlavorTags.size * 0.14 + hitMethodTags.size * 0.10 + if (hitPrefIng) 0.08 else 0.0)
                 .coerceAtMost(0.35)
 
@@ -207,8 +226,14 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
                 MealComboMode.SINGLE -> 0.0
             }
 
-            // 缺料已体现在覆盖率中，不再按缺料种数扣分。
-            val baseScore = 0.55 * overlapRatio + 0.10 * min(matched.size, 4) + modeBonus + tasteBonus
+            // Same as backend/app/rag.py. A reference is evidence for a method, not a popularity count.
+            val reference = when {
+                kb.stepsBrief.isBlank() -> 0.0
+                kb.sourceType in setOf("original", "adapted") -> 0.55
+                else -> 0.25
+            }
+            val named = byName.keys.any { it.isNotBlank() && it in userIngs && it in kb.title }
+            val baseScore = reference + (if (named) 0.15 else 0.0) + modeBonus + tasteBonus + 0.10 * overlapRatio
 
             RagRecipeHit(
                 recipe = kb,
@@ -217,10 +242,7 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
                 missingCoreIngredients = missing,
                 matchedTasteTags = (hitFlavorTags + hitMethodTags).distinct()
             )
-        }.sortedWith(compareByDescending<RagRecipeHit> {
-            it.matchedIngredients.size.toDouble() / (it.matchedIngredients.size + it.missingCoreIngredients.size)
-        }.thenByDescending { it.matchedIngredients.size }
-            .thenByDescending { it.score }
+        }.sortedWith(compareByDescending<RagRecipeHit> { it.score }
             .thenBy { it.recipe.cookMinutes ?: Int.MAX_VALUE })
 
         if (comboMode == MealComboMode.TWO_DISH_SOUP && candidates.size > topK) {
@@ -270,7 +292,7 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
         if (hits.isEmpty()) return ""
         return buildString {
             appendLine("【灵厨食谱库参考 · 家庭配方时间为估计】")
-            appendLine("请参考下列配方的用量与火候，按现有食材调整，遵守过敏与忌口限制。")
+            appendLine("请核对同菜的常用配料、做法与火候，缺料如实列出，遵守过敏与忌口限制。")
             hits.forEachIndexed { idx, hit ->
                 val r = hit.recipe
                 val missPart = if (hit.missingCoreIngredients.isNotEmpty()) {

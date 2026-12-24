@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from app.models import Ingredient, Recipe, RecognizedIngredient, UserProfile
 
@@ -256,6 +256,7 @@ def filter_recipes(
     exclude_titles: Iterable[str] = (),
     combo_mode: str | None = None,
     require_match: bool = True,
+    custom_rank: Callable[[Recipe], int] | None = None,
 ) -> list[Recipe]:
     blocked = _matcher([*profile.allergens, *profile.excluded_foods])
     available = None if available_ingredients is None else {_clean_ing_key(i.name) for i in available_ingredients}
@@ -299,11 +300,14 @@ def filter_recipes(
                 }
             )
         )
-    safe.sort(key=lambda r: (
-        -r.match_percent,
-        -sum(not is_default_pantry_staple(raw, r.title) for raw in r.matched_ingredients),
-        r.cook_minutes,
-    ))
+    if custom_rank is not None:
+        safe.sort(key=custom_rank, reverse=True)
+    else:
+        safe.sort(key=lambda r: (
+            -r.match_percent,
+            -sum(not is_default_pantry_staple(raw, r.title) for raw in r.matched_ingredients),
+            r.cook_minutes,
+        ))
     return _roles(safe, combo_mode)[0]
 
 

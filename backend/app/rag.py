@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -174,13 +175,17 @@ def retrieve_for_recommend(
             mode_bonus = 0.18
         elif combo_mode == "减脂轻食" and ("清淡" in kb.flavors or "凉拌" in kb.methods or "蒸煮" in kb.methods):
             mode_bonus = 0.22
-        score = 0.55 * overlap + 0.10 * min(len(matched), 4) + mode_bonus + taste_bonus
+        # Share the scoring policy with RecipeRagEngine. Pantry coverage contributes at most 0.10.
+        reference = 0.0
+        if kb.steps_brief.strip():
+            reference = 0.55 if kb.source_type in {"original", "adapted"} else 0.25
+        named = any(key and key in user_ings and key in kb.title for key in by_key)
+        score = reference + (0.15 if named else 0.0) + mode_bonus + taste_bonus + 0.10 * overlap
 
         hits.append(RagHit(kb, score, matched, missing))
 
     hits.sort(key=lambda h: (
-        -len(h.matched_ingredients) / (len(h.matched_ingredients) + len(h.missing_core_ingredients)),
-        -len(h.matched_ingredients), -h.score,
+        -h.score,
         h.recipe.cook_minutes if h.recipe.cook_minutes is not None else float("inf"),
     ))
     if combo_mode == "两菜一汤" and len(hits) > top_k:
@@ -188,6 +193,24 @@ def retrieve_for_recommend(
         others = [h for h in hits if h not in soups][:max(1, top_k - len(soups))]
         return (others + soups)[:top_k]
     return hits[:top_k]
+
+
+COOKING_ACTIONS = [(re.compile(name), re.compile(action)) for name, action in RULES["cookingActions"].items()]
+
+
+def custom_recipe_rank(recipe: Recipe, hits: list[RagHit]) -> int:
+    """Prefer supported traditional preparations. Inventory changes do not change a dish's identity."""
+    title = RULES["titleAliases"].get(recipe.title.strip(), recipe.title.strip())
+    instructions = " ".join(step.instruction for step in recipe.steps)
+    if any(name.search(title) and not action.search(instructions) for name, action in COOKING_ACTIONS):
+        return -1
+    listed = {_clean_ing_key(x) for x in recipe.matched_ingredients + recipe.missing_ingredients}
+    return int(any(
+        h.recipe.title == title and h.recipe.source_type in {"original", "adapted"}
+        and h.recipe.steps_brief.strip()
+        and all(_clean_ing_key(x) in listed for x in h.matched_ingredients + h.missing_core_ingredients)
+        for h in hits
+    ))
 
 
 def model_source(recipe: Recipe, hits: list[RagHit]) -> str:
@@ -206,7 +229,7 @@ def format_hits_for_recommend(hits: list[RagHit]) -> str:
     if not hits:
         return ""
     lines = ["【灵厨食谱库参考 · 家庭配方时间为估计】"]
-    lines.append("请按已备食材参考下列用料和步骤。")
+    lines.append("请核对同菜的常用配料、做法与火候，缺料如实列出，遵守过敏与忌口限制。")
     for idx, h in enumerate(hits, start=1):
         r = h.recipe
         optional = f"可选：{'、'.join(r.optional_ingredients)}。" if r.optional_ingredients else ""

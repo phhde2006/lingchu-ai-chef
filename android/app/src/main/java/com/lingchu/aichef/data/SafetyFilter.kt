@@ -20,6 +20,8 @@ internal data class FoodRules(
     val namePrefix: String, val nameSuffix: String, val cutAnnotation: String,
     val stepReferences: Map<String, Set<String>>,
     val scanNames: Set<String>, val uncertainFoods: Set<String>, val scanPrompt: String,
+    val customRecipePrompt: String,
+    val cookingActions: Map<String, String>,
     val recipeStepPrompt: String,
     val recipeAmountPrompt: String
 )
@@ -151,7 +153,8 @@ object SafetyFilter {
         profile: UserProfile,
         availableIngredients: List<IngredientInput>? = null,
         comboMode: MealComboMode = MealComboMode.SINGLE,
-        excludeTitles: List<String> = emptyList()
+        excludeTitles: List<String> = emptyList(),
+        customReferences: List<RagRecipeHit>? = null
     ): List<Recipe> {
         val blocked = matcher(profile.allergens + profile.excludedFoods)
         val seen = excludeTitles.mapTo(mutableSetOf(), ::titleKey)
@@ -167,6 +170,9 @@ object SafetyFilter {
                 blocked(it.substitute) || blocked(it.note) || checked.isSeasoning(it.missing)
             })
         }
-        return MealRules.arrange(choices, comboMode)
+        // Server results have already been ranked. Direct generation uses the same checks here.
+        val ranked = if (customReferences == null) choices else
+            choices.sortedByDescending { customRecipeRank(it, customReferences) }
+        return MealRules.selectRoles(ranked, comboMode)
     }
 }

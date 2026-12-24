@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app, get_sol_client
 from app.models import Ingredient, Recipe, RecipeStep, RecommendationResult, UserProfile
-from app.rag import load_kb, retrieve_for_recommend
+from app.rag import custom_recipe_rank, load_kb, retrieve_for_recommend
 from app.safety import RULES, AnswerGuard, filter_recipes
 from export_contract import export, TARGET
 
@@ -118,7 +118,9 @@ def test_amount_is_guidance_only_for_matching_and_shopping(client, monkeypatch):
     endpoint = "/api/v1/recipes/recommend"
     body = dict(profile=PROFILE.model_dump(), ingredients=[pepper.model_dump()])
     baseline = retrieve_for_recommend([pepper, Ingredient(name="鸡胸肉")], PROFILE)
-    assert any(hit.recipe.title == "青椒鸡丁" and not hit.missing_core_ingredients for hit in baseline)
+    assert any(hit.recipe.source_type in {"original", "adapted"} and not hit.missing_core_ingredients for hit in baseline)
+    all_hits = retrieve_for_recommend([pepper, Ingredient(name="鸡胸肉")], PROFILE, top_k=610)
+    assert any(hit.recipe.title == "青椒鸡丁" and not hit.missing_core_ingredients for hit in all_hits)
     for amount in (None, "少许", "80克", "500克"):
         chicken = Ingredient(name="鸡胸肉", amount=amount)
         assert retrieve_for_recommend([pepper, chicken], PROFILE) == baseline
@@ -140,8 +142,37 @@ def test_final_recommendation_constraints(client):
     r = client.post("/api/v1/recipes/recommend", json=body)
     assert r.status_code == 200
     results = r.json()["recipes"]
-    assert [(x["title"], x["match_percent"]) for x in results] == [("土豆丝", 100), ("土豆烧牛肉", 50), ("缺三", 25)]
-    assert results[-1]["missing_ingredients"] == ["牛肉", "洋葱", "青椒"]
+    assert [(x["title"], x["match_percent"]) for x in results] == [("缺三", 25), ("土豆丝", 100), ("土豆烧牛肉", 50)]
+    assert results[0]["missing_ingredients"] == ["牛肉", "洋葱", "青椒"]
+
+
+def test_custom_recipe_rank_prefers_traditional_and_demotes_mismatched_method(client, monkeypatch):
+    bad_braised = recipe("红烧排骨", ["排骨"], [])
+    bad_braised.steps[0].instruction = "清水焯水加盐出锅。"
+    normal_dish = recipe("家常炒土豆", ["土豆"], [])
+    normal_dish.steps[0].instruction = "热油翻炒土豆至断生。"
+    tomato_egg = recipe("西红柿炒鸡蛋", ["西红柿", "鸡蛋"], [])
+    tomato_egg.steps[0].instruction = "热油翻炒鸡蛋与西红柿。"
+
+    basket = [Ingredient(name=n) for n in ("排骨", "土豆", "西红柿", "鸡蛋")]
+    rag_hits = retrieve_for_recommend(basket, PROFILE, top_k=6)
+    assert custom_recipe_rank(bad_braised, rag_hits) == -1
+    assert custom_recipe_rank(normal_dish, rag_hits) == 0
+    assert custom_recipe_rank(tomato_egg, rag_hits) == 1
+
+    async def fake_structured(self, prompt, user_text, model_cls):
+        return RecommendationResult(recipes=[bad_braised, normal_dish, tomato_egg])
+
+    monkeypatch.setattr(FakeClient, "structured", fake_structured)
+    r = client.post("/api/v1/recipes/recommend", json=dict(
+        profile=PROFILE.model_dump(),
+        ingredients=[i.model_dump() for i in basket],
+        combo_mode="随心单菜",
+        exclude_titles=[],
+        taste_preferences=[],
+    ))
+    assert r.status_code == 200
+    assert [x["title"] for x in r.json()["recipes"]] == ["西红柿炒鸡蛋", "家常炒土豆", "红烧排骨"]
 
 
 def test_coverage_before_missing_count_and_seasonings():
