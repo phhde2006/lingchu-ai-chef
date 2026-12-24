@@ -18,9 +18,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,8 +56,7 @@ import com.lingchu.aichef.ui.theme.LingChuDesign
 
 internal enum class RecipesSubTab {
     RECOMMENDED,
-    FAVORITES,
-    SHOWCASE
+    FAVORITES
 }
 
 @Composable
@@ -80,15 +80,6 @@ fun RecipesScreen(vm: MainViewModel) {
     val manualLikedDishes by vm.manualLikedDishes.collectAsStateWithLifecycle()
     val useTasteWeight by vm.useTasteWeight.collectAsStateWithLifecycle()
     val tasteSummary by vm.tastePreferenceSummary.collectAsStateWithLifecycle()
-    val cookedDishes by vm.cookedDishes.collectAsStateWithLifecycle()
-    val galleryBusy by vm.galleryBusy.collectAsStateWithLifecycle()
-    val galleryUnreadable by vm.galleryUnreadable.collectAsStateWithLifecycle()
-    val galleryStatus by vm.galleryStatus.collectAsStateWithLifecycle()
-    val exportGallery = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")
-    ) { it?.let(vm::exportCookedDishes) }
-    val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
-    val chefSessions by vm.chefSessions.collectAsStateWithLifecycle()
     val profileState by vm.profileState.collectAsStateWithLifecycle()
     val staleNotice by vm.recipesStaleNotice.collectAsStateWithLifecycle()
     val errorMsg by vm.recipeError.collectAsStateWithLifecycle()
@@ -99,11 +90,11 @@ fun RecipesScreen(vm: MainViewModel) {
 
     var subTab by remember { mutableStateOf(RecipesSubTab.RECOMMENDED) }
     var showAddLikedDialog by remember { mutableStateOf(false) }
-    val uncheckedShopCount = shoppingList.count { !it.checked }
+    var searchExpanded by remember { mutableStateOf(false) }
     val currentProfile = (profileState as? ProfileLoadState.Ready)?.profile
     val totalLikedCount = favorites.size + manualLikedDishes.size
 
-    // 如果正在生成新菜谱，自动切回「本次推荐」展示流光加载态
+    // 如果正在生成新菜谱，自动切回「本餐」展示流光加载态
     LaunchedEffect(recommending) {
         if (recommending) subTab = RecipesSubTab.RECOMMENDED
     }
@@ -116,7 +107,7 @@ fun RecipesScreen(vm: MainViewModel) {
             isFavorite = RecipeFavoritesMutations.isFavorite(favorites, activeRecipe!!),
             onDishSavedToShowcase = { savedSessionId ->
                 if (vm.closeRecipeDetailIfSession(savedSessionId)) {
-                    subTab = RecipesSubTab.SHOWCASE
+                    vm.openShowcaseInProfile()
                 }
             }
         )
@@ -124,7 +115,10 @@ fun RecipesScreen(vm: MainViewModel) {
     }
 
     val searching = subTab == RecipesSubTab.RECOMMENDED && search.text.isNotBlank()
-    androidx.activity.compose.BackHandler(enabled = searching) { vm.dishSearch.edit("") }
+    androidx.activity.compose.BackHandler(enabled = searching || searchExpanded) {
+        vm.dishSearch.edit("")
+        searchExpanded = false
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -147,7 +141,6 @@ fun RecipesScreen(vm: MainViewModel) {
                             text = when (subTab) {
                                 RecipesSubTab.RECOMMENDED -> "今日菜谱"
                                 RecipesSubTab.FAVORITES -> "我的爱吃"
-                                RecipesSubTab.SHOWCASE -> "作品展柜"
                             },
                             style = MaterialTheme.typography.headlineMedium,
                             color = t.textPrimary
@@ -155,13 +148,12 @@ fun RecipesScreen(vm: MainViewModel) {
                         val infoTitle = when (subTab) {
                             RecipesSubTab.RECOMMENDED -> "荐菜说明"
                             RecipesSubTab.FAVORITES -> "爱吃与偏好权重"
-                            RecipesSubTab.SHOWCASE -> "作品展柜说明"
                         }
                         val infoItems = when (subTab) {
                                 RecipesSubTab.RECOMMENDED -> listOf(
                                     FeatureGuideItem(
                                         title = "搜菜",
-                                        detail = "输菜名、做法、主料或口味就能查本地，拼音也可以。打开 AI 补充后，点搜索会按当前厨房档案和本餐食材生成新菜。"
+                                        detail = "输菜名、做法、主料或口味就能查本地，拼音也可以。点 AI 补充会按当前厨房档案和本餐食材生成新菜。"
                                     ),
                                 FeatureGuideItem(
                                     title = "主料匹配度",
@@ -182,10 +174,6 @@ fun RecipesScreen(vm: MainViewModel) {
                                 FeatureGuideItem(
                                     title = "换一批与移除",
                                     detail = "点卡片右上角 × 可移除不喜欢的菜谱，换一批会自动避开已移除与当前菜品"
-                                ),
-                                FeatureGuideItem(
-                                    title = "自动留存",
-                                    detail = "推荐结果自动本地保存，重新打开时按本餐食材核对缺料"
                                 )
                             )
                             RecipesSubTab.FAVORITES -> listOf(
@@ -195,13 +183,7 @@ fun RecipesScreen(vm: MainViewModel) {
                                 ),
                                 FeatureGuideItem(
                                     title = "口味偏好",
-                                    detail = "开启后，AI 定制会参考爱吃记录。本地选菜优先看缺少几样主料。"
-                                )
-                            )
-                            RecipesSubTab.SHOWCASE -> listOf(
-                                FeatureGuideItem(
-                                    title = "打卡留存",
-                                    detail = "本机可存 60 件作品，满后不会自动删除。导出 ZIP 包含照片、菜谱、评分与心得，不含对话。"
+                                    detail = "AI 定制优先常见做法，开启后也会参考爱吃记录。推荐菜品按主料匹配度排序。"
                                 )
                             )
                         }
@@ -211,38 +193,71 @@ fun RecipesScreen(vm: MainViewModel) {
                         )
                     }
 
-                    // 买菜清单快捷入口胶囊
-                    val cartShape = RoundedCornerShape(14.dp)
                     Row(
-                        modifier = Modifier
-                            .clip(cartShape)
-                            .background(if (uncheckedShopCount > 0) t.accentSoftBg else t.subtleSurface, cartShape)
-                            .border(
-                                1.dp,
-                                if (uncheckedShopCount > 0) t.accentPrimary.copy(alpha = 0.45f) else t.borderHairline,
-                                cartShape
-                            )
-                            .clickable(role = Role.Button) { vm.openShoppingSheet() }
-                            .padding(horizontal = 11.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            Icons.Default.ShoppingCart,
-                            contentDescription = "打开买菜清单",
-                            tint = if (uncheckedShopCount > 0) t.accentPrimary else t.textSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = if (uncheckedShopCount > 0) "清单 $uncheckedShopCount" else "买菜清单",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (uncheckedShopCount > 0) t.accentPrimary else t.textSecondary
-                        )
+                        if (subTab == RecipesSubTab.RECOMMENDED) {
+                            val searchBtnShape = RoundedCornerShape(14.dp)
+                            val activeSearch = searchExpanded || search.text.isNotBlank()
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(searchBtnShape)
+                                    .background(if (activeSearch) t.accentSoftBg else t.subtleSurface, searchBtnShape)
+                                    .border(
+                                        1.dp,
+                                        if (activeSearch) t.accentPrimary.copy(alpha = 0.45f) else t.borderHairline,
+                                        searchBtnShape
+                                    )
+                                    .clickable(role = Role.Button) {
+                                        if (activeSearch) {
+                                            vm.dishSearch.edit("")
+                                            searchExpanded = false
+                                        } else {
+                                            searchExpanded = true
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (activeSearch) Icons.Default.Close else Icons.Default.Search,
+                                    contentDescription = if (activeSearch) "收起搜菜" else "搜菜",
+                                    tint = if (activeSearch) t.accentPrimary else t.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        // AI 主厨上下文浮层入口
+                        val chefShape = RoundedCornerShape(14.dp)
+                        Row(
+                            modifier = Modifier
+                                .clip(chefShape)
+                                .background(t.accentSoftBg, chefShape)
+                                .border(1.dp, t.accentPrimary.copy(alpha = 0.35f), chefShape)
+                                .clickable(role = Role.Button) { vm.openChefSheet() }
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = "问 AI 主厨",
+                                tint = t.accentPrimary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = "问主厨",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = t.accentPrimary
+                            )
+                        }
                     }
                 }
 
-                // 三段式现代分段胶囊：本次推荐 / 爱吃 / 展柜
+                // 极简两段胶囊：本餐 / 爱吃（展柜已迁至「我的」页）
                 SegmentedPillSwitch(
                     options = RecipesSubTab.entries,
                     selected = subTab,
@@ -250,12 +265,11 @@ fun RecipesScreen(vm: MainViewModel) {
                         when (tab) {
                             RecipesSubTab.RECOMMENDED -> if (recipes.isEmpty()) "本餐" else "本餐 (${recipes.size})"
                             RecipesSubTab.FAVORITES -> "爱吃 ($totalLikedCount)"
-                            RecipesSubTab.SHOWCASE -> "展柜 (${cookedDishes.size})"
                         }
                     },
                     onSelect = { subTab = it }
                 )
-                if (subTab == RecipesSubTab.RECOMMENDED) {
+                if (subTab == RecipesSubTab.RECOMMENDED && (searchExpanded || search.text.isNotBlank())) {
                     DishSearchBar(search, vm.dishSearch)
                 }
             }
@@ -302,15 +316,7 @@ fun RecipesScreen(vm: MainViewModel) {
                 }
                 val isAi = mealRoute == MealRoute.AI
                 val selectedCount = ingredients.count { it.id !in omitted }
-                item(key = "meal_source") {
-                    SegmentedPillSwitch(
-                        options = MealRoute.entries,
-                        selected = mealRoute,
-                        labelProvider = { it.label },
-                        onSelect = { if (!recommending && it != mealRoute) vm.selectMeals(it) }
-                    )
-                }
-                if (selectedCount > 0 && (isAi || recipes.isNotEmpty()) && staleNotice.isNullOrBlank()) {
+                if (selectedCount > 0 && staleNotice.isNullOrBlank()) {
                     item(key = "recommendation_controls") {
                         RecommendationControls(
                             ai = isAi,
@@ -320,7 +326,9 @@ fun RecipesScreen(vm: MainViewModel) {
                             recommending = recommending,
                             onSelectMode = vm::selectComboMode,
                             onReroll = vm::rerollRecipes,
-                            onGoScan = { vm.selectTab(AppTab.SCAN) }
+                            onSwitchRoute = { target ->
+                                if (!recommending && target != mealRoute) vm.selectMeals(target)
+                            }
                         )
                     }
                 }
@@ -538,59 +546,6 @@ fun RecipesScreen(vm: MainViewModel) {
                             onAddMissingToCart = { vm.addMissingIngredientsToShoppingList(recipe) },
                             onOpenCart = { vm.openShoppingSheet() },
                             onClick = { vm.openRecipeDetail(recipe) }
-                        )
-                    }
-                }
-            }
-
-            RecipesSubTab.SHOWCASE -> {
-                item {
-                    Column {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("本机 " + cookedDishes.size + " / 60 件", color = t.textSecondary)
-                            androidx.compose.material3.TextButton(
-                                enabled = !galleryBusy && !galleryUnreadable && cookedDishes.isNotEmpty(),
-                                onClick = { exportGallery.launch("LingChu-gallery.zip") }
-                            ) { Text("导出作品 ZIP", color = t.accentPrimary) }
-                        }
-                        if (galleryUnreadable) Text("原展柜暂时无法读取，已保留原始记录。", color = t.danger)
-                        if (galleryStatus.isNotEmpty()) Text(galleryStatus, color = t.textSecondary)
-                        if (cookedDishes.size >= 60) Text("展柜已满，请先导出再自行移除旧作品。", color = t.amber)
-                    }
-                }
-                if (cookedDishes.isEmpty() && !galleryUnreadable) {
-                    item {
-                        BentoCard(
-                            contentPadding = PaddingValues(24.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            IconSquircle(
-                                icon = Icons.Default.EmojiEvents,
-                                tint = t.accentPrimary,
-                                containerColor = t.accentSoftBg,
-                                size = 48.dp,
-                                iconSize = 24.dp
-                            )
-                            Text(
-                                text = "暂无打卡作品",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = t.textPrimary
-                            )
-                        }
-                    }
-                } else {
-                    items(cookedDishes, key = { it.id }) { record ->
-                        val hasLinkedSession = record.chatSessionId != null &&
-                            chefSessions.any { it.id == record.chatSessionId }
-                        CookedDishShowcaseCard(
-                            record = record,
-                            hasLinkedSession = hasLinkedSession,
-                            onCookAgain = { vm.openRecipeDetail(record.recipeSnapshot) },
-                            onOpenChat = {
-                                record.chatSessionId?.let { vm.selectChatSession(it) }
-                            },
-                            onDelete = { vm.deleteCookedDish(record) }
                         )
                     }
                 }

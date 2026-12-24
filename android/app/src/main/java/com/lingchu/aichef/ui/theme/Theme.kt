@@ -51,67 +51,67 @@ data class LingChuDesignTokens(
 
 private val DarkDesignTokens = LingChuDesignTokens(
     isDark = true,
-    canvas = Color(0xFF09090B),           // Zinc-950
-    cardSurface = Color(0xFF121216),      // Sleek dark Bento surface
-    cardElevated = Color(0xFF1A1A20),     // Elevated Bento surface
-    subtleSurface = Color(0xFF1F1F26),    // Zinc-850 input/chip fill
-    dockSurface = Color(0xEB15151A),      // Translucent floating dock
-    borderHairline = Color(0x1FFFFFFF),   // White 12% crisp 1dp border
-    borderStrong = Color(0x38FFFFFF),     // White 22% active border
-    textPrimary = Color(0xFFFAFAFA),      // Zinc-50
-    textSecondary = Color(0xFFA1A1AA),    // Zinc-400
-    textMuted = Color(0xFF71717A),        // Zinc-500
-    accentPrimary = Color(0xFFFB923C),    // Warm Culinary Orange-400
-    accentSecondary = Color(0xFFF97316),  // Orange-500
-    accentSoftBg = Color(0x29F97316),
-    emerald = Color(0xFF34D399),          // Emerald-400
-    emeraldSoftBg = Color(0x2410B981),
-    amber = Color(0xFFFBBF24),            // Amber-400
-    amberSoftBg = Color(0x24F59E0B),
-    danger = Color(0xFFF87171),           // Red-400
-    dangerSoftBg = Color(0x26EF4444),
+    canvas = Color(0xFF141F1A),           // 松木暗夜底，与识材页完全统一
+    cardSurface = Color(0xFF1A2821),      // 温润深松卡片
+    cardElevated = Color(0xFF21332A),     // 轻抬升卡片
+    subtleSurface = Color(0xFF263A30),    // 输入框/轻量胶囊底
+    dockSurface = Color(0xFF141F1A),      // 统一贴底导航色
+    borderHairline = Color(0xFF2E4337),   // 细边框
+    borderStrong = Color(0xFF425D4E),     // 强调边框
+    textPrimary = Color(0xFFF3F3E7),      // 柔米白主字
+    textSecondary = Color(0xFFB4BDB1),    // 柔灰绿次字
+    textMuted = Color(0xFF88968A),        // 弱化文字
+    accentPrimary = Color(0xFF7FD4A3),    // 厨房嫩芽青绿
+    accentSecondary = Color(0xFF227A4C),  // 按钮深翠绿
+    accentSoftBg = Color(0xFF233A2E),
+    emerald = Color(0xFF7FD4A3),          // 匹配/健康青绿
+    emeraldSoftBg = Color(0xFF1E362B),
+    amber = Color(0xFFFFBD85),            // 火候/缺料暖杏
+    amberSoftBg = Color(0xFF3A2C1D),
+    danger = Color(0xFFFFB6AC),           // 过敏原柔红
+    dangerSoftBg = Color(0xFF3B2222),
     primaryGradient = Brush.horizontalGradient(
-        listOf(Color(0xFFF97316), Color(0xFFEA580C))
+        listOf(Color(0xFF227A4C), Color(0xFF185C38))
     ),
     heroCardGradient = Brush.linearGradient(
-        listOf(Color(0xFF261710), Color(0xFF141418))
+        listOf(Color(0xFF1E3228), Color(0xFF16241D))
     ),
-    glowPrimary = Color(0x28F97316),
-    glowSecondary = Color(0x1A10B981)
+    glowPrimary = Color(0x18227A4C),
+    glowSecondary = Color(0x127FD4A3)
 )
 
 private val LightDesignTokens = LingChuDesignTokens(
     isDark = false,
-    canvas = Color(0xFFF7F7FA),           // Crisp Alabaster Zinc-50
-    cardSurface = Color(0xFFFFFFFF),      // Pure crisp white Bento card
-    cardElevated = Color(0xFFFFFFFF),
-    subtleSurface = Color(0xFFF1F1F5),    // Zinc-100 input/chip fill
-    dockSurface = Color(0xF2FFFFFF),      // Translucent white floating dock
-    borderHairline = Color(0xFFE4E4E9),   // Zinc-200 1dp hairline border
-    borderStrong = Color(0xFFD1D1DB),     // Zinc-300 border
-    textPrimary = Color(0xFF09090B),      // Zinc-950
-    textSecondary = Color(0xFF52525B),    // Zinc-600
-    textMuted = Color(0xFF71717A),        // Zinc-500
-    accentPrimary = Color(0xFFEA580C),    // Rich Culinary Orange-600
-    accentSecondary = Color(0xFFF97316),  // Orange-500
-    accentSoftBg = Color(0xFFFFF1E8),
-    emerald = Color(0xFF059669),          // Emerald-600
-    emeraldSoftBg = Color(0xFFECFDF5),
-    amber = Color(0xFFD97706),            // Amber-600
-    amberSoftBg = Color(0xFFFFFBEB),
-    danger = Color(0xFFDC2626),           // Red-600
-    dangerSoftBg = Color(0xFFFEF2F2),
+    canvas = Color(0xFFFBF7EF),           // 暖米纸画布，全站与识材首页浑然一体
+    cardSurface = Color(0xFFFFFFFF),      // 纯净白卡片
+    cardElevated = Color(0xFFFDFBF6),     // 温润暖白卡片
+    subtleSurface = Color(0xFFEFECE2),    // 柔和米灰底
+    dockSurface = Color(0xFFFBF7EF),      // 统一贴底导航色
+    borderHairline = Color(0xFFE3DDD1),   // 暖纸细线
+    borderStrong = Color(0xFFD2C9B8),     // 暖纸强调线
+    textPrimary = Color(0xFF182E23),      // 墨绿黑主字
+    textSecondary = Color(0xFF5D6158),    // 温润灰次字
+    textMuted = Color(0xFF7E7B71),        // 弱化文字
+    accentPrimary = Color(0xFF185C38),    // 灵厨青绿主色
+    accentSecondary = Color(0xFF1D6B42),  // 渐变高亮青绿
+    accentSoftBg = Color(0xFFE6EFE5),
+    emerald = Color(0xFF165F39),          // 厨房鲜绿
+    emeraldSoftBg = Color(0xFFE6F2EA),
+    amber = Color(0xFF9A4E16),            // 暖灶琥珀
+    amberSoftBg = Color(0xFFFAF0E2),
+    danger = Color(0xFFAB352D),           // 过敏原砖红
+    dangerSoftBg = Color(0xFFFCEBE9),
     primaryGradient = Brush.horizontalGradient(
-        listOf(Color(0xFFF97316), Color(0xFFEA580C))
+        listOf(Color(0xFF1D6B42), Color(0xFF144E2F))
     ),
     heroCardGradient = Brush.linearGradient(
-        listOf(Color(0xFFFFF5EE), Color(0xFFFFFFFF))
+        listOf(Color(0xFFF2F6EE), Color(0xFFFBF7EF))
     ),
-    glowPrimary = Color(0x1EF97316),
-    glowSecondary = Color(0x1410B981)
+    glowPrimary = Color(0x14185C38),
+    glowSecondary = Color(0x109A4E16)
 )
 
-val LocalLingChuTokens = staticCompositionLocalOf { DarkDesignTokens }
+val LocalLingChuTokens = staticCompositionLocalOf { LightDesignTokens }
 
 object LingChuDesign {
     val tokens: LingChuDesignTokens
@@ -119,51 +119,51 @@ object LingChuDesign {
 }
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFEA580C),
+    primary = Color(0xFF185C38),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFEDD5),
-    onPrimaryContainer = Color(0xFF431407),
-    secondary = Color(0xFF059669),
+    primaryContainer = Color(0xFFE6EFE5),
+    onPrimaryContainer = Color(0xFF0E3822),
+    secondary = Color(0xFF9A4E16),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD1FAE5),
-    onSecondaryContainer = Color(0xFF064E3B),
-    tertiary = Color(0xFFD97706),
-    tertiaryContainer = Color(0xFFFEF3C7),
-    onTertiaryContainer = Color(0xFF78350F),
-    background = Color(0xFFF7F7FA),
-    onBackground = Color(0xFF09090B),
+    secondaryContainer = Color(0xFFFAF0E2),
+    onSecondaryContainer = Color(0xFF4F2506),
+    tertiary = Color(0xFF9A4E16),
+    tertiaryContainer = Color(0xFFFAF0E2),
+    onTertiaryContainer = Color(0xFF4F2506),
+    background = Color(0xFFFBF7EF),
+    onBackground = Color(0xFF182E23),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF09090B),
-    surfaceVariant = Color(0xFFF1F1F5),
-    onSurfaceVariant = Color(0xFF52525B),
-    error = Color(0xFFDC2626),
-    errorContainer = Color(0xFFFEF2F2),
-    onErrorContainer = Color(0xFF7F1D1D),
-    outline = Color(0xFFE4E4E9)
+    onSurface = Color(0xFF182E23),
+    surfaceVariant = Color(0xFFEFECE2),
+    onSurfaceVariant = Color(0xFF5D6158),
+    error = Color(0xFFAB352D),
+    errorContainer = Color(0xFFFCEBE9),
+    onErrorContainer = Color(0xFF6B1D17),
+    outline = Color(0xFFE3DDD1)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFB923C),
-    onPrimary = Color(0xFF2B0E02),
-    primaryContainer = Color(0xFF431407),
-    onPrimaryContainer = Color(0xFFFFEDD5),
-    secondary = Color(0xFF34D399),
-    onSecondary = Color(0xFF022C22),
-    secondaryContainer = Color(0xFF064E3B),
-    onSecondaryContainer = Color(0xFFD1FAE5),
-    tertiary = Color(0xFFFBBF24),
-    tertiaryContainer = Color(0xFF451A03),
-    onTertiaryContainer = Color(0xFFFEF3C7),
-    background = Color(0xFF09090B),
-    onBackground = Color(0xFFFAFAFA),
-    surface = Color(0xFF121216),
-    onSurface = Color(0xFFFAFAFA),
-    surfaceVariant = Color(0xFF1F1F26),
-    onSurfaceVariant = Color(0xFFA1A1AA),
-    error = Color(0xFFF87171),
-    errorContainer = Color(0xFF3B1214),
-    onErrorContainer = Color(0xFFFECACA),
-    outline = Color(0x28FFFFFF)
+    primary = Color(0xFF7FD4A3),
+    onPrimary = Color(0xFF0B2A1A),
+    primaryContainer = Color(0xFF19643F),
+    onPrimaryContainer = Color(0xFFE6F5EC),
+    secondary = Color(0xFFFFBD85),
+    onSecondary = Color(0xFF3E2006),
+    secondaryContainer = Color(0xFF3A2C1D),
+    onSecondaryContainer = Color(0xFFFFE5CC),
+    tertiary = Color(0xFFFFBD85),
+    tertiaryContainer = Color(0xFF3A2C1D),
+    onTertiaryContainer = Color(0xFFFFE5CC),
+    background = Color(0xFF141F1A),
+    onBackground = Color(0xFFF3F3E7),
+    surface = Color(0xFF1A2821),
+    onSurface = Color(0xFFF3F3E7),
+    surfaceVariant = Color(0xFF263A30),
+    onSurfaceVariant = Color(0xFFB4BDB1),
+    error = Color(0xFFFFB6AC),
+    errorContainer = Color(0xFF3B2222),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF364C40)
 )
 
 private val AppTypography = Typography(

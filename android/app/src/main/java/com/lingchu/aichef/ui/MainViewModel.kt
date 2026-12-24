@@ -21,6 +21,7 @@ import com.lingchu.aichef.data.ConnectionConfig
 import com.lingchu.aichef.data.ConnectionMode
 import com.lingchu.aichef.data.CookedDishMutations
 import com.lingchu.aichef.data.CookedDishRecord
+import com.lingchu.aichef.data.CookingTimerNotifier
 import com.lingchu.aichef.data.DishArchive
 import com.lingchu.aichef.data.DirectReasoningEffort
 import com.lingchu.aichef.data.DirectResponsesGateway
@@ -74,6 +75,26 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.ceil
+
+/** 出锅后 1 秒清库存：识别本次菜谱实际消耗且仍在食材篮中的主料（跳过常备调料） */
+object CookedInventoryMutations {
+    fun findUsedBasketIngredients(
+        recipe: Recipe,
+        basket: List<EditableIngredient>
+    ): List<EditableIngredient> {
+        if (basket.isEmpty()) return emptyList()
+        val usedKeys = (recipe.matchedIngredients + recipe.missingIngredients)
+            .filterNot { SafetyFilter.isDefaultPantryStaple(it, recipe.title) }
+            .map { ShoppingAmount.parse(it).key }
+            .filter { it.isNotBlank() }
+            .toSet()
+        if (usedKeys.isEmpty()) return emptyList()
+        return basket.filter { item ->
+            val key = PantryCatalog.identity(item.name)
+            key in usedKeys && !SafetyFilter.isDefaultPantryStaple(item.name, recipe.title)
+        }
+    }
+}
 
 data class EditableIngredient(
     val id: String = UUID.randomUUID().toString(),
@@ -226,10 +247,10 @@ enum class MealRoute(val label: String) {
 }
 
 enum class AppTab(val label: String) {
-    SCAN("识材"),
-    RECIPES("荐菜"),
-    CHEF("主厨"),
-    SETTINGS("口味与设置")
+    SCAN("食材"),
+    RECIPES("做菜"),
+    SHOPPING("买菜"),
+    SETTINGS("我的")
 }
 
 data class HealthBadgeState(
@@ -411,6 +432,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         persistPantrySnapshot()
     }
 
+    fun consumeIngredientsFromBasket(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        _ingredients.update { list -> list.filterNot { it.id in ids } }
+        _omitted.update { it - ids }
+        persistPantrySnapshot()
+    }
+
     fun selectAllIngredients(select: Boolean) {
         _omitted.value = if (select) emptySet() else _ingredients.value.mapTo(hashSetOf()) { it.id }
         persistPantrySnapshot()
@@ -514,6 +542,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _showShoppingSheet = MutableStateFlow(false)
     val showShoppingSheet: StateFlow<Boolean> = _showShoppingSheet.asStateFlow()
+
+    private val _showChefSheet = MutableStateFlow(false)
+    val showChefSheet: StateFlow<Boolean> = _showChefSheet.asStateFlow()
+
+    private val _profileSection = MutableStateFlow(0) // 0=口味与设置, 1=作品展柜
+    val profileSection: StateFlow<Int> = _profileSection.asStateFlow()
+
+    fun setProfileSection(section: Int) {
+        _profileSection.value = section.coerceIn(0, 1)
+    }
+
+    fun openChefSheet() {
+        _showChefSheet.value = true
+    }
+
+    fun closeChefSheet() {
+        _showChefSheet.value = false
+    }
+
+    fun openShowcaseInProfile() {
+        _profileSection.value = 1
+        _selectedTab.value = AppTab.SETTINGS
+    }
 
     private val _streamingAnswer = MutableStateFlow(false)
     val streamingAnswer: StateFlow<Boolean> = _streamingAnswer.asStateFlow()
@@ -625,7 +676,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openShoppingSheet() {
-        _showShoppingSheet.value = true
+        _showShoppingSheet.value = false
+        _selectedTab.value = AppTab.SHOPPING
     }
 
     fun closeShoppingSheet() {
@@ -664,6 +716,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    data class PurchasedTransferResult(
+        val addedCount: Int,
+        val removedShoppingItems: List<ShoppingItem>,
+        val addedIngredientIds: Set<String>
+    )
+
     fun addPurchasedToBasket(): Int {
         val additions = shoppingList.value.filter { it.checked }.map { ShoppingAmount.parse(it.name) }
         val seen = _ingredients.value.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) }
@@ -676,6 +734,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             persistPantrySnapshot()
         }
         return newItems.size
+    }
+
+    /** 买菜闭环：一键将已勾选项移入食材篮并清理已购项，返回快照供撤销 */
+    fun transferPurchasedToBasket(): PurchasedTransferResult {
+        val checkedItems = shoppingList.value.filter { it.checked }
+        if (checkedItems.isEmpty()) {
+            return PurchasedTransferResult(0, emptyList(), emptySet())
+        }
+        val additions = checkedItems.map { ShoppingAmount.parse(it.name) }
+        val seen = _ingredients.value.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) }
+        val newItems = additions.mapNotNull {
+            if (it.name.isBlank() || !seen.add(it.key)) null else
+                EditableIngredient(name = it.name, category = "已购")
+        }
+        if (newItems.isNotEmpty()) {
+            _ingredients.value += newItems
+            persistPantrySnapshot()
+        }
+        val removedIds = checkedItems.mapTo(hashSetOf()) { it.id }
+        viewModelScope.launch {
+            prefs.updateShoppingListAtomic { list ->
+                list.filterNot { it.id in removedIds }
+            }
+        }
+        return PurchasedTransferResult(
+            addedCount = newItems.size,
+            removedShoppingItems = checkedItems,
+            addedIngredientIds = newItems.mapTo(hashSetOf()) { it.id }
+        )
+    }
+
+    fun undoTransferPurchased(snapshot: PurchasedTransferResult) {
+        if (snapshot.addedIngredientIds.isNotEmpty()) {
+            _ingredients.value = _ingredients.value.filterNot { it.id in snapshot.addedIngredientIds }
+            _omitted.update { it - snapshot.addedIngredientIds }
+            persistPantrySnapshot()
+        }
+        if (snapshot.removedShoppingItems.isNotEmpty()) {
+            viewModelScope.launch {
+                prefs.updateShoppingListAtomic { current ->
+                    val existingIds = current.mapTo(hashSetOf()) { it.id }
+                    val restored = snapshot.removedShoppingItems.filterNot { it.id in existingIds }
+                    current + restored
+                }
+            }
+        }
     }
 
     fun addManualShoppingItem(name: String) {
@@ -1348,9 +1452,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (totalSeconds !in 1..14400) return
         selectStep(stepId)
         val key = SavedTimer.keyFor(recipe, stepId)
+        val stepTitle = recipe.steps.find { it.id == stepId }?.title.orEmpty()
         val existing = _stepTimers.value[key] ?: StepTimerState(totalSeconds, totalSeconds)
         if (existing.running) {
             timerJobs.remove(key)?.cancel()
+            CookingTimerNotifier.cancel(getApplication(), key)
             val paused = StepTimerLogic.pauseState(existing, timerDeadlinesMs.remove(key), SystemClock.elapsedRealtime())
             _stepTimers.update { it + (key to paused) }
             if (paused.finished) vibrateTimerFinished()
@@ -1359,6 +1465,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val total = if (existing.finished) totalSeconds else existing.totalSeconds
             val state = StepTimerState(total, StepTimerLogic.displaySeconds(startMs), startMs, running = true)
             _stepTimers.update { it + (key to state) }
+            CookingTimerNotifier.schedule(getApplication(), key, recipe.title, stepTitle, startMs)
             scheduleTick(key, total, SystemClock.elapsedRealtime() + startMs)
         }
         rememberTimer(recipe, stepId, key)
@@ -1380,7 +1487,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             timerDeadlinesMs.remove(key)
             timerJobs.remove(key)
             _stepTimers.update { it + (key to StepTimerState(totalSeconds, 0, finished = true)) }
-            _savedTimers.value[key]?.let { rememberTimer(it.recipe, it.stepId, key) }
+            val saved = _savedTimers.value[key]
+            saved?.let {
+                rememberTimer(it.recipe, it.stepId, key)
+                val stepTitle = it.recipe.steps.find { s -> s.id == it.stepId }?.title.orEmpty()
+                CookingTimerNotifier.cancel(getApplication(), key, clearDoneNotification = false)
+                CookingTimerNotifier.notifyFinished(getApplication(), key, it.recipe.title, stepTitle)
+            }
             vibrateTimerFinished()
         }
     }
@@ -1389,6 +1502,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val key = SavedTimer.keyFor(recipe, stepId)
         timerJobs.remove(key)?.cancel()
         timerDeadlinesMs.remove(key)
+        CookingTimerNotifier.cancel(getApplication(), key)
         _stepTimers.update { it - key }
         _savedTimers.update { it - key }
         persistTimers()
@@ -1399,6 +1513,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val key = SavedTimer.keyFor(recipe, stepId)
         val cur = _stepTimers.value[key] ?: StepTimerState(baseSeconds, baseSeconds)
         timerJobs.remove(key)?.cancel()
+        CookingTimerNotifier.cancel(getApplication(), key)
         val adjusted = StepTimerLogic.adjustState(cur, timerDeadlinesMs.remove(key), SystemClock.elapsedRealtime(), deltaSeconds)
         _stepTimers.update { it + (key to adjusted) }
         if (cur.running) toggleStepTimer(recipe, stepId, adjusted.totalSeconds)
@@ -1461,7 +1576,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _activeChatSessionTitle.value = target.title
         _activeChatRecipe.value = target.recipeSnapshot?.let { MealRules.reconcile(it, selectedKeys()) }
         _chatMessages.value = ChatPolicy.restore(target.messages)
-        _selectedTab.value = AppTab.CHEF
+        _showChefSheet.value = true
     }
 
     fun deleteChatSession(sessionId: String) {
@@ -1500,7 +1615,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             stopChefStreaming()
             prepareChatSessionForRecipe(currentRecipe)
         }
-        _selectedTab.value = AppTab.CHEF
+        _showChefSheet.value = true
         if (!presetQuestion.isNullOrBlank()) {
             sendChefQuestion(presetQuestion)
         }

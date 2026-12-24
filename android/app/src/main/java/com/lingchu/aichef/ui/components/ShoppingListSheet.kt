@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,6 +56,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.ui.theme.LingChuDesign
 
+@Composable
+fun ShoppingTabScreen(vm: MainViewModel) {
+    ShoppingListContent(
+        vm = vm,
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        isFullPage = true
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShoppingListBottomSheet(
@@ -61,16 +75,7 @@ fun ShoppingListBottomSheet(
     onDismiss: () -> Unit
 ) {
     val t = LingChuDesign.tokens
-    val items by vm.shoppingList.collectAsStateWithLifecycle()
-    val clipboard = LocalClipboardManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    var newItemName by remember { mutableStateOf("") }
-    var basketNotice by remember(items) { mutableStateOf("") }
-    var copiedNotice by remember { mutableStateOf(false) }
-
-    val uncheckedCount = items.count { !it.checked }
-    val checkedCount = items.size - uncheckedCount
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -79,13 +84,39 @@ fun ShoppingListBottomSheet(
         contentColor = t.textPrimary,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
-        Column(
+        ShoppingListContent(
+            vm = vm,
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+            isFullPage = false
+        )
+    }
+}
+
+@Composable
+private fun ShoppingListContent(
+    vm: MainViewModel,
+    modifier: Modifier = Modifier,
+    isFullPage: Boolean
+) {
+    val t = LingChuDesign.tokens
+    val items by vm.shoppingList.collectAsStateWithLifecycle()
+    val clipboard = LocalClipboardManager.current
+
+    var newItemName by remember { mutableStateOf("") }
+    var lastTransfer by remember { mutableStateOf<MainViewModel.PurchasedTransferResult?>(null) }
+    var transferNotice by remember { mutableStateOf("") }
+    var copiedNotice by remember { mutableStateOf(false) }
+
+    val uncheckedCount = items.count { !it.checked }
+    val checkedCount = items.size - uncheckedCount
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
             // 顶部标题与操作栏
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -189,11 +220,50 @@ fun ShoppingListBottomSheet(
             }
 
             if (checkedCount > 0) {
-                androidx.compose.material3.TextButton(onClick = {
-                    val count = vm.addPurchasedToBasket()
-                    basketNotice = if (count > 0) "已加入 $count 种，保留原清单" else "食材篮已有这些食材"
-                }) {
-                    Text(basketNotice.ifBlank { "已购 $checkedCount 项加入食材篮" }, color = t.accentPrimary)
+                GradientPrimaryButton(
+                    text = "买齐 $checkedCount 项，一键入食材篮",
+                    icon = Icons.Default.Check,
+                    onClick = {
+                        val result = vm.transferPurchasedToBasket()
+                        lastTransfer = result
+                        transferNotice = if (result.addedCount > 0) {
+                            "已入食材篮 ${result.addedCount} 种并清理已购项"
+                        } else {
+                            "已清理已购项（食材篮均已包含）"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 46.dp,
+                    cornerRadius = 14.dp
+                )
+            }
+            if (transferNotice.isNotBlank()) {
+                val bannerShape = RoundedCornerShape(12.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(bannerShape)
+                        .background(t.emeraldSoftBg, bannerShape)
+                        .border(1.dp, t.emerald.copy(alpha = 0.35f), bannerShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = transferNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = t.emerald,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (lastTransfer != null) {
+                        androidx.compose.material3.TextButton(onClick = {
+                            lastTransfer?.let(vm::undoTransferPurchased)
+                            lastTransfer = null
+                            transferNotice = ""
+                        }) {
+                            Text("撤销", color = t.accentPrimary, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
             if (items.isEmpty()) {
@@ -214,9 +284,11 @@ fun ShoppingListBottomSheet(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 320.dp),
+                    modifier = if (isFullPage) {
+                        Modifier.fillMaxWidth().weight(1f)
+                    } else {
+                        Modifier.fillMaxWidth().heightIn(max = 320.dp)
+                    },
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(items, key = { it.id }) { item ->
@@ -309,5 +381,4 @@ fun ShoppingListBottomSheet(
 
             Spacer(modifier = Modifier.height(6.dp))
         }
-    }
 }

@@ -1,6 +1,8 @@
 package com.lingchu.aichef.ui.screens
 
+import android.Manifest
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -18,12 +20,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,11 +36,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -47,6 +55,7 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,11 +68,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -76,10 +85,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.lingchu.aichef.data.CookingTimerNotifier
 import com.lingchu.aichef.data.Recipe
 import com.lingchu.aichef.data.RecipePortions
 import com.lingchu.aichef.data.isSeasoning
 import com.lingchu.aichef.data.RecipeNormalizer
+import com.lingchu.aichef.ui.CookedInventoryMutations
+import com.lingchu.aichef.ui.EditableIngredient
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.data.SavedTimer
 import com.lingchu.aichef.data.StepDuration
@@ -88,6 +100,8 @@ import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.CraftTextField
 import com.lingchu.aichef.ui.components.GeminiChefAvatar
 import com.lingchu.aichef.ui.components.GradientPrimaryButton
+import com.lingchu.aichef.ui.components.InteractiveTagPill
+import com.lingchu.aichef.ui.components.TagTone
 import com.lingchu.aichef.ui.theme.LingChuDesign
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -114,6 +128,25 @@ internal fun RecipeCookModeView(
     var ttsReady by remember { mutableStateOf(false) }
     var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
     var showShowcaseDialog by remember { mutableStateOf(false) }
+    var showFinishDialog by remember { mutableStateOf(false) }
+    // 灶台默认「专注步」大字防误触单步卡，可一键切换「全览」
+    var focusMode by rememberSaveable(detailSessionId) { mutableStateOf(true) }
+    var ingredientsExpanded by rememberSaveable(detailSessionId) { mutableStateOf(false) }
+    var requestedNotifyPermission by rememberSaveable { mutableStateOf(false) }
+
+    val notifyPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* 拒绝通知权限时仍正常跑应用内倒计时 */ }
+
+    fun ensureTimerNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !requestedNotifyPermission &&
+            !CookingTimerNotifier.hasNotificationPermission(context)
+        ) {
+            requestedNotifyPermission = true
+            notifyPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     // 厨房免手触核心能力 1：跟做期间自动锁定屏幕常亮，退出自动恢复
     DisposableEffect(view) {
@@ -323,32 +356,70 @@ internal fun RecipeCookModeView(
                 }
 
                 val cookHeatFlow = remember(recipe) { RecipeNormalizer.summarizeHeatFlow(recipe) }
-                if (cookHeatFlow.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (cookHeatFlow.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(t.accentSoftBg)
+                                .border(1.dp, t.accentPrimary.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = t.accentPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "${cookHeatFlow.joinToString(" → ")} · ${recipe.cookMinutes}m",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = t.accentPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+
+                    // 灶台视图切换：专注步（大字防误触） / 全览（列表）
+                    val modeShape = RoundedCornerShape(10.dp)
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(t.accentSoftBg)
-                            .border(1.dp, t.accentPrimary.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .clip(modeShape)
+                            .background(t.subtleSurface, modeShape)
+                            .border(1.dp, t.borderHairline, modeShape)
+                            .padding(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(
-                            Icons.Default.LocalFireDepartment,
-                            contentDescription = null,
-                            tint = t.accentPrimary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "${cookHeatFlow.joinToString(" → ")} · ${recipe.cookMinutes}m",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = t.accentPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        listOf(true to "专注步", false to "全览").forEach { (isFocus, label) ->
+                            val active = focusMode == isFocus
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (active) t.cardSurface else Color.Transparent)
+                                    .clickable(role = Role.Tab) { focusMode = isFocus }
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) t.accentPrimary else t.textSecondary
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -358,60 +429,101 @@ internal fun RecipeCookModeView(
                     SavedTimer.keyFor(recipe, recipe.steps[activeIndex].id) in timers
                 ) activeIndex + 1 else 0
             }
-            LazyColumn(
-                state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = resumedIndex),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 104.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                item(key = "ingredients") {
-                    val uri = androidx.compose.ui.platform.LocalUriHandler.current
-                    val url = remember(recipe.ragSource) { vm.sourceUrl(recipe) }
-                    val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
-                    BentoCard(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(portions.heading, color = t.textPrimary, style = MaterialTheme.typography.titleSmall)
-                        val (seasonings, mains) = remember(recipe) {
-                            (recipe.matchedIngredients + recipe.missingIngredients).partition(recipe::isSeasoning)
-                        }
-                        if (mains.isNotEmpty()) {
-                            Text(mains.joinToString(" · ", transform = portions::ingredient),
-                                color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        if (seasonings.isNotEmpty()) {
-                            Text("常备与调味（免计分）  " + seasonings.joinToString(" · ", transform = portions::ingredient),
-                                color = t.textSecondary, style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (recipe.missingIngredients.isNotEmpty() && basket.any { it.id !in omitted }) {
-                            Text("还缺 " + recipe.missingIngredients.joinToString("、"), color = t.amber,
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (recipe.ragSource.isNotBlank()) {
-                            Text(recipe.ragSource + if (url == null) "" else "  ↗",
-                                color = t.accentPrimary, style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.clickable(enabled = url != null, role = Role.Button) {
-                                    if (url != null) runCatching { uri.openUri(url) }
-                                }.padding(vertical = 5.dp))
-                        }
-                    }
-                }
-                itemsIndexed(recipe.steps, key = { _, s -> "${recipe.id}_step_${s.id}" }) { idx, step ->
-                    val isCurrent = activeStepId == step.id
-                    val timerKey = remember(recipe.title, recipe.steps, step.id) {
-                        SavedTimer.keyFor(recipe, step.id)
-                    }
-                    val savedTimer = timers[timerKey]
-                    val timerSeconds = savedTimer?.totalSeconds ?: step.timerSeconds
-                    val timerState = savedTimer ?: timerSeconds?.let { StepTimerState(it, it) }
+            val uri = androidx.compose.ui.platform.LocalUriHandler.current
+            val url = remember(recipe.ragSource) { vm.sourceUrl(recipe) }
+            val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
+            val (seasonings, mains) = remember(recipe) {
+                (recipe.matchedIngredients + recipe.missingIngredients).partition(recipe::isSeasoning)
+            }
 
+            if (focusMode && recipe.steps.isNotEmpty()) {
+                val step = recipe.steps[activeIndex]
+                val timerKey = remember(recipe.title, recipe.steps, step.id) {
+                    SavedTimer.keyFor(recipe, step.id)
+                }
+                val savedTimer = timers[timerKey]
+                val timerSeconds = savedTimer?.totalSeconds ?: step.timerSeconds
+                val timerState = savedTimer ?: timerSeconds?.let { StepTimerState(it, it) }
+                val stepHeat = remember(step) { RecipeNormalizer.resolveStepHeat(step) }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // 折叠配料单胶囊（点开看克重，平时不占灶台视野）
                     BentoCard(
-                        onClick = { vm.selectStep(step.id) },
-                        containerColor = if (isCurrent) t.cardElevated else t.cardSurface,
-                        borderColor = if (isCurrent) t.accentPrimary else t.borderHairline,
-                        borderWidth = if (isCurrent) 1.5.dp else 1.dp,
-                        contentPadding = PaddingValues(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) { ingredientsExpanded = !ingredientsExpanded },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            val missingTag = if (recipe.missingIngredients.isNotEmpty() && basket.any { it.id !in omitted }) {
+                                " · 缺 ${recipe.missingIngredients.size} 样"
+                            } else ""
+                            Text(
+                                text = "配料单（主料 ${mains.size}$missingTag）",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = t.textPrimary
+                            )
+                            Icon(
+                                imageVector = if (ingredientsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = if (ingredientsExpanded) "收起配料单" else "展开配料单",
+                                tint = t.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        if (ingredientsExpanded) {
+                            if (mains.isNotEmpty()) {
+                                Text(
+                                    mains.joinToString(" · ", transform = portions::ingredient),
+                                    color = t.textSecondary,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            if (seasonings.isNotEmpty()) {
+                                Text(
+                                    "常备调味：" + seasonings.joinToString(" · ", transform = portions::ingredient),
+                                    color = t.textMuted,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            if (recipe.missingIngredients.isNotEmpty() && basket.any { it.id !in omitted }) {
+                                Text(
+                                    "还缺 " + recipe.missingIngredients.joinToString("、"),
+                                    color = t.amber,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            if (recipe.ragSource.isNotBlank()) {
+                                Text(
+                                    recipe.ragSource + if (url == null) "" else "  ↗",
+                                    color = t.accentPrimary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.clickable(enabled = url != null, role = Role.Button) {
+                                        if (url != null) runCatching { uri.openUri(url) }
+                                    }.padding(vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // 超大灶台单步卡：高对比大字 + 大朗读 + 大计时器
+                    BentoCard(
+                        containerColor = t.cardElevated,
+                        borderColor = t.accentPrimary.copy(alpha = 0.55f),
+                        borderWidth = 1.5.dp,
+                        contentPadding = PaddingValues(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -425,73 +537,55 @@ internal fun RecipeCookModeView(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isCurrent) t.accentSoftBg else t.subtleSurface)
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(t.accentSoftBg)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp)
                                 ) {
                                     Text(
-                                        text = "STEP ${idx + 1}",
-                                        fontFamily = FontFamily.Monospace,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = "第 ${activeIndex + 1} / ${recipe.steps.size} 步",
+                                        style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isCurrent) t.accentPrimary else t.textMuted
+                                        color = t.accentPrimary
                                     )
                                 }
                                 Text(
                                     text = step.title,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isCurrent) t.accentPrimary else t.textPrimary
+                                    color = t.textPrimary
                                 )
                             }
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                // 单步语音朗读按钮
-                                val resolvedHeat = remember(step) { RecipeNormalizer.resolveStepHeat(step) }
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(t.subtleSurface)
-                                        .border(1.dp, t.borderHairline, RoundedCornerShape(9.dp))
-                                        .clickable(role = Role.Button) {
-                                            vm.selectStep(step.id)
-                                            speakStep(idx, step.title, resolvedHeat, step.instruction, step.tip)
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 5.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "朗读本步",
-                                            tint = t.accentPrimary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Text(
-                                            text = "朗读",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = t.textSecondary
-                                        )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(t.subtleSurface)
+                                    .border(1.dp, t.borderStrong, RoundedCornerShape(11.dp))
+                                    .clickable(role = Role.Button) {
+                                        speakStep(activeIndex, step.title, stepHeat, step.instruction, step.tip)
                                     }
-                                }
-                                if (isCurrent) {
+                                    .padding(horizontal = 11.dp, vertical = 7.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Icon(
-                                        Icons.Default.CheckCircle,
-                                        contentDescription = "当前焦点步骤",
+                                        Icons.AutoMirrored.Filled.VolumeUp,
+                                        contentDescription = "朗读本步",
                                         tint = t.accentPrimary,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "朗读",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = t.textPrimary
                                     )
                                 }
                             }
                         }
 
-                        // 醒目分步火候徽章
-                        val stepHeat = remember(step) { RecipeNormalizer.resolveStepHeat(step) }
                         if (stepHeat.isNotBlank()) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -508,7 +602,7 @@ internal fun RecipeCookModeView(
                                     }
                                     Text(
                                         text = secHint,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = t.textMuted
                                     )
                                 }
@@ -517,8 +611,8 @@ internal fun RecipeCookModeView(
 
                         Text(
                             text = step.instruction,
-                            fontSize = 19.sp,
-                            lineHeight = 29.sp,
+                            fontSize = 22.sp,
+                            lineHeight = 33.sp,
                             fontWeight = FontWeight.Medium,
                             color = t.textPrimary
                         )
@@ -530,7 +624,7 @@ internal fun RecipeCookModeView(
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(t.amberSoftBg)
                                     .border(1.dp, t.amber.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                                    .padding(12.dp),
+                                    .padding(13.dp),
                                 verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -538,11 +632,11 @@ internal fun RecipeCookModeView(
                                     Icons.Default.AutoAwesome,
                                     contentDescription = null,
                                     tint = t.amber,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Text(
                                     text = "贴士：${step.tip}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = t.textPrimary
                                 )
                             }
@@ -552,211 +646,351 @@ internal fun RecipeCookModeView(
                             ManualStepTimer(
                                 stepTitle = step.title,
                                 multipleTimes = remember(step) { StepDuration.read(step) == StepDuration.Manual },
-                                onStart = { seconds -> vm.toggleStepTimer(recipe, step.id, seconds) }
+                                onStart = { seconds ->
+                                    ensureTimerNotificationPermission()
+                                    vm.toggleStepTimer(recipe, step.id, seconds)
+                                }
                             )
                         } else {
-                            val min = timerState.remainingSeconds / 60
-                            val sec = timerState.remainingSeconds % 60
-                            val formatted = "%02d:%02d".format(min, sec)
-                            val podBg = when {
-                                timerState.finished -> t.emeraldSoftBg
-                                timerState.running -> t.accentSoftBg
-                                else -> t.subtleSurface
+                            StepTimerPod(
+                                timerState = timerState,
+                                savedTimer = savedTimer,
+                                timerMessage = timerMessage,
+                                onToggle = {
+                                    if (!timerState.running) ensureTimerNotificationPermission()
+                                    vm.toggleStepTimer(recipe, step.id, timerSeconds)
+                                },
+                                onReset = { vm.resetStepTimer(recipe, step.id) },
+                                onAdjust = { delta ->
+                                    if (timerState.running) ensureTimerNotificationPermission()
+                                    vm.adjustStepTimer(recipe, step.id, timerSeconds, delta)
+                                }
+                            )
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = resumedIndex),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    item(key = "ingredients") {
+                        BentoCard(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(portions.heading, color = t.textPrimary, style = MaterialTheme.typography.titleSmall)
+                            if (mains.isNotEmpty()) {
+                                Text(mains.joinToString(" · ", transform = portions::ingredient),
+                                    color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
                             }
-                            val podBorder = when {
-                                timerState.finished -> t.emerald.copy(alpha = 0.45f)
-                                timerState.running -> t.accentPrimary.copy(alpha = 0.45f)
-                                else -> t.borderHairline
+                            if (seasonings.isNotEmpty()) {
+                                Text("常备与调味（免计分）  " + seasonings.joinToString(" · ", transform = portions::ingredient),
+                                    color = t.textSecondary, style = MaterialTheme.typography.bodySmall)
                             }
+                            if (recipe.missingIngredients.isNotEmpty() && basket.any { it.id !in omitted }) {
+                                Text("还缺 " + recipe.missingIngredients.joinToString("、"), color = t.amber,
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (recipe.ragSource.isNotBlank()) {
+                                Text(recipe.ragSource + if (url == null) "" else "  ↗",
+                                    color = t.accentPrimary, style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.clickable(enabled = url != null, role = Role.Button) {
+                                        if (url != null) runCatching { uri.openUri(url) }
+                                    }.padding(vertical = 5.dp))
+                            }
+                        }
+                    }
+                    itemsIndexed(recipe.steps, key = { _, s -> "${recipe.id}_step_${s.id}" }) { idx, step ->
+                        val isCurrent = activeStepId == step.id
+                        val timerKey = remember(recipe.title, recipe.steps, step.id) {
+                            SavedTimer.keyFor(recipe, step.id)
+                        }
+                        val savedTimer = timers[timerKey]
+                        val timerSeconds = savedTimer?.totalSeconds ?: step.timerSeconds
+                        val timerState = savedTimer ?: timerSeconds?.let { StepTimerState(it, it) }
 
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(podBg)
-                                    .border(1.dp, podBorder, RoundedCornerShape(16.dp))
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                        BentoCard(
+                            onClick = { vm.selectStep(step.id) },
+                            containerColor = if (isCurrent) t.cardElevated else t.cardSurface,
+                            borderColor = if (isCurrent) t.accentPrimary else t.borderHairline,
+                            borderWidth = if (isCurrent) 1.5.dp else 1.dp,
+                            contentPadding = PaddingValues(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.align(Alignment.CenterVertically),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isCurrent) t.accentSoftBg else t.subtleSurface)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Default.Timer,
-                                            contentDescription = null,
-                                            tint = if (timerState.finished) t.emerald else t.accentPrimary
-                                        )
                                         Text(
-                                            text = if (timerState.finished) "时间到！" else formatted,
+                                            text = "STEP ${idx + 1}",
                                             fontFamily = FontFamily.Monospace,
-                                            fontSize = 22.sp,
+                                            style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (timerState.finished) t.emerald else t.textPrimary
+                                            color = if (isCurrent) t.accentPrimary else t.textMuted
                                         )
                                     }
-
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        val playShape = RoundedCornerShape(12.dp)
-                                        Row(
-                                            modifier = Modifier
-                                                .height(40.dp)
-                                                .clip(playShape)
-                                                .background(t.primaryGradient, playShape)
-                                                .clickable(role = Role.Button) {
-                                                    vm.toggleStepTimer(recipe, step.id, timerSeconds)
-                                                }
-                                                .padding(horizontal = 14.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Icon(
-                                                if (timerState.running) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Text(
-                                                text = when {
-                                                    timerState.running -> "暂停"
-                                                    timerState.finished -> "重新计时"
-                                                    savedTimer != null -> "继续计时"
-                                                    else -> "开始计时"
-                                                },
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = Color.White
-                                            )
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(playShape)
-                                                .background(t.cardSurface, playShape)
-                                                .border(1.dp, t.borderStrong, playShape)
-                                                .clickable(role = Role.Button) {
-                                                    vm.resetStepTimer(recipe, step.id)
-                                                },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Refresh,
-                                                contentDescription = "重置计时",
-                                                tint = t.textSecondary,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (timerState.running || timerMessage.isNotBlank()) {
-                                    Text(timerMessage.ifBlank { "返回后继续计时。应用被关闭时可能无法响铃。" },
-                                        style = MaterialTheme.typography.labelSmall, color = t.textSecondary)
-                                }
-                                // 快捷按灶具火力微调计时 (-15s / +15s / +30s)
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
                                     Text(
-                                        text = "微调",
-                                        modifier = Modifier.align(Alignment.CenterVertically),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = t.textMuted
+                                        text = step.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isCurrent) t.accentPrimary else t.textPrimary
                                     )
-                                    listOf(-15 to "-15秒", 15 to "+15秒", 30 to "+30秒").forEach { (delta, label) ->
-                                        val adjShape = RoundedCornerShape(8.dp)
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(adjShape)
-                                                .background(t.cardSurface, adjShape)
-                                                .border(1.dp, t.borderHairline, adjShape)
-                                                .clickable(role = Role.Button) {
-                                                    vm.adjustStepTimer(recipe, step.id, timerSeconds, delta)
-                                                }
-                                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val resolvedHeat = remember(step) { RecipeNormalizer.resolveStepHeat(step) }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(t.subtleSurface)
+                                            .border(1.dp, t.borderHairline, RoundedCornerShape(9.dp))
+                                            .clickable(role = Role.Button) {
+                                                vm.selectStep(step.id)
+                                                speakStep(idx, step.title, resolvedHeat, step.instruction, step.tip)
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
+                                            Icon(
+                                                Icons.AutoMirrored.Filled.VolumeUp,
+                                                contentDescription = "朗读本步",
+                                                tint = t.accentPrimary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
                                             Text(
-                                                text = label,
+                                                text = "朗读",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
                                                 color = t.textSecondary
                                             )
                                         }
                                     }
+                                    if (isCurrent) {
+                                        Icon(
+                                            Icons.Default.CheckCircle,
+                                            contentDescription = "当前焦点步骤",
+                                            tint = t.accentPrimary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
+                            }
+
+                            val stepHeat = remember(step) { RecipeNormalizer.resolveStepHeat(step) }
+                            if (stepHeat.isNotBlank()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    HeatLevelBadge(heat = stepHeat)
+                                    if (step.timerSeconds != null && step.timerSeconds > 0) {
+                                        val secHint = if (step.timerSeconds >= 60) {
+                                            val m = step.timerSeconds / 60
+                                            val s = step.timerSeconds % 60
+                                            if (s == 0) "建议约 ${m} 分钟" else "建议约 ${m} 分 ${s} 秒"
+                                        } else {
+                                            "建议约 ${step.timerSeconds} 秒"
+                                        }
+                                        Text(
+                                            text = secHint,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = t.textMuted
+                                        )
+                                    }
+                                }
+                            }
+
+                            Text(
+                                text = step.instruction,
+                                fontSize = 19.sp,
+                                lineHeight = 29.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = t.textPrimary
+                            )
+
+                            if (step.tip.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(t.amberSoftBg)
+                                        .border(1.dp, t.amber.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                        .padding(12.dp),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = t.amber,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "贴士：${step.tip}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = t.textPrimary
+                                    )
+                                }
+                            }
+
+                            if (timerState == null || timerSeconds == null) {
+                                ManualStepTimer(
+                                    stepTitle = step.title,
+                                    multipleTimes = remember(step) { StepDuration.read(step) == StepDuration.Manual },
+                                    onStart = { seconds ->
+                                        ensureTimerNotificationPermission()
+                                        vm.toggleStepTimer(recipe, step.id, seconds)
+                                    }
+                                )
+                            } else {
+                                StepTimerPod(
+                                    timerState = timerState,
+                                    savedTimer = savedTimer,
+                                    timerMessage = timerMessage,
+                                    onToggle = {
+                                        if (!timerState.running) ensureTimerNotificationPermission()
+                                        vm.toggleStepTimer(recipe, step.id, timerSeconds)
+                                    },
+                                    onReset = { vm.resetStepTimer(recipe, step.id) },
+                                    onAdjust = { delta ->
+                                        if (timerState.running) ensureTimerNotificationPermission()
+                                        vm.adjustStepTimer(recipe, step.id, timerSeconds, delta)
+                                    }
+                                )
                             }
                         }
                     }
                 }
+            }
 
-                // 底部：做完打卡存入作品展柜庆祝卡
-                item {
-                    BentoCard(
-                        containerColor = t.cardElevated,
-                        borderColor = t.emerald.copy(alpha = 0.45f),
-                        contentPadding = PaddingValues(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+            // 底部常驻 56dp 超大防误触操作条：上一步 / 问主厨 / 下一步(或出锅完成)
+            if (recipe.steps.isNotEmpty()) {
+                val isFirst = activeIndex <= 0
+                val isLast = activeIndex >= recipe.steps.lastIndex
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(t.canvas)
+                        .navigationBarsPadding()
+                ) {
+                    HorizontalDivider(color = t.borderHairline, thickness = 0.75.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val navBtnShape = RoundedCornerShape(14.dp)
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier
+                                .weight(0.85f)
+                                .height(54.dp)
+                                .clip(navBtnShape)
+                                .background(if (isFirst) t.subtleSurface.copy(alpha = 0.45f) else t.subtleSurface, navBtnShape)
+                                .border(1.dp, t.borderHairline, navBtnShape)
+                                .clickable(enabled = !isFirst, role = Role.Button) {
+                                    vm.selectStep(recipe.steps[activeIndex - 1].id)
+                                },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            GeminiChefAvatar(size = 46.dp, cornerRadius = 14.dp)
                             Text(
-                                text = "做好了？打卡存展柜",
-                                style = MaterialTheme.typography.titleMedium,
+                                text = "上一步",
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = t.textPrimary,
-                                modifier = Modifier.weight(1f)
+                                color = if (isFirst) t.textMuted else t.textPrimary
                             )
                         }
+
+                        Row(
+                            modifier = Modifier
+                                .weight(0.95f)
+                                .height(54.dp)
+                                .clip(navBtnShape)
+                                .background(t.accentSoftBg, navBtnShape)
+                                .border(1.dp, t.accentPrimary.copy(alpha = 0.35f), navBtnShape)
+                                .clickable(role = Role.Button) { vm.askAboutCurrentStep() },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = t.accentPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "问主厨",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = t.accentPrimary
+                            )
+                        }
+
                         GradientPrimaryButton(
-                            text = "打卡存展柜",
-                            icon = Icons.Default.EmojiEvents,
-                            onClick = { showShowcaseDialog = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            height = 48.dp,
+                            text = if (isLast) "出锅完成" else "下一步",
+                            icon = if (isLast) Icons.Default.Check else Icons.AutoMirrored.Filled.ArrowForward,
+                            onClick = {
+                                if (isLast) {
+                                    showFinishDialog = true
+                                } else {
+                                    vm.selectStep(recipe.steps[activeIndex + 1].id)
+                                }
+                            },
+                            modifier = Modifier.weight(1.35f),
+                            height = 54.dp,
                             cornerRadius = 14.dp
                         )
                     }
                 }
             }
         }
+    }
 
-        // 悬浮底部「问 AI 主厨这一步」胶囊按钮（自动进入该菜品的独立对话）
-        if (recipe.steps.isNotEmpty()) {
-            val fabShape = RoundedCornerShape(50)
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(end = 18.dp, bottom = 18.dp)
-                    .shadow(14.dp, fabShape, spotColor = t.accentSecondary.copy(alpha = 0.5f))
-                    .clip(fabShape)
-                    .background(t.primaryGradient, fabShape)
-                    .border(1.dp, Color.White.copy(alpha = 0.25f), fabShape)
-                    .clickable(role = Role.Button) { vm.askAboutCurrentStep() }
-                    .padding(horizontal = 18.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Text(
-                    text = "问主厨",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
+    if (showFinishDialog) {
+        val usedBasketItems = remember(recipe, basket) {
+            CookedInventoryMutations.findUsedBasketIngredients(recipe, basket)
         }
+        FinishCookingInventoryDialog(
+            recipeTitle = recipe.title,
+            usedItems = usedBasketItems,
+            onDismiss = { showFinishDialog = false },
+            onFinish = { consumeIds ->
+                if (consumeIds.isNotEmpty()) {
+                    vm.consumeIngredientsFromBasket(consumeIds)
+                }
+                showFinishDialog = false
+                vm.closeRecipeDetail()
+            },
+            onOpenShowcase = { consumeIds ->
+                if (consumeIds.isNotEmpty()) {
+                    vm.consumeIngredientsFromBasket(consumeIds)
+                }
+                showFinishDialog = false
+                showShowcaseDialog = true
+            }
+        )
     }
 
     if (showShowcaseDialog) {
@@ -908,6 +1142,250 @@ private fun DishShowcaseDialog(
         dismissButton = {
             TextButton(enabled = !busy, onClick = onDismiss) {
                 Text("取消", color = t.textSecondary)
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StepTimerPod(
+    timerState: StepTimerState,
+    savedTimer: StepTimerState?,
+    timerMessage: String,
+    onToggle: () -> Unit,
+    onReset: () -> Unit,
+    onAdjust: (Int) -> Unit
+) {
+    val t = LingChuDesign.tokens
+    val min = timerState.remainingSeconds / 60
+    val sec = timerState.remainingSeconds % 60
+    val formatted = "%02d:%02d".format(min, sec)
+    val podBg = when {
+        timerState.finished -> t.emeraldSoftBg
+        timerState.running -> t.accentSoftBg
+        else -> t.subtleSurface
+    }
+    val podBorder = when {
+        timerState.finished -> t.emerald.copy(alpha = 0.45f)
+        timerState.running -> t.accentPrimary.copy(alpha = 0.45f)
+        else -> t.borderHairline
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(podBg)
+            .border(1.dp, podBorder, RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterVertically),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    Icons.Default.Timer,
+                    contentDescription = null,
+                    tint = if (timerState.finished) t.emerald else t.accentPrimary
+                )
+                Text(
+                    text = if (timerState.finished) "时间到！" else formatted,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (timerState.finished) t.emerald else t.textPrimary
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val playShape = RoundedCornerShape(12.dp)
+                Row(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .clip(playShape)
+                        .background(t.primaryGradient, playShape)
+                        .clickable(role = Role.Button, onClick = onToggle)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        if (timerState.running) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = when {
+                            timerState.running -> "暂停"
+                            timerState.finished -> "重新计时"
+                            savedTimer != null -> "继续计时"
+                            else -> "开始计时"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(playShape)
+                        .background(t.cardSurface, playShape)
+                        .border(1.dp, t.borderStrong, playShape)
+                        .clickable(role = Role.Button, onClick = onReset),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = "重置计时",
+                        tint = t.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        if (timerState.running || timerMessage.isNotBlank()) {
+            Text(
+                timerMessage.ifBlank { "已同步通知栏倒计时，切后台或锁屏也会到点提醒。" },
+                style = MaterialTheme.typography.labelSmall,
+                color = t.textSecondary
+            )
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "微调",
+                modifier = Modifier.align(Alignment.CenterVertically),
+                style = MaterialTheme.typography.labelSmall,
+                color = t.textMuted
+            )
+            listOf(-15 to "-15秒", 15 to "+15秒", 30 to "+30秒").forEach { (delta, label) ->
+                val adjShape = RoundedCornerShape(8.dp)
+                Box(
+                    modifier = Modifier
+                        .clip(adjShape)
+                        .background(t.cardSurface, adjShape)
+                        .border(1.dp, t.borderHairline, adjShape)
+                        .clickable(role = Role.Button) { onAdjust(delta) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = t.textSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FinishCookingInventoryDialog(
+    recipeTitle: String,
+    usedItems: List<EditableIngredient>,
+    onDismiss: () -> Unit,
+    onFinish: (Set<String>) -> Unit,
+    onOpenShowcase: (Set<String>) -> Unit
+) {
+    val t = LingChuDesign.tokens
+    var selectedIds by remember(usedItems) {
+        mutableStateOf<Set<String>>(usedItems.mapTo(linkedSetOf()) { it.id })
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = t.cardSurface,
+        titleContentColor = t.textPrimary,
+        textContentColor = t.textPrimary,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("出锅啦！", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = recipeTitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = t.accentPrimary
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (usedItems.isNotEmpty()) {
+                    Text(
+                        text = "顺手清理用完的食材？（没用完的点一下取消）",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = t.textSecondary
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        usedItems.forEach { item ->
+                            val picked = item.id in selectedIds
+                            InteractiveTagPill(
+                                text = item.name,
+                                selected = picked,
+                                tone = TagTone.EMERALD,
+                                onClick = {
+                                    selectedIds = if (picked) selectedIds - item.id else selectedIds + item.id
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "这道菜已全部完成，可以结束跟做或顺手拍照留存。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = t.textSecondary
+                    )
+                }
+
+                TextButton(
+                    onClick = { onOpenShowcase(selectedIds) },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    Icon(
+                        Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = t.accentPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("顺手拍照存进作品展柜", color = t.accentPrimary, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onFinish(selectedIds) }) {
+                Text(
+                    text = if (selectedIds.isNotEmpty()) "移出已用 (${selectedIds.size}) 并完成" else "完成跟做",
+                    color = t.accentPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onFinish(emptySet()) }) {
+                Text(
+                    text = if (usedItems.isNotEmpty()) "全部保留" else "取消",
+                    color = t.textSecondary
+                )
             }
         }
     )

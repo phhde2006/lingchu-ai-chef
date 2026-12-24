@@ -58,18 +58,9 @@ internal fun DishSearchBar(state: DishSearchState, search: DishSearchController)
         )
         if (state.text.isNotBlank()) {
             Button(onClick = submit, enabled = !state.suggesting && state.pending.isEmpty(),
-                shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 16.dp),
-                modifier = Modifier.heightIn(min = 50.dp), colors = ButtonDefaults.buttonColors(containerColor = t.accentPrimary)
+                shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = t.accentPrimary)
             ) { Text("搜索", fontWeight = FontWeight.Bold) }
-        }
-    }
-    if (state.text.isNotBlank()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (state.useAi) "点搜索时，AI 也会补充菜谱" else "仅搜本地菜谱",
-                color = t.textSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            Switch(checked = state.useAi, onCheckedChange = { search.toggleAi() },
-                colors = SwitchDefaults.colors(checkedTrackColor = t.accentPrimary))
         }
     }
 }
@@ -99,8 +90,17 @@ internal fun LazyListScope.dishSearchResults(state: DishSearchState, vm: MainVie
             if (state.busy) CircularProgressIndicator(Modifier.size(16.dp), color = t.accentPrimary, strokeWidth = 2.dp)
             Text(label, color = if (state.error) t.amber else t.textSecondary,
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            if (state.error) TextButton(onClick = { vm.selectTab(AppTab.SETTINGS) }) {
-                Text("去配置", color = t.accentPrimary)
+            if (state.error) {
+                TextButton(onClick = { vm.selectTab(AppTab.SETTINGS) }) {
+                    Text("去配置", color = t.accentPrimary)
+                }
+            } else if (!state.busy) {
+                TextButton(onClick = {
+                    if (!state.useAi) vm.dishSearch.toggleAi()
+                    vm.dishSearch.submit()
+                }) {
+                    Text(if (state.useAi) "AI 再找" else "AI 补充", color = t.accentPrimary)
+                }
             }
         }
     }

@@ -109,7 +109,8 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
     val mealSize = ingredients.count { it.id !in omitted }
     val mealLimit = RecommendationLimits.INGREDIENTS
-    val selecting = ingredients.size > mealLimit || omitted.isNotEmpty()
+    var manualPickMode by rememberSaveable { mutableStateOf(false) }
+    val selecting = manualPickMode || ingredients.size > mealLimit || omitted.isNotEmpty()
     val selectedNames = remember(ingredients) { ingredients.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) } }
 
     var showCamera by remember { mutableStateOf(false) }
@@ -172,8 +173,8 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
         ) {
             item(key = "header") {
                 PantryHeader(
-                    health, shoppingList.count { !it.checked }, onOpenSettings, vm::openShoppingSheet
-                ) { vm.setThemeMode(if (dark) AppThemeMode.LIGHT else AppThemeMode.DARK) }
+                    health, onOpenSettings, vm::openChefSheet
+                )
                 Spacer(Modifier.height(8.dp))
                 CaptureBar(
                     enabled = !recognizing,
@@ -224,10 +225,37 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
             item(key = "basket") {
                 Row(Modifier.fillMaxWidth().heightIn(min = 42.dp), verticalAlignment = Alignment.CenterVertically) {
                     PantrySectionTitle("食材篮（${ingredients.size}）", Modifier.weight(1f))
+                    if (ingredients.size >= 2) {
+                        Row(
+                            Modifier.clip(RoundedCornerShape(12.dp))
+                                .background(if (selecting) c.wash else Color.Transparent)
+                                .clickable(role = Role.Button) {
+                                    if (selecting && omitted.isEmpty() && ingredients.size <= mealLimit) {
+                                        manualPickMode = false
+                                    } else {
+                                        manualPickMode = true
+                                    }
+                                }
+                                .heightIn(min = 38.dp).padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                if (selecting) "挑今晚用（$mealSize）" else "挑今晚用",
+                                color = if (selecting) c.active else c.muted,
+                                fontFamily = pantryText,
+                                fontSize = 13.5.sp
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
+                    }
                     if (ingredients.isNotEmpty()) {
                         Row(
                             Modifier.clip(RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) { vm.clearIngredients(); hint = null }
+                                .clickable(role = Role.Button) {
+                                    vm.clearIngredients()
+                                    manualPickMode = false
+                                    hint = null
+                                }
                                 .heightIn(min = 42.dp).padding(horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -249,10 +277,15 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
             if (selecting) {
                 item(key = "meal") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("本餐已选 $mealSize 种，最多 $mealLimit 种", Modifier.weight(1f),
-                            color = if (mealSize > mealLimit) c.error else c.ink)
-                        TextButton(onClick = { vm.selectAllIngredients(mealSize == 0) }) {
-                            Text(if (mealSize == 0) "全选" else "取消全选", color = c.active)
+                        Text(
+                            if (mealSize > mealLimit) "本餐已选 $mealSize 种，最多 $mealLimit 种"
+                            else "今晚用 $mealSize / ${ingredients.size} 种，未选留在篮里",
+                            Modifier.weight(1f),
+                            color = if (mealSize > mealLimit) c.error else c.muted,
+                            fontSize = 13.sp
+                        )
+                        TextButton(onClick = { vm.selectAllIngredients(mealSize < ingredients.size) }) {
+                            Text(if (mealSize < ingredients.size) "全选" else "取消全选", color = c.active)
                         }
                     }
                 }
@@ -350,8 +383,12 @@ private fun BasketRow(
 ) {
     val c = pantryColors
     val food = remember(item.name) { PantryCatalog.photoFor(item.name) }
+    val dimmed = selecting && !included
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().heightIn(min = 62.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = selecting, role = Role.Checkbox, onClick = toggle)
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (selecting) {
@@ -370,10 +407,12 @@ private fun BasketRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(item.name, color = c.ink, fontSize = 16.sp, lineHeight = 22.sp,
+            Text(item.name, color = if (dimmed) c.muted else c.ink, fontSize = 16.sp, lineHeight = 22.sp,
                 fontFamily = if (food != null && (item.name == food.name || item.name in food.aliases)) pantryText else null,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (item.category.isNotBlank()) Text(
+            if (dimmed) {
+                Text("今晚不用（留在篮里）", color = c.muted, fontSize = 12.sp, lineHeight = 16.sp)
+            } else if (item.category.isNotBlank()) Text(
                 item.category,
                 color = c.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
             )

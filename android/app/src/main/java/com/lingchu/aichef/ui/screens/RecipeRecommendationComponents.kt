@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddShoppingCart
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -67,6 +68,7 @@ import com.lingchu.aichef.data.primaryCount
 import com.lingchu.aichef.data.primaryTotal
 import com.lingchu.aichef.data.isSeasoning
 import com.lingchu.aichef.data.seasoningMain
+import com.lingchu.aichef.ui.MealRoute
 import com.lingchu.aichef.ui.components.BentoCard
 import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
@@ -104,24 +106,50 @@ internal fun RecommendationControls(
     recommending: Boolean,
     onSelectMode: (MealComboMode) -> Unit,
     onReroll: () -> Unit,
-    onGoScan: () -> Unit
+    onSwitchRoute: (MealRoute) -> Unit
 ) {
     val t = LingChuDesign.tokens
     if (!ai) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("已选 $ingredientCount 种食材", color = t.textSecondary, style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f))
-            androidx.compose.material3.TextButton(onClick = onGoScan, enabled = !recommending) {
-                Text("重选食材", color = t.textSecondary)
+            Text(
+                text = "按 $ingredientCount 种食材匹配",
+                color = t.textSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            if (hasExistingRecipes) {
+                val chipShape = RoundedCornerShape(10.dp)
+                Row(
+                    modifier = Modifier
+                        .clip(chipShape)
+                        .background(t.subtleSurface, chipShape)
+                        .border(1.dp, t.borderHairline, chipShape)
+                        .clickable(enabled = !recommending, role = Role.Button, onClick = onReroll)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, tint = t.textPrimary, modifier = Modifier.size(14.dp))
+                    Text("换一批", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = t.textPrimary)
+                }
             }
-            androidx.compose.material3.TextButton(onClick = onReroll, enabled = !recommending) {
-                Icon(Icons.Default.Refresh, contentDescription = null, tint = t.accentPrimary, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("换一批", color = t.accentPrimary, fontWeight = FontWeight.Bold)
+            val aiChipShape = RoundedCornerShape(10.dp)
+            Row(
+                modifier = Modifier
+                    .clip(aiChipShape)
+                    .background(t.accentSoftBg, aiChipShape)
+                    .border(1.dp, t.accentPrimary.copy(alpha = 0.4f), aiChipShape)
+                    .clickable(enabled = !recommending, role = Role.Button) { onSwitchRoute(MealRoute.AI) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = t.accentPrimary, modifier = Modifier.size(14.dp))
+                Text("AI 定制", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = t.accentPrimary)
             }
         }
         return
@@ -129,8 +157,8 @@ internal fun RecommendationControls(
     BentoCard(
         containerColor = t.cardElevated,
         borderColor = t.borderStrong,
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -142,38 +170,37 @@ internal fun RecommendationControls(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    Icons.Default.RestaurantMenu,
+                    Icons.Default.AutoAwesome,
                     contentDescription = null,
                     tint = t.accentPrimary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
                 Text(
-                    text = "想吃什么搭配",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "AI 定制 · $ingredientCount 种食材",
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = t.textPrimary
                 )
-                FeatureInfoButton(
-                    title = "定制搭配",
-                    items = remember {
-                        MealComboMode.entries.map { FeatureGuideItem(it.label, it.subtitle) }
-                    }
-                )
             }
             Text(
-                text = "已选 $ingredientCount 种食材",
+                text = "切回本地",
                 style = MaterialTheme.typography.labelSmall,
-                color = t.textMuted
+                fontWeight = FontWeight.Bold,
+                color = t.textSecondary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = !recommending, role = Role.Button) { onSwitchRoute(MealRoute.RECOMMENDED) }
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
             )
         }
 
-        // 横向餐桌组合胶囊
+        // 横向餐桌组合胶囊（紧凑一行，不堆砌副标题）
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             items(MealComboMode.entries) { mode ->
                 val selected = mode == selectedMode
-                val pillShape = RoundedCornerShape(12.dp)
+                val pillShape = RoundedCornerShape(10.dp)
                 Box(
                     modifier = Modifier
                         .clip(pillShape)
@@ -186,7 +213,7 @@ internal fun RecommendationControls(
                         .clickable(enabled = !recommending, role = Role.Button) {
                             onSelectMode(mode)
                         }
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                        .padding(horizontal = 11.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = mode.label,
@@ -197,55 +224,21 @@ internal fun RecommendationControls(
                 }
             }
         }
-        Text(selectedMode.subtitle, color = t.textSecondary, style = MaterialTheme.typography.bodyMedium)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val rerollLabel = when {
-                recommending -> "生成中..."
-                hasExistingRecipes -> "换一批"
-                else -> "开始定制"
-            }
-            GradientPrimaryButton(
-                text = rerollLabel,
-                icon = if (hasExistingRecipes) Icons.Default.Refresh else Icons.Default.RestaurantMenu,
-                onClick = onReroll,
-                enabled = !recommending,
-                modifier = Modifier.weight(1.45f),
-                height = 42.dp,
-                cornerRadius = 12.dp
-            )
-
-            val scanShape = RoundedCornerShape(12.dp)
-            Row(
-                modifier = Modifier
-                    .weight(0.95f)
-                    .height(42.dp)
-                    .clip(scanShape)
-                    .background(t.subtleSurface, scanShape)
-                    .border(1.dp, t.borderStrong, scanShape)
-                    .clickable(enabled = !recommending, role = Role.Button, onClick = onGoScan)
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    Icons.Default.Tune,
-                    contentDescription = null,
-                    tint = t.textSecondary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(5.dp))
-                Text(
-                    text = "重选食材",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = t.textPrimary
-                )
-            }
+        val rerollLabel = when {
+            recommending -> "AI 生成中..."
+            hasExistingRecipes -> "换一批 · ${selectedMode.label}"
+            else -> "开始生成 · ${selectedMode.label}"
         }
+        GradientPrimaryButton(
+            text = rerollLabel,
+            icon = if (hasExistingRecipes) Icons.Default.Refresh else Icons.Default.AutoAwesome,
+            onClick = onReroll,
+            enabled = !recommending,
+            modifier = Modifier.fillMaxWidth(),
+            height = 40.dp,
+            cornerRadius = 11.dp
+        )
     }
 }
 

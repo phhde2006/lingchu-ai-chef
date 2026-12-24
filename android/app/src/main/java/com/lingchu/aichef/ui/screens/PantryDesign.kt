@@ -77,54 +77,50 @@ internal val pantryText = FontFamily(Font(R.font.pantry_text, weight = FontWeigh
 @Composable
 internal fun PantryHeader(
     health: HealthBadgeState,
-    shoppingCount: Int,
     openSettings: () -> Unit,
-    openShopping: () -> Unit,
-    switchTheme: () -> Unit
+    openChef: () -> Unit
 ) {
     val c = pantryColors
-    val dark = LingChuDesign.tokens.isDark
-    val status = when {
-        health.checking -> "检测中"
-        health.modelVerified -> "模型已验证"
-        health.connected == true -> "服务已连接"
-        health.connected == false -> "连接未通过"
-        else -> "本地可用"
-    }
-    val statusColor = if (health.connected == false) c.warning else c.active
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            GeminiChefAvatar(size = 41.dp, cornerRadius = 13.dp)
+            GeminiChefAvatar(size = 38.dp, cornerRadius = 12.dp)
             Spacer(Modifier.width(9.dp))
-            Row(
-                Modifier.clip(RoundedCornerShape(14.dp))
-                    .clickable(onClickLabel = "打开连接设置", role = Role.Button, onClick = openSettings)
-                    .heightIn(min = 48.dp).padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(8.dp).background(statusColor, CircleShape))
-                Spacer(Modifier.width(9.dp))
-                Text(status, color = statusColor, fontFamily = pantryTitle, fontSize = 14.sp)
+            Text("灵厨", color = c.heading, fontFamily = pantryTitle, fontSize = 18.sp)
+            if (health.storageError) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "配置需修复",
+                    color = c.warning,
+                    fontFamily = pantryText,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClickLabel = "打开设置修复配置", role = Role.Button, onClick = openSettings)
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = openShopping) {
-                Box {
-                    Icon(
-                        Icons.Outlined.ShoppingCart,
-                        if (shoppingCount > 0) "买菜清单，待买 ${shoppingCount} 项" else "打开买菜清单",
-                        tint = c.heading, modifier = Modifier.size(26.dp)
-                    )
-                    if (shoppingCount > 0) {
-                        Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-2).dp)
-                            .size(8.dp).background(c.active, CircleShape))
-                    }
-                }
-            }
-            IconButton(onClick = switchTheme) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.wash)
+                    .clickable(role = Role.Button, onClick = openChef)
+                    .heightIn(min = 38.dp)
+                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 Icon(
-                    if (dark) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
-                    if (dark) "切换浅色模式" else "切换暗色模式",
-                    tint = c.heading, modifier = Modifier.size(27.dp)
+                    Icons.Default.AutoAwesome,
+                    "问 AI 主厨",
+                    tint = c.active,
+                    modifier = Modifier.size(17.dp)
+                )
+                Text(
+                    "问主厨",
+                    color = c.active,
+                    fontFamily = pantryText,
+                    fontSize = 13.5.sp
                 )
             }
         }
@@ -194,24 +190,49 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
     val c = pantryColors
     val enabled = !busy && mealSize in 1..limit
     if (enabled) {
+        val scaledFont = (15f / LocalDensity.current.fontScale.coerceAtLeast(1f) *
+            LocalDensity.current.fontScale.coerceIn(1f, 1.14f)).sp
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MealRoute.entries.forEach { route ->
-                val primary = route == MealRoute.RECOMMENDED
-                val tint = if (primary) Color.White else c.active
-                Row(
-                    Modifier.weight(if (primary) 1.15f else 1f).heightIn(min = 52.dp)
-                        .clip(RoundedCornerShape(15.dp)).background(if (primary) c.button else c.wash)
-                        .clickable(role = Role.Button) { onSelect(route) }.padding(vertical = 7.dp),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(route.label, fontFamily = pantryTitle, color = tint,
-                        fontSize = (15f / LocalDensity.current.fontScale.coerceAtLeast(1f) *
-                            LocalDensity.current.fontScale.coerceIn(1f, 1.14f)).sp, lineHeight = 22.sp)
-                }
+            // 主按钮直达选菜，消除“本地 vs AI”前置思考分叉
+            Row(
+                Modifier.weight(1.65f).heightIn(min = 52.dp)
+                    .clip(RoundedCornerShape(15.dp)).background(c.button)
+                    .clickable(role = Role.Button) { onSelect(MealRoute.RECOMMENDED) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "看看能做什么（$mealSize）",
+                    fontFamily = pantryTitle,
+                    color = Color.White,
+                    fontSize = scaledFont,
+                    lineHeight = 22.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            // 次按钮按需直达 AI 定制，不与主按钮平权打架
+            Row(
+                Modifier.weight(0.85f).heightIn(min = 52.dp)
+                    .clip(RoundedCornerShape(15.dp)).background(c.wash)
+                    .clickable(role = Role.Button) { onSelect(MealRoute.AI) }
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.AutoAwesome, null, Modifier.size(16.dp), tint = c.active)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    "AI 定制",
+                    fontFamily = pantryTitle,
+                    color = c.active,
+                    fontSize = scaledFont,
+                    lineHeight = 22.sp,
+                    maxLines = 1
+                )
             }
         }
         return
@@ -234,51 +255,5 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
         Spacer(Modifier.width(9.dp))
         Text(label, fontFamily = pantryTitle, color = color,
             fontSize = if (mealSize > limit) 16.sp else 19.sp, lineHeight = 25.sp)
-    }
-}
-
-/** The rest of the app keeps its own dock and its full-screen cooking behavior. */
-@Composable
-internal fun PantryNavigation(recipeCount: Int, onSelect: (AppTab) -> Unit) {
-    val c = pantryColors
-    Row(
-        Modifier.fillMaxWidth().background(c.paper).navigationBarsPadding()
-            .padding(horizontal = 8.dp).selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AppTab.entries.forEach { tab ->
-            val selected = tab == AppTab.SCAN
-            val tint = if (selected) c.active else c.muted
-            val icon = when (tab) {
-                AppTab.SCAN -> Icons.Default.CameraAlt
-                AppTab.RECIPES -> Icons.Default.RestaurantMenu
-                AppTab.CHEF -> Icons.Default.AutoAwesome
-                AppTab.SETTINGS -> Icons.Default.Tune
-            }
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                    .selectable(selected, role = Role.Tab) { onSelect(tab) }
-                    .heightIn(min = 64.dp).padding(vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box {
-                    Icon(icon, null, Modifier.size(24.dp), tint = tint)
-                    if (tab == AppTab.RECIPES && recipeCount > 0) {
-                        Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp)
-                            .size(6.dp).background(c.active, CircleShape))
-                    }
-                }
-                Spacer(Modifier.height(3.dp))
-                val shortLabel = tab == AppTab.SETTINGS && LocalDensity.current.fontScale > 1.16f
-                Text(
-                    if (shortLabel) "设置" else tab.label,
-                    modifier = if (shortLabel) Modifier.clearAndSetSemantics { contentDescription = tab.label } else Modifier,
-                    color = tint, fontSize = 13.sp, lineHeight = 18.sp,
-                    fontFamily = if (selected) pantryTitle else pantryText,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
     }
 }

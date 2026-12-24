@@ -585,4 +585,32 @@ class LingChuCoreUnitTest {
         assertEquals("https://api.example.com/v1", converted.directBaseUrl)
         assertEquals("sk-live-secret-xyz", converted.directApiKey)
     }
+
+    @Test
+    fun cookedInventoryMutationsAndFourTabNavigationWorkAsExpected() {
+        val recipe = Recipe(
+            id = "r_tomato_egg",
+            title = "番茄炒蛋",
+            summary = "家常快手菜",
+            cookMinutes = 10,
+            difficulty = "简单",
+            matchedIngredients = listOf("西红柿 2个", "鸡蛋 3个", "盐 少许", "食用油 1勺"),
+            missingIngredients = listOf("小葱 1根"),
+            steps = listOf(RecipeStep(1, "翻炒出锅", "大火翻炒至出汁", "", 90, heat = "大火"))
+        )
+        val basket = listOf(
+            com.lingchu.aichef.ui.EditableIngredient(id = "i1", name = "番茄"),
+            com.lingchu.aichef.ui.EditableIngredient(id = "i2", name = "鸡蛋"),
+            com.lingchu.aichef.ui.EditableIngredient(id = "i3", name = "土豆"),
+            com.lingchu.aichef.ui.EditableIngredient(id = "i4", name = "盐")
+        )
+        val used = com.lingchu.aichef.ui.CookedInventoryMutations.findUsedBasketIngredients(recipe, basket)
+        // 同义词番茄/西红柿准确识别，未使用的土豆与常备调料盐均不会被勾选移出
+        assertEquals(listOf("番茄", "鸡蛋"), used.map { it.name })
+        // 统一四栏贴底导航：食材 / 做菜 / 买菜 / 我的
+        assertEquals(
+            listOf("食材", "做菜", "买菜", "我的"),
+            com.lingchu.aichef.ui.AppTab.entries.map { it.label }
+        )
+    }
 }

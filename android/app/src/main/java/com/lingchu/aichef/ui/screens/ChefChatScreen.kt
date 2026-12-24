@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddComment
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.History
@@ -87,7 +88,10 @@ private data class ChefStarterCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChefChatScreen(vm: MainViewModel) {
+fun ChefChatScreen(
+    vm: MainViewModel,
+    onClose: (() -> Unit)? = null
+) {
     val t = LingChuDesign.tokens
     val activeRecipe by vm.activeRecipe.collectAsStateWithLifecycle()
     val activeChatRecipe by vm.activeChatRecipe.collectAsStateWithLifecycle()
@@ -249,11 +253,25 @@ fun ChefChatScreen(vm: MainViewModel) {
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = "独立新聊",
+                        text = "新聊",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = t.accentPrimary
                     )
+                }
+
+                if (onClose != null) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "关闭 AI 主厨",
+                            tint = t.textSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -286,21 +304,6 @@ fun ChefChatScreen(vm: MainViewModel) {
                                     style = MaterialTheme.typography.titleMedium,
                                     color = t.textPrimary,
                                     modifier = Modifier.weight(1f)
-                                )
-                                FeatureInfoButton(
-                                    title = "AI 主厨说明",
-                                    items = remember {
-                                        listOf(
-                                            FeatureGuideItem(
-                                                title = "按菜独立会话",
-                                                detail = "跟做时自动关联菜谱。独立新聊不带旧菜和步骤，历史保留最近 30 个会话。"
-                                            ),
-                                            FeatureGuideItem(
-                                                title = "实时上下文",
-                                                detail = "自动结合当前菜谱步骤与个人过敏原/忌口给出建议"
-                                            )
-                                        )
-                                    }
                                 )
                             }
                         }
