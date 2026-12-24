@@ -13,8 +13,13 @@
 
 ### 新增
 
+- **AI 定制优先常见家常做法与做法一致性校验**：双端对齐 `customRecipePrompt` 与 `cookingActions` 规则；RAG 检索优先召回有完整步骤的有来源家常配方，AI 定制后处理按「有来源同菜参考 > 正常保留常见顺序 > 菜名与步骤动作矛盾降权」排序并通过 `selectRoles` 保留常见做法顺序（离线推荐仍按主料覆盖率排序）。
 - **买菜一键入篮与撤销**：买菜页合并「已购入食材篮 + 清已购」为一步操作，支持误触一键撤销。
 - **灶台免手触跟做与后台计时**：跟做页默认提供 22sp 大字「专注步」模式（可一键切回「全览」）、顶部可折叠配料单与底部 54dp 防误触操作条；新增 `CookingTimerNotifier` 与 `AlarmManager` 闹铃广播，切后台或锁屏仍可通过通知栏实时倒数与到点响铃；新增「出锅 1 秒清库存」弹窗（跳过常备油盐调料）。
+
+### 修复
+
+- **全屏选材窗口高度适配**：`PantryCatalogScreen` 改用 `DialogWindowProvider` 的 `MATCH_PARENT` 约束实际窗口高度，避免 Compose 1.7 `usePlatformDefaultWidth = false` 测量越过系统栏。
 
 ### 仓库许可
 

@@ -1,9 +1,9 @@
 # 项目交接文档（HANDOFF）
 
-- **交接时间**：2026-12-24 20:05
-- **当前分支 / Commit**：`main` / `5c5a14f`（基于 MITNC-1.0 基线 `79ff5d4`，`versionCode = 10` / `v1.5.0` 开发态，未打新 Release）
+- **交接时间**：2026-12-24 20:15
+- **当前分支 / Commit**：`main` / `8f07edd`（基于 MITNC-1.0 基线 `79ff5d4`，`versionCode = 10` / `v1.5.0` 开发态，未打新 Release）
 - **工作区状态**：干净（仅交接文档待随本次提交同步至 `origin/main`；不提交签名证书、R8 `mapping.txt` 与任何密钥）
-- **验证基准**：`2026-12-24` 于 `main`（`5c5a14f`）实测通过：后端 `uv run --frozen pytest -q`（`66 passed`）、`python scripts/pantry_coverage.py`（`897` 张图 / `1,739` 名称 / `318/324`）、Android `testDebugUnitTest assembleDebug lintDebug`（`82 passed, 0 failed, 0 skipped`，Lint `0 Error`）。
+- **验证基准**：`2026-12-24` 于 `main`（`8f07edd`）实测通过：后端 `uv run --frozen pytest -q`（`67 passed`）、`python scripts/pantry_coverage.py`（`897` 张图 / `1,739` 名称 / `318/324`）、Android `testDebugUnitTest assembleDebug lintDebug`（`83 passed, 0 failed, 0 skipped`，Lint `0 Error`）。
 
 > 历史参考：[v1.5.0 合并验证](docs/verification-1.5-local.md) · [原开发版验证](docs/verification-1.5.md) · [已发布 v1.5.0 Release](https://github.com/phhde2006/lingchu-ai-chef/releases/tag/v1.5.0)
 
@@ -33,8 +33,12 @@
   - `RecipeCookModeView.kt` 默认提供 22sp 大字「专注步」模式（可一键切回「全览」）、顶部可折叠配料单、底部常驻 54dp 防误触操作条（`上一步 / 问主厨 / 下一步或出锅完成`）、Android 13+ 首次计时温和申请通知权限及「出锅 1 秒清库存」弹窗 `FinishCookingInventoryDialog`。
   - `MainViewModel.kt` 新增 `CookedInventoryMutations.findUsedBasketIngredients`（基于 `SafetyFilter.isDefaultPantryStaple` 跳过常备油盐调料）与 `consumeIngredientsFromBasket`。
   - **状态说明**：纯逻辑单测与编译/Lint 已通过（`82 passed`），但真机锁屏/后台通知响铃、Android 13+ 权限弹窗及灶台单手实操尚未在真实手机上验收（见 `TODO.md` `LC-53`）。
+- `[已实现且已测试]` **AI 定制优先常见家常做法与全屏选材窗口修复（`8f07edd`）**：
+  - 双端 `contracts/food/lingchu-rules.json`、`backend/app/{main,rag,safety}.py` 与 Android `data/`、`MainViewModel.kt` 对齐 `customRecipePrompt` 与 `cookingActions` 校验；AI 定制保留模型常见家常菜顺序（`customRecipeRank` / `custom_recipe_rank` + `selectRoles`），离线推荐继续按主料覆盖率排序。
+  - `PantryPicker.kt` 修复全屏 `Dialog` 在 Compose 1.7 下测量越过系统栏高度的问题。
+  - **验证方式**：`backend/tests/test_quality.py`（`67 passed`）与 Android `KitchenRegressionTest.customRecipeRankAndRoleSelectionPreserveCommonOrder`（`83 passed`，Lint `0 Error`）。
 - `[已实现且已测试]` **跨端回归与数据基线核对**：
-  - 后端 `uv run --frozen pytest -q` -> `66 passed, 0 failed`（1 条既有 Starlette 弃用警告）。
+  - 后端 `uv run --frozen pytest -q` -> `67 passed, 0 failed`（1 条既有 Starlette 弃用警告）。
   - `python scripts/pantry_coverage.py` -> `897` 张图、`1,739` 名称、`318/324`（`98.15%`）。
 
 ---
@@ -43,8 +47,8 @@
 
 | 模块 / 阶段 | 当前状态 | 准确说明 |
 |---|---|---|
-| 家庭日用体验重构（代码与离线单测） | `[已实现且已测试]` | 15 个 Android 文件已提交至 `main`（`5c5a14f`），Android `82` 项单测、Debug 构建与 Lint 均 0 Error |
-| 后端服务与双端契约/安全规则 | `[已实现且已测试]` | Python FastAPI 后端 `66` 项离线测试全过，图库覆盖率 `318/324` |
+| 家庭日用体验重构（代码与离线单测） | `[已实现且已测试]` | 15 个 Android 文件已提交（`5c5a14f`），并叠加 `8f07edd` AI 定制排序与选材窗口修复；Android `83` 项单测、Debug 构建与 Lint 均 0 Error |
+| 后端服务与双端契约/安全规则 | `[已实现且已测试]` | Python FastAPI 后端 `67` 项离线测试全过，图库覆盖率 `318/324` |
 | 三批次重构真机实测与 Release 打包 | `[已实现-未验证]` | 代码已落地，待打 V3 正式签名包覆盖安装至真机验收通知倒计时、UI 布局与单手手感（`LC-53`） |
 | 真实模型与自定义 API 真机联调 | `[尚未实现]` | `LC-50`、`LC-46`、`LC-14` 待真机与真实网关授权验证 |
 | 桌面小组件 / 系统分享接管 / 时段推荐 | `[理论可行-未实现]` | 已纳入下一阶段规划（`LC-54` ~ `LC-56`），尚未编码 |

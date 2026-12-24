@@ -137,7 +137,7 @@ flowchart TD
   ```powershell
   Set-Location '<repo>/backend'; uv run --frozen pytest -q
   ```
-- **实测结果**：`66 passed`（66/66 全部通过，1 条 Starlette 弃用警告）。
+- **实测结果**：`67 passed`（67/67 全部通过，1 条 Starlette 弃用警告）。
 
 ### 4.2 Android 单元测试与 Debug 编译（`android/app/src/test/java/com/lingchu/aichef/LingChuCoreUnitTest.kt`）
 - **覆盖场景**：
@@ -161,7 +161,7 @@ flowchart TD
     subst L: /D
   }
   ```
-- **实测结果**：`BUILD SUCCESSFUL`，Android 单元测试 `82 passed, 0 failed, 0 skipped`（含新增 `cookedInventoryMutationsAndFourTabNavigationWorkAsExpected`），`assembleDebug` 成功，`lintDebug` 0 Error（4 条既有非阻塞警告）。
+- **实测结果**：`BUILD SUCCESSFUL`，Android 单元测试 `83 passed, 0 failed, 0 skipped`（含新增 `cookedInventoryMutationsAndFourTabNavigationWorkAsExpected` 与 `customRecipeRankAndRoleSelectionPreserveCommonOrder`），`assembleDebug` 成功，`lintDebug` 0 Error（4 条既有非阻塞警告）。
 
 ---
 
@@ -180,6 +180,7 @@ flowchart TD
 
 | 日期 | 改动内容 | 涉及文件 | 改动原因 |
 | :--- | :--- | :--- | :--- |
+| **2026-12-24** | **AI 定制优先常见家常做法 & 全屏选材窗口高度修复**：<br>1. 双端新增 `customRecipePrompt` 与 `cookingActions` 校验，RAG 优先有来源完整步骤参考，后处理三档排序 + `selectRoles` 保留模型常见家常菜顺序；<br>2. `PantryPicker.kt` 全屏 `Dialog` 改为 `MATCH_PARENT` 窗口约束，避免越过系统栏高度；<br>3. 更新与补齐双端回归测试（后端 `67 passed` / Android `83 passed`）。 | `contracts/food/lingchu-rules.json`<br>`backend/app/{main,rag,safety}.py`<br>`backend/tests/test_quality.py`<br>`DirectResponsesGateway.kt`<br>`MealRules.kt` / `Models.kt`<br>`RecipeRagEngine.kt` / `SafetyFilter.kt`<br>`MainViewModel.kt` / `PantryPicker.kt`<br>`KitchenRegressionTest.kt` | 防止 AI 定制为凑齐库存硬改传统菜名做法，并修复全屏选材在 Compose 1.7 下的系统栏越界问题。 |
 | **2026-12-24** | 家庭日用体验三阶段深度重构（减法 + 统一 + 灶台闭环）：<br>1. **首屏去工程化与高频闭环**：移除首页运维状态点与重复主题按钮，收敛底部推荐双按钮分叉；解除食材篮满 41 样才显示勾选框的限制（≥2 样即可随时「挑今晚用」）；买菜清单合并为「买齐一键入食材篮 + 撤销」；设置页将过敏原/忌口置顶，默认折叠「AI 服务配置」；压缩荐菜页顶部多层控件并移除主厨空态重复的第二个 `ⓘ` 按钮。<br>2. **全站统一视觉与四栏导航重构**：统一浅色暖米纸青绿 / 深色静谧松绿主题，消除双轨底栏分裂，重构为「食材 / 做菜 / 买菜 / 我的」四栏贴底导航；买菜清单升为一级 Tab、作品展柜迁入「我的」、AI 主厨降级为全站上下文浮层（跟做提问不离场）。<br>3. **灶台免手触跟做与后台计时**：新增 `CookingTimerNotifier` + `AlarmManager` 后台倒计时与到点通知提醒；跟做页默认大字「专注步」+ 折叠配料单 + 底部 54dp 三大防误触操作条 + 「出锅 1 秒清库存」弹窗，并补齐单元测试。 | `MainActivity.kt`<br>`Theme.kt`<br>`MainViewModel.kt`<br>`CookingTimerNotifier.kt`<br>`AndroidManifest.xml`<br>`PantryDesign.kt`<br>`PantryScanScreen.kt`<br>`RecipesScreen.kt`<br>`RecipeRecommendationComponents.kt`<br>`DishSearchUi.kt`<br>`RecipeCookModeView.kt`<br>`ChefChatScreen.kt`<br>`ProfileSettingsScreen.kt`<br>`ShoppingListSheet.kt`<br>`LingChuCoreUnitTest.kt`<br>`PROJECT_REPORT.md` | 彻底消除多版本累加造成的视觉割裂、极客门槛、首屏冗余与灶台操作不便，回归家庭日常做饭最短闭环。 |
 | **2026-12-09** | 界面文案减负与独立介绍组件抽离：<br>1. 新增独立通用介绍组件 `FeatureInfoComponents.kt`（`FeatureInfoButton` + `FeatureInfoDialog` + `FeatureGuideItem`）；<br>2. 大幅精简「识材」「菜谱」「AI 主厨」「设置」及「买菜清单」的冗余副标题、空态长段说明与输入提示；<br>3. 将 RAG 说明、安全硬过滤、30% 偏好权重、搭配模式、AI 主厨会话机制及网关/隐私指南统一收纳进各页 `ⓘ` 介绍弹窗，并顺手消除 `Icons.Filled.MenuBook` 弃用警告。 | `FeatureInfoComponents.kt`<br>`PantryScanScreen.kt`<br>`RecipesScreen.kt`<br>`RecipeRecommendationComponents.kt`<br>`RecipeTasteAndShowcaseComponents.kt`<br>`RecipeCookModeView.kt`<br>`ChefChatScreen.kt`<br>`ProfileSettingsScreen.kt`<br>`ShoppingListSheet.kt`<br>`PROJECT_REPORT.md` | 减少主界面文字干扰，提升清爽度与首屏信息密度，同时保留完整规则与引导可按需查看。 |
 | **2026-12-09** | 清理剩余 P2 优化项：<br>1. `StepTimerState` 新增 `remainingMillis` 与 `StepTimerLogic`，暂停与微调保留亚秒精度；<br>2. 将 `ProfileSettingsScreen` 连接配置草稿上移至 `MainViewModel.connectionDraft`，防切页丢失未保存输入；<br>3. 为展柜打卡回调增加 `activeDetailSessionId` 守卫，加固 TTS 异步回调销毁状态校验，并将 `RecipesScreen.kt` 拆分为推荐、跟做、爱吃与展柜模块化文件；<br>4. 后端推荐路径补齐 `describe_preference_match`，与前端对齐输出 `preference_match`；<br>5. 补齐双端回归测试并撰写 `PROJECT_REPORT.md`。 | `MainViewModel.kt`<br>`ProfileSettingsScreen.kt`<br>`RecipesScreen.kt`<br>`RecipeRecommendationComponents.kt`<br>`RecipeCookModeView.kt`<br>`RecipeTasteAndShowcaseComponents.kt`<br>`backend/app/rag.py`<br>`backend/app/main.py`<br>`LingChuCoreUnitTest.kt`<br>`test_contracts_and_safety.py`<br>`PROJECT_REPORT.md` | 消除 ChatGPT 审查留存的非阻塞 P2 隐患，提升计时精准度、页面状态稳定性、组件可维护性及双端响应一致性。 |

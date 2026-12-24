@@ -1,6 +1,6 @@
 # 项目长期背景文档（PROJECT_CONTEXT）
 
-> 本文档记录跨迭代长期有效的项目背景、架构、技术栈、核心模块与设计约束。交接时间：`2026-12-24` · 当前基线：`main`（`5c5a14f` / `v1.5.0` 开发态，`versionCode = 10`）。
+> 本文档记录跨迭代长期有效的项目背景、架构、技术栈、核心模块与设计约束。交接时间：`2026-12-24` · 当前基线：`main`（`8f07edd` / `v1.5.0` 开发态，`versionCode = 10`）。
 > 关联文档：[本轮交接](HANDOFF.md) · [任务清单](TODO.md) · [项目汇报](PROJECT_REPORT.md)
 
 ---
@@ -82,11 +82,11 @@ lingchu-ai-chef/
 │   │   └── ui/                    # MainViewModel、theme/Theme.kt、screens/、components/
 │   ├── app/src/main/assets/       # home-recipes.json、pantry/ (897张WebP)、licenses/
 │   ├── app/src/main/resources/    # pantry.tsv、dish-pinyin.tsv
-│   └── app/src/test/              # Android JVM 单元测试 (82项)
+│   └── app/src/test/              # Android JVM 单元测试 (83项)
 ├── backend/
 │   ├── app/                       # FastAPI 路由、RAG、安全过滤、大模型客户端
 │   ├── data/                      # recipes_kb.json (610条)
-│   ├── tests/                     # pytest 离线回归测试 (66项)
+│   ├── tests/                     # pytest 离线回归测试 (67项)
 │   └── export_contract.py         # Pydantic -> api-v1.schema.json
 ├── contracts/                     # api-v1.schema.json、food/lingchu-rules.json、fixtures/
 ├── scripts/                       # pantry_coverage.py、build_kitchen.py、build_search_pinyin.py 等
@@ -121,7 +121,7 @@ lingchu-ai-chef/
 - **Windows 中文路径构建约束**：若工作区路径含中文字符，必须将**仓库根目录**映射至虚拟盘符（如 `subst L: "<repo-root>"`），再进入 `L:\android` 执行 Gradle，严禁直接映射 `android/` 子目录（否则 `../../contracts` 越过盘符根会触发 `:app:processDebugJavaRes` MD5 报错）。
 
 ### 通用验收标准
-- **后端离线测试**：`cd backend; uv run --frozen pytest -q` -> `66 passed, 0 failed`。
+- **后端离线测试**：`cd backend; uv run --frozen pytest -q` -> `67 passed, 0 failed`。
 - **Android 离线单测 + Debug 构建 + Lint**：
   ```powershell
   subst L: '<repo-root>'
@@ -133,5 +133,5 @@ lingchu-ai-chef/
     subst L: /D
   }
   ```
-  要求：`BUILD SUCCESSFUL`，`82` 项单测 0 失败，`lintDebug` 0 Error。
+  要求：`BUILD SUCCESSFUL`，`83` 项单测 0 失败，`lintDebug` 0 Error。
 - **图库覆盖率核对**：`python scripts/pantry_coverage.py` -> `897` 张图、`1,739` 名称、常用原名覆盖率 ≥ 95%（当前 `318/324 = 98.15%`）。

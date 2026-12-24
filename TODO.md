@@ -2,7 +2,7 @@
 
 > 状态标签：`[已实现且已测试]` / `[已实现-未验证]` / `[理论可行-未实现]` / `[尚未实现]`
 > 优先级：`P0`（阻断/立即处理） / `P1`（高优先/本阶段必须完成） / `P2`（中低优先/可后续迭代）
-> 同步基准：`2026-12-24` · `main`（`5c5a14f`）· [项目背景](PROJECT_CONTEXT.md) · [本轮交接](HANDOFF.md)
+> 同步基准：`2026-12-24` · `main`（`8f07edd`）· [项目背景](PROJECT_CONTEXT.md) · [本轮交接](HANDOFF.md)
 
 ---
 
@@ -10,7 +10,7 @@
 
 - [ ] **[P0] LC-53：三批次家庭日用体验重构真机实测与 V3 正式签名验证** — 当前状态：`[已实现-未验证]`
   - **关联文件**：`android/app/src/main/java/com/lingchu/aichef/MainActivity.kt`、`CookingTimerNotifier.kt`、`RecipeCookModeView.kt`、`ShoppingListSheet.kt`、`ProfileSettingsScreen.kt`
-  - **当前进展与卡点**：全部重构代码与 82 项 Android JVM 单元测试、Debug 构建、Lint（0 Error）已通过；尚未构建 V3 正式签名 Release APK 并推送至真实 Android 设备验证。
+  - **当前进展与卡点**：全部重构代码与 83 项 Android JVM 单元测试、Debug 构建、Lint（0 Error）已通过；尚未构建 V3 正式签名 Release APK 并推送至真实 Android 设备验证。
   - **完成标准（DoD）**：同证书 Release 包覆盖安装成功且不丢旧数据；真机实测四栏贴底导航、暖米纸/松绿主题、「挑今晚用」、买菜一键入篮与撤销、22sp 灶台专注步、Android 13+ 通知权限申请、锁屏倒计时到点响铃及「出锅 1 秒清库存」弹窗均正常无崩溃。
 
 - [ ] **[P1] LC-44：补齐 15 项跟做优先食材图源（余 9 项）** — 当前状态：`[尚未实现]`
@@ -74,6 +74,9 @@
 
 ## 已完成
 
+- [x] **[P1] LC-57：AI 定制优先常见家常做法（`customRecipeRank` + `selectRoles`）与全屏选材窗口高度修复** — 当前状态：`[已实现且已测试]`
+  - **完成标准（DoD）**：双端对齐 `customRecipePrompt` 与 `cookingActions` 校验，AI 定制保留常见家常做法顺序且不破坏离线推荐覆盖率排序；修复 `PantryPicker` 全屏窗口越界问题；双端回归测试全部通过。
+  - **验证依据**：后端 `uv run --frozen pytest -q` -> `67 passed, 0 failed`；Android `testDebugUnitTest assembleDebug lintDebug` -> `83 passed, 0 failed, 0 skipped`，Lint `0 Error`。
 - [x] **[P0] LC-53a：三批次家庭日用体验重构编码与双端离线回归验证** — 当前状态：`[已实现且已测试]`
   - **完成标准（DoD）**：完成首屏去工程化、全站暖米纸/松绿统一主题、四栏贴底导航（`食材/做菜/买菜/我的`）、AI 主厨上下文浮层、买菜一键入篮+撤销、22sp 灶台专注步、后台通知倒计时编码与「出锅 1 秒清库存」弹窗，且双端离线测试、Debug 编译与 Lint 全部通过。
   - **验证依据**：Android `testDebugUnitTest assembleDebug lintDebug` -> `BUILD SUCCESSFUL`（`82 passed, 0 failed, 0 skipped`，Lint `0 Error`）；后端 `uv run --frozen pytest -q` -> `66 passed, 0 failed`；`python scripts/pantry_coverage.py` -> `897` 张图、`318/324`（`98.15%`）。
