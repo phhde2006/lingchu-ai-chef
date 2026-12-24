@@ -14,6 +14,16 @@
 
 [最新交接与验证](HANDOFF.md) · [项目背景](PROJECT_CONTEXT.md) · [任务清单](TODO.md) · [合并时验证](docs/verification-1.5-local.md) · [已有正式版本](https://github.com/phhde2006/lingchu-ai-chef/releases) · [更新日志](CHANGELOG.md) · [原开发版验证](docs/verification-1.5.md)
 
+## 开发版试用
+
+在食材篮里放入鸡蛋和西红柿即可试用「挑今晚用」。跟做时第一次启动计时会在 Android 13 及以上申请通知权限。若系统提示后台提醒可能延迟，可点「允许准时提醒」进入系统设置。拒绝通知后请留在跟做页看倒数。
+
+- 在桌面小组件列表找到「灵厨买菜清单」，点选未买食材即可标为已买，点标题打开完整清单。
+- 从其他应用分享纯文本配料，用逗号、顿号或换行分开。灵厨在本机从前 4096 个字符中识别最多 100 项已知食材，原文不发送给模型。核对勾选项后选择「放入食材篮」或「加入买菜清单」，取消不会写入。
+- 离线推荐仍优先看主料匹配。原有排序条件相同时，早、午、晚会优先显示适合该时段的家常做法。
+
+以上为尚未发布的开发版功能。可查看[模拟器验证记录与真机待验项](docs/verification-2026-12-24-emulator.md)和[最新自动回归结果](https://github.com/phhde2006/lingchu-ai-chef/actions/workflows/checks.yml)。
+
 ## 识材首页
 
 <p>

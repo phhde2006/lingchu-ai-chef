@@ -1,6 +1,6 @@
 # 项目长期背景文档（PROJECT_CONTEXT）
 
-> 本文档记录跨迭代长期有效的项目背景、架构、技术栈、核心模块与设计约束。交接时间：`2026-12-24` · 当前基线：`main`（`8f07edd` / `v1.5.0` 开发态，`versionCode = 10`）。
+> 本文档记录跨迭代长期有效的项目背景、架构、技术栈、核心模块与设计约束。交接时间：`2026-12-24` · `main` 代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)，基于 `06063ae`。当前为 `v1.5.0` 开发态，`versionCode = 10`。见[模拟器验证](docs/verification-2026-12-24-emulator.md)。
 > 关联文档：[本轮交接](HANDOFF.md) · [任务清单](TODO.md) · [项目汇报](PROJECT_REPORT.md)
 
 ---
@@ -45,6 +45,7 @@
 | 层次 | 技术 / 框架 / 工具 | 版本（以锁文件/配置为准） | 用途说明 |
 |---|---|---|---|
 | Android 客户端 | Kotlin / Jetpack Compose / Material 3 | Kotlin `2.0.21`、Compose BOM `2024.12.01`、Min API `29`、Target/Compile `35` | 端侧 UI、四栏导航、跟做视图与状态管理 |
+| Android 系统入口 | Glance AppWidget / ACTION_SEND | Glance `1.2.0` | 4×2 买菜小组件与纯文本配料确认导入 |
 | 构建工具 | Gradle / AGP / JDK | Gradle `8.10.2`、AGP `8.7.3`、JDK `17` | 离线编译、R8 混淆压缩、Lint 与单元测试 |
 | 网络与存储 | OkHttp / Serialization / Coil / DataStore | OkHttp `4.12.0`、Serialization `1.7.3`、Coil `2.7.0`、DataStore `1.1.1` | 双协议网关、SSE 流式消费、本地图片加载、Keystore 加密存储 |
 | 后端服务 | Python / FastAPI / Pydantic / HTTPX / uv | Python `3.12.x`、`backend/uv.lock` | 局域网代理、RAG 检索、安全硬过滤与契约导出 |
@@ -59,7 +60,9 @@
 - **`MainViewModel.kt`**（`android/.../ui/MainViewModel.kt`）
   - 职责：全局状态中心，管理食材篮与「挑今晚用」（`omitted`）、`ShoppingTabScreen` 买菜一键入篮与撤销（`transferPurchasedToBasket` / `undoTransferPurchased`）、毫秒级步骤倒计时（`StepTimerLogic`）、`CookedInventoryMutations` 出锅清库存、连接配置草稿与多会话问答状态机。
 - **`CookingTimerNotifier.kt`**（`android/.../data/CookingTimerNotifier.kt`）
-  - 职责：灶台计时运行中推送 `Chronometer` 实时倒数常驻通知；后台/锁屏由 `AlarmManager.setAndAllowWhileIdle` 调度 `CookingTimerAlarmReceiver` 到点响铃与震动；所有 `notify()` 捕获 `SecurityException` 安全降级。
+  - 倒数通知和系统闹钟共用开机后经过时间的截止点。获得准时提醒授权后使用 `setExactAndAllowWhileIdle`，否则用普通闹钟并提示可能延迟。拒绝通知时保留应用内计时。通知按菜谱内容与步骤识别，点按后等待库存和计时恢复，再进入原步骤。
+- **`ShoppingWidget.kt` / `SharedIngredients.kt` / `PurchasedTransfer.kt`**
+  - 小组件读取同一份 DataStore 清单与主题，只将未变更的待买项标为已买。分享先核对配料再写入。已购入篮与清单删除在一次 DataStore 编辑中完成，撤销保留后续修改。
 - **`RecipeCookModeView.kt`**（`android/.../ui/screens/RecipeCookModeView.kt`）
   - 职责：灶台免手触跟做页面，默认 22sp 大字「专注步」（可一键切回「全览」）、顶部可折叠配料单、中文 TTS 朗读、底部 54dp 防误触操作条、Android 13+ 通知权限申请及 `FinishCookingInventoryDialog` 出锅清库存弹窗。
 - **`PantryScanScreen.kt` / `RecipesScreen.kt` / `ShoppingListSheet.kt` / `ProfileSettingsScreen.kt` / `ChefChatScreen.kt`**
@@ -79,14 +82,14 @@ lingchu-ai-chef/
 │   ├── app/src/main/java/com/lingchu/aichef/
 │   │   ├── MainActivity.kt
 │   │   ├── data/                  # 模型、网关、RAG、SafetyFilter、CookingTimerNotifier、加密存储
-│   │   └── ui/                    # MainViewModel、theme/Theme.kt、screens/、components/
+│   │   └── ui/                    # MainViewModel、theme/Theme.kt、screens/、components/、widget/
 │   ├── app/src/main/assets/       # home-recipes.json、pantry/ (897张WebP)、licenses/
 │   ├── app/src/main/resources/    # pantry.tsv、dish-pinyin.tsv
-│   └── app/src/test/              # Android JVM 单元测试 (83项)
+│   └── app/src/test/              # Android JVM 单元测试 (99项)
 ├── backend/
 │   ├── app/                       # FastAPI 路由、RAG、安全过滤、大模型客户端
 │   ├── data/                      # recipes_kb.json (610条)
-│   ├── tests/                     # pytest 离线回归测试 (67项)
+│   ├── tests/                     # pytest 离线回归测试 (74项)
 │   └── export_contract.py         # Pydantic -> api-v1.schema.json
 ├── contracts/                     # api-v1.schema.json、food/lingchu-rules.json、fixtures/
 ├── scripts/                       # pantry_coverage.py、build_kitchen.py、build_search_pinyin.py 等
@@ -108,7 +111,7 @@ lingchu-ai-chef/
 | 导航与信息架构 | 统一稳固四栏贴底导航（`食材/做菜/买菜/我的`）+ AI 主厨上下文浮层 + 展柜迁入「我的」 | 消除双轨底栏割裂；把高频「买菜」升为一级入口，跟做提问不打断当前步骤 | `MainActivity.kt`、`MainViewModel.kt`、`ChefChatScreen.kt` | 2026-12-24 生效中 |
 | 视觉主题统一 | 全站浅色暖米纸青绿（`#FBF7EF`/`#185C38`）与深色松绿（`#141F1A`/`#7FD4A3`） | 解决旧版识材页与其余页面风格割裂问题 | `Theme.kt`、`PantryDesign.kt` | 2026-12-24 生效中 |
 | 配置与减法原则 | 过敏原/忌口置顶，「AI 服务配置」默认折叠进「我的」；不做克重扣减 | 管理员替家人配好 API，日常界面零工程干扰；出锅仅按食材种数一键移出主料 | `ProfileSettingsScreen.kt`、`RecipeCookModeView.kt` | 2026-12-24 生效中 |
-| 后台计时保活 | `Chronometer` 常驻通知 + `AlarmManager.setAndAllowWhileIdle` 非导出广播 | 切后台/锁屏仍可实时看倒数与到点闹铃；捕获 `SecurityException` 兼容拒权场景 | `CookingTimerNotifier.kt`、`AndroidManifest.xml` | 2026-12-24 生效中 |
+| 后台计时 | `Chronometer` 倒数通知 + `AlarmManager` 非导出广播 | 按实际授权切换准时提醒、普通提醒或应用内计时。真机锁屏响铃待 LC-53 验收 | `CookingTimerNotifier.kt`、`AndroidManifest.xml` | 2026-12-24 生效中 |
 | 开源协议 | 原创代码采用 **MITNC-1.0**（MIT + NO CLAUDE），第三方数据保留原许可 | 沿用远端 `79ff5d4` 已生效的仓库协议策略 | `LICENSE`、`README.md`、`CHANGELOG.md` | 2026-12-23 生效中 |
 
 ---
@@ -121,7 +124,7 @@ lingchu-ai-chef/
 - **Windows 中文路径构建约束**：若工作区路径含中文字符，必须将**仓库根目录**映射至虚拟盘符（如 `subst L: "<repo-root>"`），再进入 `L:\android` 执行 Gradle，严禁直接映射 `android/` 子目录（否则 `../../contracts` 越过盘符根会触发 `:app:processDebugJavaRes` MD5 报错）。
 
 ### 通用验收标准
-- **后端离线测试**：`cd backend; uv run --frozen pytest -q` -> `67 passed, 0 failed`。
+- **后端离线测试**：`cd backend; uv run --frozen pytest -q` -> `74 passed, 0 failed`。
 - **Android 离线单测 + Debug 构建 + Lint**：
   ```powershell
   subst L: '<repo-root>'
@@ -133,5 +136,5 @@ lingchu-ai-chef/
     subst L: /D
   }
   ```
-  要求：`BUILD SUCCESSFUL`，`83` 项单测 0 失败，`lintDebug` 0 Error。
+  要求：`BUILD SUCCESSFUL`，`99` 项单测 0 失败，`lintDebug` 0 Error。
 - **图库覆盖率核对**：`python scripts/pantry_coverage.py` -> `897` 张图、`1,739` 名称、常用原名覆盖率 ≥ 95%（当前 `318/324 = 98.15%`）。

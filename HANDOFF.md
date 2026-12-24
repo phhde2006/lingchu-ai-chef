@@ -1,9 +1,9 @@
 # 项目交接文档（HANDOFF）
 
-- **交接时间**：2026-12-24 20:15
-- **当前分支 / Commit**：`main` / `8f07edd`（基于 MITNC-1.0 基线 `79ff5d4`，`versionCode = 10` / `v1.5.0` 开发态，未打新 Release）
-- **工作区状态**：干净（仅交接文档待随本次提交同步至 `origin/main`；不提交签名证书、R8 `mapping.txt` 与任何密钥）
-- **验证基准**：`2026-12-24` 于 `main`（`8f07edd`）实测通过：后端 `uv run --frozen pytest -q`（`67 passed`）、`python scripts/pantry_coverage.py`（`897` 张图 / `1,739` 名称 / `318/324`）、Android `testDebugUnitTest assembleDebug lintDebug`（`83 passed, 0 failed, 0 skipped`，Lint `0 Error`）。
+- 2026-12-24，`main` 已合入本轮代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)，上一基线为 `06063ae`（代码 `8f07edd`）。保留 `v1.5.0` / `versionCode 10`，未发布新 Release。
+- [模拟器验证记录](docs/verification-2026-12-24-emulator.md) 区分了 Android 13 / 17 模拟器、本机测试签名和真实手机、正式签名的验收范围。后者仍待完成。
+- 基线回归为后端 67 项、Android 83 项。本轮为后端 74 项、Android 99 项，失败和跳过均为 0，Debug 构建通过，Lint 0 错误。图库仍为 897 张、1,739 个名称、318/324（98.15%）。
+- 提交仅含源码、资源、测试、工作流和文档。真实凭据、签名材料、`local.properties`、APK 和 R8 映射均不入库。
 
 > 历史参考：[v1.5.0 合并验证](docs/verification-1.5-local.md) · [原开发版验证](docs/verification-1.5.md) · [已发布 v1.5.0 Release](https://github.com/phhde2006/lingchu-ai-chef/releases/tag/v1.5.0)
 
@@ -16,6 +16,13 @@
 ---
 
 ## 2. 本轮实际完成的工作
+
+- 修复首次授权后不显示倒计时、点通知未定位原步骤、出锅后留下闹钟等问题。确认出锅只处理本餐所选主料，取消展柜保存不扣库存。买菜入篮与清单删除原子写入，撤销跨标签可用。
+- 修复 320 dp、1.6 倍字号的遮挡和问答重试滚动。双网关识别错误终态，末帧只追加未交付的正文，超长回答可重试。自定义路径与两轮搜菜通过本地模拟上游抽查。
+- 增加 4×2 Glance 买菜清单、系统分享文字确认、仅影响离线同分项的时段排序。小组件和分享面板处于候选验证阶段。
+- 新增的工作流通过本地 `actionlint` 校验。[GitHub Actions 首轮回归](https://github.com/phhde2006/lingchu-ai-chef/actions/runs/51597081893)在 `febc5a1` 上通过，覆盖后端单测、图库校验、Android 单测、Debug 构建和 Lint。工作流不需要生产凭据。
+
+### 截至 `06063ae` 的历史交接记录
 
 - `[已实现且已测试]` **批次一：首屏去工程化与日常闭环减法**：
   - 移除识材页顶栏运维状态胶囊与重复日夜主题按钮；底部 `RecommendBar` 收敛为主按钮「看看能做什么（N）」+ 轻量次按钮「AI 定制」。
@@ -47,15 +54,20 @@
 
 | 模块 / 阶段 | 当前状态 | 准确说明 |
 |---|---|---|
-| 家庭日用体验重构（代码与离线单测） | `[已实现且已测试]` | 15 个 Android 文件已提交（`5c5a14f`），并叠加 `8f07edd` AI 定制排序与选材窗口修复；Android `83` 项单测、Debug 构建与 Lint 均 0 Error |
-| 后端服务与双端契约/安全规则 | `[已实现且已测试]` | Python FastAPI 后端 `67` 项离线测试全过，图库覆盖率 `318/324` |
+| 家庭日用体验重构（代码与离线单测） | `[已实现且已测试]` | Android 99 项通过，Debug 构建与 Lint 均 0 错误 |
+| 后端服务与双端契约/安全规则 | `[已实现且已测试]` | Python FastAPI 后端 `74` 项离线测试全过，图库覆盖率 `318/324` |
 | 三批次重构真机实测与 Release 打包 | `[已实现-未验证]` | 代码已落地，待打 V3 正式签名包覆盖安装至真机验收通知倒计时、UI 布局与单手手感（`LC-53`） |
 | 真实模型与自定义 API 真机联调 | `[尚未实现]` | `LC-50`、`LC-46`、`LC-14` 待真机与真实网关授权验证 |
-| 桌面小组件 / 系统分享接管 / 时段推荐 | `[理论可行-未实现]` | 已纳入下一阶段规划（`LC-54` ~ `LC-56`），尚未编码 |
+| 桌面小组件 / 系统分享 | `[已实现-未验证]` | 已在临时 AppWidgetHost 与系统分享面板中测试，保留厂商桌面、微信和备忘录复验 |
+| 离线时段排序与窄屏适配 | `[已实现且已测试]` | 同分排序有单测，320 dp × 1.6 倍字号经模拟器抽查 |
 
 ---
 
 ## 4. 修改过的文件及修改内容
+
+本轮在下表所列基线之上增加 `PurchasedTransfer.kt`、`SharedIngredients.kt`、`SharedIngredientDialog.kt`、`ui/widget/ShoppingWidget.kt`、小组件资源和对应测试。同步调整了计时、主厨状态、流式解析、推荐、搜菜和 DataStore 写入。后端改动限于 `app/sol_client.py`、流式回归以及开发测试依赖。契约和 `LICENSE` 未动。
+
+### 基线文件与历史验证
 
 | 文件路径 | 变更类型 | 修改内容摘要 | 状态 |
 |---|---|---|---|
@@ -83,10 +95,10 @@
 - **Windows 中文路径 Gradle 构建方案**：
   - 适用场景：仓库位于含中文路径（如桌面路径）时执行 Android Gradle 构建。
   - 关键操作：用 `subst L: "<仓库根目录>"` 映射**仓库根目录**（不可映射 `android/` 子目录），再切入 `L:\android` 执行 Gradle（如 `.\gradlew.bat --no-daemon --offline --no-watch-fs --console=plain --max-workers=2 testDebugUnitTest assembleDebug lintDebug`），完成后 `subst L: /D` 卸载。
-  - 验证结果：`BUILD SUCCESSFUL`，Android `82 passed, 0 failed, 0 skipped`，Lint `0 Error`。
+  - 本轮回归得到 `BUILD SUCCESSFUL`，Android `99 passed, 0 failed, 0 skipped`，Lint `0 Error`。
 - **后端离线验证方案**：
   - 命令：`uv run --frozen pytest -q -o cache_dir=<可写临时目录>`
-  - 验证结果：`66 passed, 0 failed`（1 条 Starlette 弃用警告）。
+  - 本轮后端回归为 `74 passed, 0 failed`，Starlette 弃用提示已处理。
 
 ---
 
@@ -97,8 +109,8 @@
    - **涉及文件**：`CookingTimerNotifier.kt`、`RecipeCookModeView.kt`、`MainActivity.kt`
 2. **[P1] 真实设备与真实上游模型/自定义 API 尚未完整复验（`LC-50`、`LC-46`、`LC-14`）**
    - **现状与影响**：原有 `LC-50` 自定义 API 路径与报错复验、`LC-46` 两轮搜菜真实模型耗时与相关性、`LC-14` 真机双网关全流程仍待用户设备与真实服务验证。
-3. **[P1/P2] 历史长尾遗留项（`LC-44`、`LC-15`、`LC-16`、`LC-39`、`LC-40`、`LC-17`、`LC-18`）**
-   - **现状与影响**：15 项优先食材补图已补 6 项余 9 项待图源；Android Lint 仍有 4 条既有非阻塞警告（调试网络配置与图标资源），后端仍有 1 条 Starlette `TestClient` 弃用警告。
+3. **[P1/P2] 待验收或待补项（`LC-44`、`LC-15`、`LC-39`、`LC-54`、`LC-55`、`LC-17`、`LC-18`）**
+   - 15 项优先食材补图已补 6 项，余 9 项待图源。图标和 Starlette 弃用提示已处理。Lint 仍有 11 条依赖更新建议与 1 条 Debug 局域网网络配置提示，保留了调试与 Release 的网络边界。
 
 ---
 
@@ -111,7 +123,7 @@
 2. **[P1] LC-50 & LC-46 & LC-14：真实模型与自定义 API 真机联调**
    - 执行步骤：在真机验证设置页自定义直连路径/模型校验、AI 主厨上下文浮层流式问答及搜菜两轮生成。
 3. **[P2] LC-54 ~ LC-56：低打扰 Android 生态提效（小组件 / 系统分享接管 / 时段推荐）**
-   - 执行步骤：先完成 `LC-53` 稳定后再评估启动 Glance 4×2 买菜小组件与 `ACTION_SEND` 分享接管。
+   - 执行步骤：在完成 `LC-53` 真机验证后，抽查厂商桌面、微信与备忘录分享源。离线推荐仅在同分同耗时的情况下参考时段。
 
 ---
 
