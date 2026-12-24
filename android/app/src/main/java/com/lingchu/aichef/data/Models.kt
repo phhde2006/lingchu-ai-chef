@@ -518,6 +518,12 @@ object ShoppingListMutations {
     fun toggleChecked(existing: List<ShoppingItem>, id: String): List<ShoppingItem> =
         sortUncheckedFirst(existing.map { if (it.id == id) it.copy(checked = !it.checked) else it })
 
+    /** 桌面可能仍显示上一次的快照。迟到的点按不能反选或勾掉后来修改过的数量。 */
+    fun markPurchased(existing: List<ShoppingItem>, id: String, displayedName: String): List<ShoppingItem> {
+        if (existing.none { it.id == id && it.name == displayedName && !it.checked }) return existing
+        return sortUncheckedFirst(existing.map { if (it.id == id) it.copy(checked = true) else it })
+    }
+
     fun removeItem(existing: List<ShoppingItem>, id: String): List<ShoppingItem> =
         existing.filterNot { it.id == id }
 

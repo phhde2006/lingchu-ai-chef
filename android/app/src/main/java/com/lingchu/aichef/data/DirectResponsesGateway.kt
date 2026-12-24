@@ -167,11 +167,11 @@ object ResponsesProtocolParser {
         parseStreamEvents(type, data).lastOrNull()
 
     /** 末片可以同时含正文和结束原因，必须按顺序交付。 */
-    fun parseStreamEvents(type: String?, data: String, hasText: Boolean = false): List<StreamEvent> = buildList {
-        parseFrame(type, data, hasText) { add(it) }?.let { add(it) }
+    fun parseStreamEvents(type: String?, data: String, delivered: CharSequence = ""): List<StreamEvent> = buildList {
+        parseFrame(type, data, delivered) { add(it) }?.let { add(it) }
     }
 
-    private fun parseFrame(type: String?, data: String, hasText: Boolean, deltaOut: (StreamEvent.Delta) -> Unit): StreamEvent? {
+    private fun parseFrame(type: String?, data: String, delivered: CharSequence, deltaOut: (StreamEvent.Delta) -> Unit): StreamEvent? {
         val trimmed = data.trim()
         if (trimmed.isEmpty()) return null
         if (trimmed == "[DONE]") return StreamEvent.Done("chat-done")
@@ -215,18 +215,27 @@ object ResponsesProtocolParser {
                 if (delta.isNotEmpty()) StreamEvent.Delta(delta) else null
             }
             "response.completed" -> {
-                // Some gateways only supply text in the final frame. Don't repeat earlier deltas.
-                val response = obj["response"] as? JsonObject
-                if (!hasText && response != null) {
+                // 网关可能先发部分增量，再把完整正文放到末帧。只补同一回答的缺失后缀。
+                val response = if ("response" in obj) obj["response"] as? JsonObject else obj
+                if (response == null || response.hasDirectError() ||
+                    ("status" in response && (response["status"] as? JsonPrimitive)?.stringOrNullStrict() != "completed")) {
+                    return StreamEvent.Error("模型没有返回完整回答，请重试", retryable = true)
+                }
+                if ("output_text" in response || "output" in response) {
                     val text = runCatching {
                         DirectReplyReader.readObject(response, DirectWireProtocol.RESPONSES).requireComplete()
                     }.getOrElse { return StreamEvent.Error("模型没有返回完整回答，请重试", retryable = true) }
-                    deltaOut(StreamEvent.Delta(text))
+                    val prefix = delivered.trimStart()
+                    when {
+                        text == prefix.trimEnd().toString() -> Unit
+                        text.startsWith(prefix) -> deltaOut(StreamEvent.Delta(text.substring(prefix.length)))
+                        else -> return StreamEvent.Error("模型返回的正文前后不一致，请重试", retryable = true)
+                    }
                 }
                 StreamEvent.Done("direct")
             }
             "response.incomplete" -> StreamEvent.Error("回答因长度或策略提前截断，请精简问题重试", retryable = true)
-            "response.failed", "error" -> {
+            "response.failed", "response.cancelled", "error" -> {
                 StreamEvent.Error("模型流式回答中断，请重试", retryable = true)
             }
             else -> null
@@ -773,21 +782,28 @@ class DirectResponsesGateway(
 
                     var eventType: String? = null
                     val dataLines = ArrayList<String>()
-                    var anyDeltaEmitted = false
+                    val delivered = StringBuilder()
+                    var frameSize = 0
 
                     suspend fun flushFrame(): Boolean {
                         if (dataLines.isEmpty() && eventType == null) return false
-                        val events = ResponsesProtocolParser.parseStreamEvents(eventType, dataLines.joinToString("\n"), anyDeltaEmitted)
+                        val events = ResponsesProtocolParser.parseStreamEvents(eventType, dataLines.joinToString("\n"), delivered)
+                        frameSize = 0
                         dataLines.clear()
                         eventType = null
                         for (event in events) {
-                            if (!anyDeltaEmitted && event is StreamEvent.Done) {
-                                emit(StreamEvent.Error("模型没有返回正文，请核对模型名称", retryable = true))
-                                return true
-                            }
-                            if (!anyDeltaEmitted && event is StreamEvent.Delta && event.text.isNotBlank()) {
+                            if (event is StreamEvent.Delta) {
+                                if (event.text.length > ChatPolicy.MAX_ANSWER_CHARS - delivered.length) {
+                                    emit(StreamEvent.Error("回答长度超出上限，请精简问题后重试", retryable = true))
+                                    return true
+                                }
+                                delivered.append(event.text)
+                            } else if (event is StreamEvent.Done) {
+                                if (delivered.isBlank()) {
+                                    emit(StreamEvent.Error("模型没有返回正文，请核对模型名称", retryable = true))
+                                    return true
+                                }
                                 recordResolvedProtocol(ep, cfg.directModel, proto)
-                                anyDeltaEmitted = true
                             }
                             emit(event)
                             if (event !is StreamEvent.Delta) return true
@@ -797,6 +813,12 @@ class DirectResponsesGateway(
 
                     while (!source.exhausted()) {
                         currentCoroutineContext().ensureActive()
+                        // 限制单行和跨行事件，避免无换行的异常服务响应耗尽内存。
+                        if (source.indexOf('\n'.code.toByte(), 0L, 1_048_577L) == -1L &&
+                            source.buffer.size > 1_048_576L) {
+                            emit(StreamEvent.Error("流式数据包超出大小限制"))
+                            return@flow
+                        }
                         val rawLine = source.readUtf8Line() ?: break
                         val line = rawLine.trimEnd('\r')
                         if (line.isEmpty()) {
@@ -808,13 +830,18 @@ class DirectResponsesGateway(
                             eventType = line.substring(6).trim()
                         } else if (line.startsWith("data:")) {
                             val v = line.substring(5).let { if (it.startsWith(" ")) it.substring(1) else it }
+                            frameSize += v.length + 1
+                            if (frameSize > 1_048_576) {
+                                emit(StreamEvent.Error("流式数据包超出大小限制"))
+                                return@flow
+                            }
                             dataLines.add(v)
                         }
                     }
 
                     // 处理末尾可能没有空行结尾的最后一帧
                     if (flushFrame()) return@flow
-                    if (anyDeltaEmitted) {
+                    if (delivered.isNotBlank()) {
                         emit(StreamEvent.Error("网络连接提前中断，回答可能不完整，请重试", retryable = true))
                         return@flow
                     } else {

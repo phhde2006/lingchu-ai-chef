@@ -81,7 +81,7 @@ internal object DirectReplyReader {
             }
             validate(obj)
             if (nested != null) validate(nested)
-            for (event in ResponsesProtocolParser.parseStreamEvents(kind, data, hasText = answer.isNotBlank())) {
+            for (event in ResponsesProtocolParser.parseStreamEvents(kind, data, delivered = answer)) {
                 when (event) {
                     is StreamEvent.Delta -> answer.append(event.text)
                     is StreamEvent.Done -> done = true

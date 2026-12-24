@@ -1,11 +1,13 @@
 package com.lingchu.aichef
 
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -58,7 +60,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lingchu.aichef.data.CookingTimerNotifier
+import com.lingchu.aichef.data.SharedIngredients
+import com.lingchu.aichef.ui.components.SharedIngredientDialog
 import com.lingchu.aichef.ui.AppTab
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.ui.components.ShoppingListBottomSheet
@@ -71,14 +75,49 @@ import com.lingchu.aichef.ui.screens.pantryText
 import com.lingchu.aichef.ui.screens.pantryTitle
 import com.lingchu.aichef.ui.theme.LingChuDesign
 import com.lingchu.aichef.ui.theme.LingChuTheme
+import com.lingchu.aichef.ui.widget.ShoppingWidget
 
 class MainActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleEntry(intent)
+    }
+
+    private fun handleEntry(intent: Intent) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action == Intent.ACTION_SEND && intent.type?.substringBefore(';') == "text/plain") {
+            // 只取纯文本，不打开分享方的文件、URI 或链接，也不自动入篮。
+            val raw = runCatching {
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+                    ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
+                text?.take(SharedIngredients.MAX_TEXT + 1)?.toString()
+            }.getOrNull().orEmpty()
+            vm.reviewSharedIngredients(raw)
+        } else if (intent.action == ShoppingWidget.OPEN) {
+            vm.openList(AppTab.SHOPPING)
+        } else {
+            CookingTimerNotifier.openedTimer(intent)?.let(vm::openTimer)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.setAppVisible(true)
+    }
+
+    override fun onPause() {
+        vm.setAppVisible(false)
+        super.onPause()
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) handleEntry(intent)
         setContent {
-            val vm: MainViewModel = viewModel()
             val themeMode by vm.themeMode.collectAsStateWithLifecycle()
 
             LingChuTheme(themeMode = themeMode) {
@@ -158,6 +197,16 @@ class MainActivity : ComponentActivity() {
                     ShoppingListBottomSheet(
                         vm = vm,
                         onDismiss = { vm.closeShoppingSheet() }
+                    )
+                }
+
+                val review by vm.sharedReview.collectAsStateWithLifecycle()
+                review?.let {
+                    SharedIngredientDialog(
+                        review = it,
+                        onToggle = vm::toggleSharedIngredient,
+                        onCancel = vm::cancelSharedIngredients,
+                        onAccept = vm::importSharedIngredients
                     )
                 }
 

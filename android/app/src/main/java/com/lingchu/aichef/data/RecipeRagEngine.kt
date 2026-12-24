@@ -112,7 +112,8 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
     /** Only complete, separately edited recipes may enter cooking mode. No network or untrusted model text. */
     fun homeMeals(
         ingredients: List<IngredientInput>, profile: UserProfile, mode: MealComboMode,
-        excludeTitles: List<String> = emptyList(), tasteSummary: TastePreferenceSummary? = null
+        excludeTitles: List<String> = emptyList(), tasteSummary: TastePreferenceSummary? = null,
+        localHour: Int? = null
     ): List<Recipe> {
         val keys = ingredients.mapTo(hashSetOf()) { SafetyFilter.cleanIngredientKey(it.name) }
         val excluded = excludeTitles.mapTo(hashSetOf(), SafetyFilter::titleKey)
@@ -125,7 +126,7 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
                     preferenceMatch = TasteProfileAnalyzer.describePreferenceMatch(card, tasteSummary)
                 )
             }.toList()
-        return MealRules.arrange(eligible, mode, limit = 10)
+        return MealRules.arrange(eligible, mode, limit = 10, localHour = localHour)
     }
 
     fun modelSource(recipe: Recipe, hits: List<RagRecipeHit>): String {

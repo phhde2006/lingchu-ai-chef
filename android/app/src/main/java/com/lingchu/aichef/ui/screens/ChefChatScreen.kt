@@ -75,6 +75,7 @@ import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
 import com.lingchu.aichef.ui.components.GeminiChefAvatar
 import com.lingchu.aichef.ui.components.IconSquircle
+import com.lingchu.aichef.ui.components.needsCompactControls
 import com.lingchu.aichef.ui.theme.LingChuDesign
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -93,6 +94,7 @@ fun ChefChatScreen(
     onClose: (() -> Unit)? = null
 ) {
     val t = LingChuDesign.tokens
+    val compact = needsCompactControls()
     val activeRecipe by vm.activeRecipe.collectAsStateWithLifecycle()
     val activeChatRecipe by vm.activeChatRecipe.collectAsStateWithLifecycle()
     val activeStepId by vm.activeStepId.collectAsStateWithLifecycle()
@@ -127,15 +129,13 @@ fun ChefChatScreen(
         }
     }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.scrollToItem(messages.size - 1)
-        }
+    // 失败、停止或重试也会改变最后一条的高度，即使正文长度没有变化。
+    val latest = messages.lastOrNull()
+    LaunchedEffect(activeSessionId, latest?.id) {
+        if (latest != null) listState.scrollToItem(messages.size)
     }
-    LaunchedEffect(messages.lastOrNull()?.content?.length) {
-        if (messages.isNotEmpty() && isPinnedNearBottom) {
-            listState.scrollToItem(messages.size - 1, scrollOffset = 10_000)
-        }
+    LaunchedEffect(latest) {
+        if (latest != null && isPinnedNearBottom) listState.scrollToItem(messages.size)
     }
 
     Column(
@@ -147,7 +147,7 @@ fun ChefChatScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = if (compact) 12.dp else 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -156,14 +156,14 @@ fun ChefChatScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                GeminiChefAvatar(
+                if (!compact) GeminiChefAvatar(
                     size = 44.dp,
                     cornerRadius = 14.dp,
                     showOnlineDot = true
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = activeSessionTitle,
+                        text = if (compact) "AI 主厨" else activeSessionTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = t.textPrimary,
@@ -179,10 +179,10 @@ fun ChefChatScreen(
                         "已载入忌口档案"
                     }
                     Text(
-                        text = ctxText,
+                        text = if (compact && boundRecipe == null) "口味已载入" else ctxText,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (boundRecipe != null) t.emerald else t.textSecondary,
-                        maxLines = 1,
+                        maxLines = if (compact) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -217,7 +217,7 @@ fun ChefChatScreen(
                         .background(t.subtleSurface, pillShape)
                         .border(1.dp, t.borderHairline, pillShape)
                         .clickable(role = Role.Button) { showHistorySheet = true }
-                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                        .padding(horizontal = if (compact) 11.dp else 9.dp, vertical = if (compact) 11.dp else 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -225,9 +225,9 @@ fun ChefChatScreen(
                         Icons.Default.History,
                         contentDescription = "历史对话记录",
                         tint = t.textSecondary,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(if (compact) 20.dp else 15.dp)
                     )
-                    Text(
+                    if (!compact) Text(
                         text = if (sessions.isNotEmpty()) "历史 ${sessions.size}" else "历史",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
@@ -242,7 +242,7 @@ fun ChefChatScreen(
                         .background(t.accentSoftBg, pillShape)
                         .border(1.dp, t.accentPrimary.copy(alpha = 0.42f), pillShape)
                         .clickable(role = Role.Button) { vm.startNewChatSession(bindCurrentRecipe = false) }
-                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                        .padding(horizontal = if (compact) 11.dp else 9.dp, vertical = if (compact) 11.dp else 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -250,9 +250,9 @@ fun ChefChatScreen(
                         Icons.Default.AddComment,
                         contentDescription = "新开对话",
                         tint = t.accentPrimary,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(if (compact) 20.dp else 15.dp)
                     )
-                    Text(
+                    if (!compact) Text(
                         text = "新聊",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
@@ -313,7 +313,7 @@ fun ChefChatScreen(
                                 Text("继续问「" + activeRecipe!!.title + "」", color = t.accentPrimary)
                             }
                         }
-                        starterPrompts.chunked(2).forEach { pair ->
+                        starterPrompts.chunked(if (compact) 1 else 2).forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -322,7 +322,7 @@ fun ChefChatScreen(
                                     BentoCard(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(114.dp),
+                                            .heightIn(min = if (compact) 76.dp else 114.dp),
                                         cornerRadius = 18.dp,
                                         onClick = { vm.sendChefQuestion(card.question) },
                                         contentPadding = PaddingValues(14.dp),
@@ -476,6 +476,7 @@ fun ChefChatScreen(
                     }
                 }
             }
+            if (messages.isNotEmpty()) item(key = "chat-end") { Spacer(Modifier.height(1.dp)) }
         }
 
         // 底部悬浮式输入舱

@@ -6,6 +6,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -64,6 +67,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,12 +84,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lingchu.aichef.data.CookingTimerNotifier
+import com.lingchu.aichef.data.TimerReminder
 import com.lingchu.aichef.data.Recipe
 import com.lingchu.aichef.data.RecipePortions
 import com.lingchu.aichef.data.isSeasoning
@@ -102,6 +106,7 @@ import com.lingchu.aichef.ui.components.GeminiChefAvatar
 import com.lingchu.aichef.ui.components.GradientPrimaryButton
 import com.lingchu.aichef.ui.components.InteractiveTagPill
 import com.lingchu.aichef.ui.components.TagTone
+import com.lingchu.aichef.ui.components.needsCompactControls
 import com.lingchu.aichef.ui.theme.LingChuDesign
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -118,32 +123,33 @@ internal fun RecipeCookModeView(
     val t = LingChuDesign.tokens
     val context = LocalContext.current
     val view = LocalView.current
+    val compact = needsCompactControls()
     val activeStepId by vm.activeStepId.collectAsStateWithLifecycle()
     val basket by vm.ingredients.collectAsStateWithLifecycle()
     val omitted by vm.omitted.collectAsStateWithLifecycle()
     val timers by vm.stepTimers.collectAsStateWithLifecycle()
     val timerMessage by vm.timerMessage.collectAsStateWithLifecycle()
+    val reminders by vm.timerReminders.collectAsStateWithLifecycle()
     val autoSpeak by vm.autoSpeakSteps.collectAsStateWithLifecycle()
 
-    var ttsReady by remember { mutableStateOf(false) }
+    // null 表示引擎仍在初始化，false 表示引擎或中文语音包不可用。
+    var ttsReady by remember { mutableStateOf<Boolean?>(null) }
     var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
-    var showShowcaseDialog by remember { mutableStateOf(false) }
-    var showFinishDialog by remember { mutableStateOf(false) }
+    var showcaseSelection by rememberSaveable(detailSessionId) { mutableStateOf<List<String>?>(null) }
+    var showFinishDialog by rememberSaveable(detailSessionId) { mutableStateOf(false) }
     // 灶台默认「专注步」大字防误触单步卡，可一键切换「全览」
     var focusMode by rememberSaveable(detailSessionId) { mutableStateOf(true) }
     var ingredientsExpanded by rememberSaveable(detailSessionId) { mutableStateOf(false) }
-    var requestedNotifyPermission by rememberSaveable { mutableStateOf(false) }
 
     val notifyPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* 拒绝通知权限时仍正常跑应用内倒计时 */ }
+    ) { vm.refreshTimerReminders() }
 
     fun ensureTimerNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !requestedNotifyPermission &&
-            !CookingTimerNotifier.hasNotificationPermission(context)
+            CookingTimerNotifier.shouldRequestNotifications(context)
         ) {
-            requestedNotifyPermission = true
+            CookingTimerNotifier.markPermissionRequested(context)
             notifyPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -156,36 +162,44 @@ internal fun RecipeCookModeView(
         }
     }
 
-    // 厨房免手触核心能力 2：原生中文语音朗读引擎（异步初始化回调校验销毁状态，防止离页竞态）
+    fun showSpeechHint() {
+        val message = if (ttsReady == null) "语音正在准备，请稍后再试" else "无法朗读，请检查系统中文语音包"
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+
     DisposableEffect(context) {
         val disposed = AtomicBoolean(false)
         val mainHandler = Handler(Looper.getMainLooper())
         var engine: TextToSpeech? = null
-        engine = TextToSpeech(context.applicationContext) { status ->
-            if (disposed.get() || status != TextToSpeech.SUCCESS) return@TextToSpeech
-            val target = engine ?: return@TextToSpeech
-            runCatching {
-                val res = target.setLanguage(Locale.SIMPLIFIED_CHINESE)
-                if (!disposed.get() &&
-                    res != TextToSpeech.LANG_MISSING_DATA &&
-                    res != TextToSpeech.LANG_NOT_SUPPORTED
-                ) {
-                    target.setSpeechRate(1.02f)
-                }
-            }
-            if (!disposed.get()) {
+        engine = runCatching {
+            TextToSpeech(context.applicationContext) { status ->
                 mainHandler.post {
-                    if (!disposed.get()) {
-                        ttsReady = true
-                    }
+                    if (disposed.get()) return@post
+                    val target = engine
+                    ttsReady = status == TextToSpeech.SUCCESS && target != null && runCatching {
+                        val available = target.setLanguage(Locale.SIMPLIFIED_CHINESE) >= TextToSpeech.LANG_AVAILABLE
+                        if (available) {
+                            target.setSpeechRate(1.02f)
+                            target.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                                override fun onStart(utteranceId: String?) = Unit
+                                override fun onDone(utteranceId: String?) = Unit
+                                @Deprecated("兼容旧版语音引擎")
+                                override fun onError(utteranceId: String?) {
+                                    mainHandler.post { if (!disposed.get()) showSpeechHint() }
+                                }
+                            })
+                        }
+                        available
+                    }.getOrDefault(false)
                 }
             }
-        }
+        }.getOrNull()
+        if (engine == null) ttsReady = false
         ttsEngine = engine
         onDispose {
             disposed.set(true)
             mainHandler.removeCallbacksAndMessages(null)
-            ttsReady = false
+            ttsReady = null
             ttsEngine = null
             runCatching {
                 engine?.stop()
@@ -195,22 +209,23 @@ internal fun RecipeCookModeView(
     }
 
     fun speakStep(indexZeroBased: Int, title: String, heat: String, instruction: String, tip: String) {
-        val engine = ttsEngine ?: return
-        if (!ttsReady) return
+        val engine = ttsEngine
+        if (engine == null || ttsReady != true) return showSpeechHint()
         val script = buildString {
             append("第${indexZeroBased + 1}步，").append(title)
             if (heat.isNotBlank()) append("，火候").append(heat)
             append("。").append(instruction)
             if (tip.isNotBlank()) append("。火候贴士：").append(tip)
         }
-        runCatching {
-            engine.speak(script, TextToSpeech.QUEUE_FLUSH, null, "step_${indexZeroBased}")
-        }
+        val result = runCatching {
+            engine.speak(script, TextToSpeech.QUEUE_FLUSH, null, "step_$indexZeroBased")
+        }.getOrDefault(TextToSpeech.ERROR)
+        if (result == TextToSpeech.ERROR) showSpeechHint()
     }
 
     // 开启「自动连读」时，切换焦点步骤自动语音播报
     LaunchedEffect(activeStepId, autoSpeak, ttsReady) {
-        if (autoSpeak && ttsReady) {
+        if (autoSpeak && ttsReady == true) {
             val idx = recipe.steps.indexOfFirst { it.id == activeStepId }
             if (idx >= 0) {
                 val s = recipe.steps[idx]
@@ -224,6 +239,7 @@ internal fun RecipeCookModeView(
     }
 
     val activeIndex = recipe.steps.indexOfFirst { it.id == activeStepId }.let { if (it < 0) 0 else it }
+    val cookHeatFlow = remember(recipe) { RecipeNormalizer.summarizeHeatFlow(recipe) }
     val stepProgress = ((activeIndex + 1).toFloat() / recipe.steps.size.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -232,7 +248,7 @@ internal fun RecipeCookModeView(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
@@ -258,13 +274,11 @@ internal fun RecipeCookModeView(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = recipe.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = t.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = t.textPrimary
                         )
-                        Row(
+                        if (!compact) Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -295,20 +309,21 @@ internal fun RecipeCookModeView(
                             )
                             .clickable(role = Role.Switch) {
                                 val next = !autoSpeak
+                                if (next && ttsReady != true) return@clickable showSpeechHint()
                                 vm.setAutoSpeakSteps(next)
                                 if (!next) runCatching { ttsEngine?.stop() }
                             }
-                            .padding(horizontal = 9.dp, vertical = 7.dp),
+                            .padding(horizontal = 9.dp, vertical = if (compact) 11.dp else 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = if (autoSpeak) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                            contentDescription = "切换语音播报",
+                            contentDescription = if (autoSpeak) "关闭自动连读" else "开启自动连读",
                             tint = if (autoSpeak) t.accentPrimary else t.textSecondary,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(if (compact) 20.dp else 15.dp)
                         )
-                        Text(
+                        if (!compact) Text(
                             text = if (autoSpeak) "连读开" else "连读关",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
@@ -355,7 +370,6 @@ internal fun RecipeCookModeView(
                     )
                 }
 
-                val cookHeatFlow = remember(recipe) { RecipeNormalizer.summarizeHeatFlow(recipe) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -363,7 +377,17 @@ internal fun RecipeCookModeView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (cookHeatFlow.isNotEmpty()) {
+                    if (compact) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(Icons.Default.WbSunny, "屏幕常亮", Modifier.size(16.dp), tint = t.emerald)
+                            Text("第 ${activeIndex + 1}/${recipe.steps.size} 步",
+                                style = MaterialTheme.typography.labelMedium, color = t.emerald)
+                        }
+                    } else if (cookHeatFlow.isNotEmpty()) {
                         Row(
                             modifier = Modifier
                                 .weight(1f)
@@ -384,9 +408,7 @@ internal fun RecipeCookModeView(
                                 text = "${cookHeatFlow.joinToString(" → ")} · ${recipe.cookMinutes}m",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = t.accentPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = t.accentPrimary
                             )
                         }
                     } else {
@@ -424,11 +446,6 @@ internal fun RecipeCookModeView(
                 }
             }
 
-            val resumedIndex = remember(detailSessionId) {
-                if (timers.isNotEmpty() && activeIndex >= 0 &&
-                    SavedTimer.keyFor(recipe, recipe.steps[activeIndex].id) in timers
-                ) activeIndex + 1 else 0
-            }
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
             val url = remember(recipe.ragSource) { vm.sourceUrl(recipe) }
             val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
@@ -446,11 +463,12 @@ internal fun RecipeCookModeView(
                 val timerState = savedTimer ?: timerSeconds?.let { StepTimerState(it, it) }
                 val stepHeat = remember(step) { RecipeNormalizer.resolveStepHeat(step) }
 
+                val focusScroll = key(detailSessionId, step.id) { rememberScrollState() }
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(focusScroll)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -471,6 +489,7 @@ internal fun RecipeCookModeView(
                             } else ""
                             Text(
                                 text = "配料单（主料 ${mains.size}$missingTag）",
+                                modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = t.textPrimary
@@ -483,6 +502,10 @@ internal fun RecipeCookModeView(
                             )
                         }
                         if (ingredientsExpanded) {
+                            if (compact && cookHeatFlow.isNotEmpty()) {
+                                Text("${cookHeatFlow.joinToString(" → ")} · ${recipe.cookMinutes} 分钟",
+                                    style = MaterialTheme.typography.labelMedium, color = t.accentPrimary)
+                            }
                             if (mains.isNotEmpty()) {
                                 Text(
                                     mains.joinToString(" · ", transform = portions::ingredient),
@@ -535,7 +558,7 @@ internal fun RecipeCookModeView(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(
+                                if (!compact) Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(9.dp))
                                         .background(t.accentSoftBg)
@@ -576,7 +599,7 @@ internal fun RecipeCookModeView(
                                         tint = t.accentPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
-                                    Text(
+                                    if (!compact) Text(
                                         text = "朗读",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
@@ -656,6 +679,7 @@ internal fun RecipeCookModeView(
                                 timerState = timerState,
                                 savedTimer = savedTimer,
                                 timerMessage = timerMessage,
+                                reminder = reminders[timerKey],
                                 onToggle = {
                                     if (!timerState.running) ensureTimerNotificationPermission()
                                     vm.toggleStepTimer(recipe, step.id, timerSeconds)
@@ -670,8 +694,16 @@ internal fun RecipeCookModeView(
                     }
                 }
             } else {
+                // 第 0 项是配料卡。切换到全览或翻步后，让当前步骤出现在可见区域。
+                val overview = rememberLazyListState()
+                LaunchedEffect(detailSessionId, activeIndex) {
+                    val first = activeIndex == 0 && recipe.steps.firstOrNull()?.let {
+                        SavedTimer.keyFor(recipe, it.id) !in timers
+                    } != false
+                    overview.scrollToItem(if (first) 0 else activeIndex + 1)
+                }
                 LazyColumn(
-                    state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = resumedIndex),
+                    state = overview,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -736,7 +768,7 @@ internal fun RecipeCookModeView(
                                             .padding(horizontal = 8.dp, vertical = 3.dp)
                                     ) {
                                         Text(
-                                            text = "STEP ${idx + 1}",
+                                            text = if (compact) "${idx + 1}" else "STEP ${idx + 1}",
                                             fontFamily = FontFamily.Monospace,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
@@ -763,7 +795,10 @@ internal fun RecipeCookModeView(
                                             .border(1.dp, t.borderHairline, RoundedCornerShape(9.dp))
                                             .clickable(role = Role.Button) {
                                                 vm.selectStep(step.id)
-                                                speakStep(idx, step.title, resolvedHeat, step.instruction, step.tip)
+                                                // 切换步骤时会触发连读，避免同一次点按播放两遍。
+                                                if (!autoSpeak || step.id == activeStepId || ttsReady != true) {
+                                                    speakStep(idx, step.title, resolvedHeat, step.instruction, step.tip)
+                                                }
                                             }
                                             .padding(horizontal = 8.dp, vertical = 5.dp)
                                     ) {
@@ -777,7 +812,7 @@ internal fun RecipeCookModeView(
                                                 tint = t.accentPrimary,
                                                 modifier = Modifier.size(14.dp)
                                             )
-                                            Text(
+                                            if (!compact) Text(
                                                 text = "朗读",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = t.textSecondary
@@ -866,6 +901,7 @@ internal fun RecipeCookModeView(
                                     timerState = timerState,
                                     savedTimer = savedTimer,
                                     timerMessage = timerMessage,
+                                    reminder = reminders[timerKey],
                                     onToggle = {
                                         if (!timerState.running) ensureTimerNotificationPermission()
                                         vm.toggleStepTimer(recipe, step.id, timerSeconds)
@@ -896,14 +932,14 @@ internal fun RecipeCookModeView(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(horizontal = if (compact) 8.dp else 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val navBtnShape = RoundedCornerShape(14.dp)
                         Row(
                             modifier = Modifier
-                                .weight(0.85f)
+                                .weight(if (compact) 1f else 0.85f)
                                 .height(54.dp)
                                 .clip(navBtnShape)
                                 .background(if (isFirst) t.subtleSurface.copy(alpha = 0.45f) else t.subtleSurface, navBtnShape)
@@ -924,7 +960,7 @@ internal fun RecipeCookModeView(
 
                         Row(
                             modifier = Modifier
-                                .weight(0.95f)
+                                .weight(if (compact) 1f else 0.95f)
                                 .height(54.dp)
                                 .clip(navBtnShape)
                                 .background(t.accentSoftBg, navBtnShape)
@@ -933,13 +969,10 @@ internal fun RecipeCookModeView(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Default.AutoAwesome,
-                                contentDescription = null,
-                                tint = t.accentPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            if (!compact) {
+                                Icon(Icons.Default.AutoAwesome, null, Modifier.size(16.dp), tint = t.accentPrimary)
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
                             Text(
                                 text = "问主厨",
                                 style = MaterialTheme.typography.labelLarge,
@@ -969,31 +1002,27 @@ internal fun RecipeCookModeView(
     }
 
     if (showFinishDialog) {
-        val usedBasketItems = remember(recipe, basket) {
-            CookedInventoryMutations.findUsedBasketIngredients(recipe, basket)
+        val usedBasketItems = remember(recipe, basket, omitted) {
+            CookedInventoryMutations.findUsedBasketIngredients(recipe, basket.filterNot { it.id in omitted })
         }
         FinishCookingInventoryDialog(
             recipeTitle = recipe.title,
             usedItems = usedBasketItems,
             onDismiss = { showFinishDialog = false },
             onFinish = { consumeIds ->
-                if (consumeIds.isNotEmpty()) {
-                    vm.consumeIngredientsFromBasket(consumeIds)
-                }
+                vm.finishCooking(recipe, consumeIds)
                 showFinishDialog = false
                 vm.closeRecipeDetail()
             },
             onOpenShowcase = { consumeIds ->
-                if (consumeIds.isNotEmpty()) {
-                    vm.consumeIngredientsFromBasket(consumeIds)
-                }
+                // 先保留选择，保存作品失败或取消拍照时不改库存。
+                showcaseSelection = consumeIds.toList()
                 showFinishDialog = false
-                showShowcaseDialog = true
             }
         )
     }
 
-    if (showShowcaseDialog) {
+    showcaseSelection?.let { selected ->
         var error by remember { mutableStateOf("") }
         val busy by vm.galleryBusy.collectAsStateWithLifecycle()
         val gallery by vm.cookedDishes.collectAsStateWithLifecycle()
@@ -1003,7 +1032,7 @@ internal fun RecipeCookModeView(
             busy = busy,
             full = full,
             error = if (full) com.lingchu.aichef.data.CookedDishMutations.FULL_MESSAGE else error,
-            onDismiss = { if (!busy) showShowcaseDialog = false },
+            onDismiss = { if (!busy) showcaseSelection = null },
             onConfirm = { photoUri, rating, note ->
                 val capturedSessionId = detailSessionId
                 error = ""
@@ -1011,7 +1040,10 @@ internal fun RecipeCookModeView(
                     recipe = recipe, photoUri = photoUri, rating = rating, note = note,
                     onFailure = { error = it },
                     onComplete = {
-                        showShowcaseDialog = false
+                        if (vm.activeDetailSessionId.value == capturedSessionId) {
+                            vm.finishCooking(recipe, selected.toSet())
+                        }
+                        showcaseSelection = null
                         onDishSavedToShowcase(capturedSessionId)
                     }
                 )
@@ -1153,6 +1185,7 @@ private fun StepTimerPod(
     timerState: StepTimerState,
     savedTimer: StepTimerState?,
     timerMessage: String,
+    reminder: TimerReminder?,
     onToggle: () -> Unit,
     onReset: () -> Unit,
     onAdjust: (Int) -> Unit
@@ -1254,12 +1287,35 @@ private fun StepTimerPod(
             }
         }
 
-        if (timerState.running || timerMessage.isNotBlank()) {
-            Text(
-                timerMessage.ifBlank { "已同步通知栏倒计时，切后台或锁屏也会到点提醒。" },
-                style = MaterialTheme.typography.labelSmall,
-                color = t.textSecondary
-            )
+        if (timerMessage.isNotBlank()) {
+            Text(timerMessage, style = MaterialTheme.typography.labelSmall, color = t.textSecondary)
+        }
+        if (timerState.running && reminder != null) {
+            val context = LocalContext.current
+            val hint = when (reminder) {
+                TimerReminder.NOTIFICATIONS_OFF -> "通知未开启，请留在应用内计时。"
+                TimerReminder.IN_APP -> "后台提醒暂不可用，请留在应用内计时。"
+                TimerReminder.APPROXIMATE -> "锁屏或切到后台时，提醒可能延迟。"
+                TimerReminder.EXACT -> "已开启后台计时提醒。"
+                TimerReminder.FINISH_ONLY -> "倒数通知已关闭，仅保留结束提醒。"
+            }
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = t.textSecondary)
+            if (reminder == TimerReminder.APPROXIMATE || reminder == TimerReminder.NOTIFICATIONS_OFF) {
+                var unavailable by remember(reminder) { mutableStateOf(false) }
+                if (unavailable) {
+                    Text("请在系统设置中查看灵厨的提醒权限。", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    TextButton(
+                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        onClick = {
+                            runCatching { context.startActivity(CookingTimerNotifier.settingsIntent(context, reminder)) }
+                                .onFailure { unavailable = true }
+                        }
+                    ) {
+                        Text(if (reminder == TimerReminder.APPROXIMATE) "允许准时提醒" else "开启通知")
+                    }
+                }
+            }
         }
 
         FlowRow(
@@ -1305,8 +1361,8 @@ private fun FinishCookingInventoryDialog(
     onOpenShowcase: (Set<String>) -> Unit
 ) {
     val t = LingChuDesign.tokens
-    var selectedIds by remember(usedItems) {
-        mutableStateOf<Set<String>>(usedItems.mapTo(linkedSetOf()) { it.id })
+    var selectedIds by rememberSaveable(usedItems) {
+        mutableStateOf(usedItems.map { it.id })
     }
 
     AlertDialog(
@@ -1325,7 +1381,10 @@ private fun FinishCookingInventoryDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 if (usedItems.isNotEmpty()) {
                     Text(
                         text = "顺手清理用完的食材？（没用完的点一下取消）",
@@ -1357,7 +1416,7 @@ private fun FinishCookingInventoryDialog(
                 }
 
                 TextButton(
-                    onClick = { onOpenShowcase(selectedIds) },
+                    onClick = { onOpenShowcase(selectedIds.toSet()) },
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
                 ) {
                     Icon(
@@ -1372,7 +1431,7 @@ private fun FinishCookingInventoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onFinish(selectedIds) }) {
+            TextButton(onClick = { onFinish(selectedIds.toSet()) }) {
                 Text(
                     text = if (selectedIds.isNotEmpty()) "移出已用 (${selectedIds.size}) 并完成" else "完成跟做",
                     color = t.accentPrimary,
@@ -1381,7 +1440,7 @@ private fun FinishCookingInventoryDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { onFinish(emptySet()) }) {
+            TextButton(onClick = { if (usedItems.isEmpty()) onDismiss() else onFinish(emptySet()) }) {
                 Text(
                     text = if (usedItems.isNotEmpty()) "全部保留" else "取消",
                     color = t.textSecondary

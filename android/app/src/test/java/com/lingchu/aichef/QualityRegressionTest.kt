@@ -69,6 +69,21 @@ class QualityRegressionTest {
         assertEquals(chunks.toList(), chunks.guardAnswers(UserProfile()).toList())
     }
 
+    @Test fun answerLimitAndAnErrorAreTerminalForBothGateways() = runBlocking {
+        val exact = StreamEvent.Delta("菜".repeat(16_000))
+        val done = StreamEvent.Done("test")
+        for (user in listOf(null, profile)) {
+            assertEquals(listOf(exact, done), flowOf(exact, done).guardAnswers(user).toList())
+            val long = flowOf(exact, StreamEvent.Delta("。"), done).guardAnswers(user)
+            val first = long.toList()
+            assertTrue(first.last() is StreamEvent.Error)
+            assertTrue(first.none { it is StreamEvent.Done })
+            assertEquals(first, long.toList())
+            val error = StreamEvent.Error("中途断开")
+            assertEquals(listOf(error), flowOf(error, done).guardAnswers(user).toList())
+        }
+    }
+
     @Test fun restoredRetryUsesLatestProfileAndOriginalStep() {
         val msgs = listOf(ChatMessage("1","user","旧问题"), ChatMessage("2","assistant","旧答案"),
             ChatMessage("3","user","新问题",contextStepId = 3), ChatMessage("4","assistant","",wasStopped = true))

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 系统主题图标使用单色锅和蒸汽，主体留在自适应图标的安全区内。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M31,54 H77 V65 Q77,77 65,77 H43 Q31,77 31,65 Z M37,59 H41 V65 Q41,69 46,69 V73 Q37,73 37,65 Z M26,55 H31 V61 H26 A3,3 0,0 1,26 55 Z M77,55 H82 A3,3 0,0 1,82 61 H77 Z M29,50 Q31,43 49,42 V39 H59 V42 Q77,43 79,50 Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M40,37 C34,32 45,31 40,26 M54,33 C48,28 59,27 54,22 M68,37 C62,32 73,31 68,26" />
+</vector>

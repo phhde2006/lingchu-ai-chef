@@ -97,12 +97,27 @@ object MealRules {
             rules.proteinFoods.any { it in key }
         }
 
-    fun arrange(choices: List<Recipe>, mode: MealComboMode, limit: Int = 3): List<Recipe> {
+    // 只打破离线推荐的平局，不改主料、偏好、耗时排序。夜间不做时段推断。
+    private fun suitsMeal(recipe: Recipe, localHour: Int?): Boolean = when (localHour ?: -1) {
+        in 5..9 -> breakfast.containsMatchIn(recipe.title)
+        in 10..15 -> lunch.containsMatchIn(recipe.title)
+        in 16..21 -> isSoup(recipe) || dinner.containsMatchIn(recipe.title)
+        else -> false
+    }
+
+    private val breakfast = Regex("粥$|饼$|吐司|三明治|蒸蛋|蛋羹$|馒头|包子|豆浆")
+    private val lunch = Regex("炒|盖饭$|拌饭$|盖浇|焖饭$|拌面$")
+    private val dinner = Regex("炖|红烧|清蒸|焖|砂锅|煲$")
+
+    fun arrange(
+        choices: List<Recipe>, mode: MealComboMode, limit: Int = 3, localHour: Int? = null
+    ): List<Recipe> {
         val ranked = choices.sortedWith(
             compareByDescending<Recipe> { it.matchPercent }
                 .thenByDescending { it.primaryCount }
                 .thenByDescending { it.preferenceMatch.isNotBlank() }
                 .thenBy { it.cookMinutes }
+                .thenByDescending { suitsMeal(it, localHour) }
         )
         return selectRoles(ranked, mode, limit)
     }

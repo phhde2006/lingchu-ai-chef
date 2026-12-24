@@ -1,12 +1,31 @@
 package com.lingchu.aichef.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.transformWhile
+
+/** 先限制未分句的内容，再限制替换提示后的正文。超限和错误都是终态，不能被随后到达的完成帧覆盖。 */
+private fun Flow<StreamEvent>.limitAnswer(): Flow<StreamEvent> = flow {
+    var remaining = ChatPolicy.MAX_ANSWER_CHARS
+    emitAll(this@limitAnswer.transformWhile { event ->
+        if (event is StreamEvent.Delta) {
+            if (event.text.length > remaining) {
+                emit(StreamEvent.Error("回答过长，未完整接收，请精简问题后重试"))
+                return@transformWhile false
+            }
+            remaining -= event.text.length
+        }
+        emit(event)
+        event is StreamEvent.Delta
+    })
+}
 
 /** 双模式共用，在内容进入消息列表和历史之前核对完整句子。 */
 fun Flow<StreamEvent>.guardAnswers(profile: UserProfile?): Flow<StreamEvent> {
     val terms = profile?.let { it.allergens + it.excludedFoods }.orEmpty()
-    if (terms.isEmpty()) return this
+    val bounded = limitAnswer()
+    if (terms.isEmpty()) return bounded
     return flow {
         val blocked = SafetyFilter.matcher(terms)
         val pending = StringBuilder()
@@ -21,7 +40,7 @@ fun Flow<StreamEvent>.guardAnswers(profile: UserProfile?): Flow<StreamEvent> {
             }
             return StreamEvent.Delta(safe)
         }
-        collect { event ->
+        bounded.collect { event ->
             when (event) {
                 is StreamEvent.Delta -> for (char in event.text) {
                     pending.append(char)
@@ -33,10 +52,12 @@ fun Flow<StreamEvent>.guardAnswers(profile: UserProfile?): Flow<StreamEvent> {
                 }
             }
         }
-    }
+    }.limitAnswer()
 }
 
 object ChatPolicy {
+    const val MAX_ANSWER_CHARS = 16_000
+
     fun questions(recipe: Recipe?, stepId: Int?): List<String> {
         if (recipe == null) return listOf(
             "厨房常用调味料怎么替换？", "锅温太高该怎么处理？", "怎样判断食材已经熟透？", "家常菜怎么少用油？"

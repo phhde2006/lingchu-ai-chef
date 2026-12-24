@@ -66,6 +66,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +78,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lingchu.aichef.R
 import com.lingchu.aichef.ui.theme.LingChuDesign
+
+/** 空间紧张时先省装饰和横向留白，保留可读的操作名称。 */
+@Composable
+internal fun needsCompactControls(): Boolean =
+    LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale > 1.2f
 
 /** 21st.dev 标志性顶部环境微光画布，营造层次感而不干扰文字对比度 */
 @Composable
@@ -187,6 +194,7 @@ fun GradientPrimaryButton(
     cornerRadius: Dp = 16.dp
 ) {
     val t = LingChuDesign.tokens
+    val compact = needsCompactControls()
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -198,7 +206,7 @@ fun GradientPrimaryButton(
 
     Box(
         modifier = modifier
-            .height(height)
+            .heightIn(min = height)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -227,14 +235,14 @@ fun GradientPrimaryButton(
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = if (compact) 6.dp else 18.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            if (icon != null) {
+            if (icon != null && !compact) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
@@ -245,11 +253,10 @@ fun GradientPrimaryButton(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (enabled) Color.White else t.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }

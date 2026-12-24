@@ -265,6 +265,26 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
+    /** 购物行和食材篮一起提交。返回 null 说明清单空间不足，未写入任何改动。 */
+    internal suspend fun commitPurchase(
+        basket: List<PersistedIngredient>,
+        displayed: List<ShoppingItem>,
+        undo: PurchasedTransfer?
+    ): PurchasedTransfer? {
+        var result: PurchasedTransfer? = null
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.SHOPPING_LIST_JSON]?.let { json.decodeFromString<List<ShoppingItem>>(it) }.orEmpty()
+            val transfer = undo ?: PurchasedTransfer.plan(basket, current, displayed)
+            val nextList = if (undo != null) undo.restoreList(current) ?: return@edit
+                else current - transfer.purchased.toSet()
+            val nextBasket = undo?.undoBasket(basket) ?: transfer.addTo(basket)
+            prefs[Keys.PANTRY_JSON] = json.encodeToString(nextBasket)
+            prefs[Keys.SHOPPING_LIST_JSON] = json.encodeToString(nextList)
+            result = transfer
+        }
+        return result
+    }
+
     suspend fun updateShoppingListAtomic(transform: (List<ShoppingItem>) -> List<ShoppingItem>) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.SHOPPING_LIST_JSON]?.let { raw ->

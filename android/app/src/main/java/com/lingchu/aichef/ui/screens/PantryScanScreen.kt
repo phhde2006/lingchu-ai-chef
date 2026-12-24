@@ -88,6 +88,7 @@ import com.lingchu.aichef.data.PantryCatalog
 import com.lingchu.aichef.data.PantryFood
 import com.lingchu.aichef.data.RecommendationLimits
 import com.lingchu.aichef.ui.components.BentoCard
+import com.lingchu.aichef.ui.components.needsCompactControls
 import com.lingchu.aichef.ui.EditableIngredient
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.ui.theme.AppThemeMode
@@ -109,6 +110,8 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
     val mealSize = ingredients.count { it.id !in omitted }
     val mealLimit = RecommendationLimits.INGREDIENTS
+    val separateBasketActions = needsCompactControls() && ingredients.size >= 2
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
     var manualPickMode by rememberSaveable { mutableStateOf(false) }
     val selecting = manualPickMode || ingredients.size > mealLimit || omitted.isNotEmpty()
     val selectedNames = remember(ingredients) { ingredients.mapTo(hashSetOf()) { PantryCatalog.identity(it.name) } }
@@ -223,8 +226,10 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
             }
             item(key = "basket") {
+                val basketTitle = "食材篮（${ingredients.size}）"
+                if (separateBasketActions) PantrySectionTitle(basketTitle)
                 Row(Modifier.fillMaxWidth().heightIn(min = 42.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PantrySectionTitle("食材篮（${ingredients.size}）", Modifier.weight(1f))
+                    if (!separateBasketActions) PantrySectionTitle(basketTitle, Modifier.weight(1f))
                     if (ingredients.size >= 2) {
                         Row(
                             Modifier.clip(RoundedCornerShape(12.dp))
@@ -246,16 +251,12 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
                                 fontSize = 13.5.sp
                             )
                         }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(if (separateBasketActions) Modifier.weight(1f) else Modifier.width(4.dp))
                     }
                     if (ingredients.isNotEmpty()) {
                         Row(
                             Modifier.clip(RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) {
-                                    vm.clearIngredients()
-                                    manualPickMode = false
-                                    hint = null
-                                }
+                                .clickable(role = Role.Button) { confirmClear = true }
                                 .heightIn(min = 42.dp).padding(horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -305,6 +306,22 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
         }
     }
 
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false }, containerColor = c.paper,
+            title = { Text("清空食材篮？", color = c.ink, fontWeight = FontWeight.Bold) },
+            text = { Text("将移除篮里的全部 ${ingredients.size} 种食材，包括今晚不用的食材。", color = c.ink) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.clearIngredients()
+                    manualPickMode = false
+                    hint = null
+                    confirmClear = false
+                }) { Text("清空", color = c.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消", color = c.muted) } }
+        )
+    }
     if (showCatalog) {
         PantryCatalogScreen(name, selectedNames, ::toggle) { showCatalog = false }
     }

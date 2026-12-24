@@ -182,6 +182,14 @@ class LingChuCoreUnitTest {
             EndpointValidator.parseAndValidateLocalBackend("http://example.com:18790")
         }
         assertThrows(IllegalArgumentException::class.java) {
+            EndpointValidator.parseAndValidateLocalBackend("http://192.168.31.8:18790", debug = false)
+        }
+        assertEquals("http://127.0.0.1:18790/", EndpointValidator.parseAndValidateLocalBackend(
+            "http://127.0.0.1:18790", debug = false).toString())
+        assertThrows(IllegalArgumentException::class.java) {
+            EndpointValidator.parseAndValidateDirectApi("http://192.168.31.8:18790")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
             EndpointValidator.parseAndValidateDirectApi("http://api.openai.com/v1")
         }
         assertThrows(IllegalArgumentException::class.java) {

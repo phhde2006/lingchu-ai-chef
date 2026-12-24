@@ -495,13 +495,7 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
         // 3. 高级：AI 服务配置（一次配好后默认折叠，日常不打扰家人）
         item {
             val modeSummary = if (draft.mode == ConnectionMode.DIRECT_API) "API 直连" else "本地后端"
-            val statusLabel = when {
-                health.checking -> "检测中"
-                health.modelVerified -> "已就绪"
-                health.connected == true -> "已连接"
-                health.connected == false -> "未连接"
-                else -> "未配置"
-            }
+            val statusLabel = health.labelFor(draft)
             BentoCard(
                 borderColor = if (gatewayExpanded && health.connected == true) t.emerald.copy(alpha = 0.4f) else t.borderStrong,
                 verticalArrangement = Arrangement.spacedBy(12.dp)

@@ -1,0 +1,46 @@
+name: 灵厨回归
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Python 回归与图库覆盖率
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.12"
+      - name: 检查锁文件并运行离线测试
+        working-directory: backend
+        run: |
+          uv lock --check
+          uv run --frozen pytest -q
+      - name: 校验图库
+        run: python3 scripts/pantry_coverage.py
+
+  android:
+    name: Android 单测、Debug 构建与 Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: 运行 Android 离线回归
+        working-directory: android
+        run: bash ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug

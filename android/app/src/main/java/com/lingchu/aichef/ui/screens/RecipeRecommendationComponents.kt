@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -74,6 +72,7 @@ import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
 import com.lingchu.aichef.ui.components.GradientPrimaryButton
 import com.lingchu.aichef.ui.components.ShimmerBlock
+import com.lingchu.aichef.ui.components.needsCompactControls
 import com.lingchu.aichef.ui.theme.LingChuDesign
 
 @Composable
@@ -97,6 +96,7 @@ internal fun RecipeSkeletonCard() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RecommendationControls(
     ai: Boolean,
@@ -109,6 +109,7 @@ internal fun RecommendationControls(
     onSwitchRoute: (MealRoute) -> Unit
 ) {
     val t = LingChuDesign.tokens
+    val compact = needsCompactControls()
     if (!ai) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -116,7 +117,7 @@ internal fun RecommendationControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "按 $ingredientCount 种食材匹配",
+                text = if (compact) "${ingredientCount} 种食材" else "按 $ingredientCount 种食材匹配",
                 color = t.textSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f)
@@ -133,7 +134,7 @@ internal fun RecommendationControls(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, tint = t.textPrimary, modifier = Modifier.size(14.dp))
+                    if (!compact) Icon(Icons.Default.Refresh, contentDescription = null, tint = t.textPrimary, modifier = Modifier.size(14.dp))
                     Text("换一批", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = t.textPrimary)
                 }
             }
@@ -148,7 +149,7 @@ internal fun RecommendationControls(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = t.accentPrimary, modifier = Modifier.size(14.dp))
+                if (!compact) Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = t.accentPrimary, modifier = Modifier.size(14.dp))
                 Text("AI 定制", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = t.accentPrimary)
             }
         }
@@ -176,7 +177,7 @@ internal fun RecommendationControls(
                     modifier = Modifier.size(15.dp)
                 )
                 Text(
-                    text = "AI 定制 · $ingredientCount 种食材",
+                    text = if (compact) "AI 定制" else "AI 定制 · $ingredientCount 种食材",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = t.textPrimary
@@ -194,11 +195,12 @@ internal fun RecommendationControls(
             )
         }
 
-        // 横向餐桌组合胶囊（紧凑一行，不堆砌副标题）
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        // 窄屏或大字号下换行，各种组合都能直接看到。
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            items(MealComboMode.entries) { mode ->
+            MealComboMode.entries.forEach { mode ->
                 val selected = mode == selectedMode
                 val pillShape = RoundedCornerShape(10.dp)
                 Box(
@@ -506,6 +508,7 @@ internal fun RecipeBentoCard(
     val t = LingChuDesign.tokens
     val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
     val allowed = profileReady && conflictRestrictions.isEmpty()
+    val compact = needsCompactControls()
     var addedMissingFeedback by remember(recipe.id) { mutableStateOf(false) }
     val realMissing = remember(recipe.title, recipe.missingIngredients) {
         recipe.missingIngredients.filterNot(recipe::isSeasoning)
@@ -536,7 +539,7 @@ internal fun RecipeBentoCard(
             }
         }
 
-        // Keep the full width of the title available on small screens.
+        // 窄屏优先为完整菜名留出宽度。
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -547,7 +550,7 @@ internal fun RecipeBentoCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
+                if (!compact) Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (rank == 1) t.accentSoftBg else t.subtleSurface)
@@ -728,9 +731,7 @@ internal fun RecipeBentoCard(
                     text = "火候节奏：${heatFlow.joinToString(" → ")}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = t.accentPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = t.accentPrimary
                 )
             }
         }
@@ -900,7 +901,7 @@ internal fun RecipeBentoCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (isInCombo) "已选" else "加入组合",
+                        text = if (isInCombo) "已选" else if (compact) "组合" else "加入组合",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = if (isInCombo) t.emerald else t.textPrimary
@@ -935,7 +936,7 @@ private fun StatMiniCell(
             .clip(shape)
             .background(t.subtleSurface, shape)
             .border(1.dp, t.borderHairline, shape)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = if (needsCompactControls()) 5.dp else 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Row(
@@ -949,8 +950,7 @@ private fun StatMiniCell(
             text = value,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = t.textPrimary,
-            maxLines = 1
+            color = t.textPrimary
         )
     }
 }

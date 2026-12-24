@@ -30,6 +30,13 @@ internal data class DishSearchState(
 ) {
     val busy get() = searching || suggesting || pending.isNotEmpty()
     val emptyBasket get() = local?.request?.ingredients.isNullOrEmpty()
+
+    // 输入期间始终先查本地。已有候选时只重试单道菜，避免重复请求整批。
+    val canSubmit: Boolean get() = text.isNotBlank() && !suggesting && pending.isEmpty() &&
+        ideas.isEmpty() && generated.isEmpty() && local?.run {
+            !conflict && !exactCard && request.query.isNotBlank() &&
+                request.ingredients.size <= 40 && request.profile.excludedFoods.size <= 50
+        } != false
 }
 
 /** All state transitions happen on the ViewModel scope. Editing cancels both HTTP stages. */
@@ -58,8 +65,7 @@ internal class DishSearchController(
 
     fun submit() {
         val old = current.value
-        if (old.text.isBlank() || old.suggesting || old.pending.isNotEmpty()) return
-        if (old.generated.isNotEmpty()) return
+        if (!old.canSubmit) return
         run(old.text, old.useAi, submit = true)
     }
 

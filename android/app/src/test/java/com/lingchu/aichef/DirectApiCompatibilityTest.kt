@@ -160,6 +160,31 @@ class DirectApiCompatibilityTest {
         assertEquals(3, calls.size)
     }
 
+    @Test fun finalResponseMustNotTurnAnInterruptedAnswerIntoSuccess() {
+        val delta = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"先备菜\"}\n\n"
+        for (status in listOf("failed", "cancelled", "incomplete")) {
+            val last = "event: response.completed\ndata: {\"response\":{\"status\":\"$status\"}}\n\n"
+            exercise("/custom/responses", reply = { _, _ -> 200 to delta + last }) { api ->
+                val events = api.streamChefAsk(ChefAskRequest("怎么做")).toList()
+                assertEquals("先备菜", events.filterIsInstance<StreamEvent.Delta>().single().text)
+                assertTrue(status, events.last() is StreamEvent.Error)
+                assertFalse(events.any { it is StreamEvent.Done })
+            }
+        }
+        assertEquals(3, calls.size)
+    }
+
+    @Test fun completedResponseCanSupplyMissingSuffixWithoutDuplicatingDeltas() =
+        exercise("/custom/responses", reply = { _, _ ->
+            200 to "data: {\"type\":\"response.output_text.delta\",\"delta\":\"先备菜\"}\n\n" +
+                "event: response.completed\ndata: {\"response\":{\"status\":\"completed\",\"output_text\":\"先备菜，再开火。\"}}\n\n"
+        }) { api ->
+            val events = api.streamChefAsk(ChefAskRequest("怎么做")).toList()
+            assertEquals("先备菜，再开火。", events.filterIsInstance<StreamEvent.Delta>().joinToString("") { it.text })
+            assertTrue(events.last() is StreamEvent.Done)
+            assertEquals(1, calls.size)
+        }
+
     @Test fun combinedCompatibilityErrorsOnlyAdjustEachParameterOnce() {
         exercise("/chat/completions", reply = { _, payload ->
             when {

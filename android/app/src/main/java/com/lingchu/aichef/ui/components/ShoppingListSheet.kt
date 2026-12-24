@@ -29,7 +29,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,13 +108,27 @@ private fun ShoppingListContent(
     val items by vm.shoppingList.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
 
-    var newItemName by remember { mutableStateOf("") }
-    var lastTransfer by remember { mutableStateOf<MainViewModel.PurchasedTransferResult?>(null) }
-    var transferNotice by remember { mutableStateOf("") }
+    var newItemName by rememberSaveable { mutableStateOf("") }
+    val purchase by vm.purchaseNotice.collectAsStateWithLifecycle()
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
     var copiedNotice by remember { mutableStateOf(false) }
 
     val uncheckedCount = items.count { !it.checked }
     val checkedCount = items.size - uncheckedCount
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("清空买菜清单？") },
+            text = { Text("待买和已购共 ${items.size} 项，食材篮里的食材会保留。") },
+            confirmButton = {
+                TextButton(onClick = { confirmClear = false; vm.clearAllShoppingItems() }) {
+                    Text("清空", color = t.danger)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } }
+        )
+    }
 
     Column(
         modifier = modifier,
@@ -149,38 +166,17 @@ private fun ShoppingListContent(
                 }
 
                 if (items.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (checkedCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(t.subtleSurface)
-                                    .border(1.dp, t.borderHairline, RoundedCornerShape(10.dp))
-                                    .clickable(role = Role.Button) { vm.clearCheckedShoppingItems() }
-                                    .padding(horizontal = 10.dp, vertical = 7.dp)
-                            ) {
-                                Text(
-                                    text = "清已购",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = t.textSecondary
-                                )
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(t.dangerSoftBg)
-                                .border(1.dp, t.danger.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                                .clickable(role = Role.Button) { vm.clearAllShoppingItems() }
-                                .padding(horizontal = 9.dp, vertical = 7.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.DeleteSweep,
-                                contentDescription = "清空清单",
-                                tint = t.danger,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(t.dangerSoftBg)
+                            .border(1.dp, t.danger.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button, enabled = !purchase.busy) { confirmClear = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.DeleteSweep, contentDescription = "清空清单", tint = t.danger,
+                            modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -221,23 +217,16 @@ private fun ShoppingListContent(
 
             if (checkedCount > 0) {
                 GradientPrimaryButton(
-                    text = "买齐 $checkedCount 项，一键入食材篮",
+                    text = "已购 ${checkedCount} 项入篮",
                     icon = Icons.Default.Check,
-                    onClick = {
-                        val result = vm.transferPurchasedToBasket()
-                        lastTransfer = result
-                        transferNotice = if (result.addedCount > 0) {
-                            "已入食材篮 ${result.addedCount} 种并清理已购项"
-                        } else {
-                            "已清理已购项（食材篮均已包含）"
-                        }
-                    },
+                    onClick = vm::transferPurchasedToBasket,
+                    enabled = !purchase.busy,
                     modifier = Modifier.fillMaxWidth(),
-                    height = 46.dp,
+                    height = 48.dp,
                     cornerRadius = 14.dp
                 )
             }
-            if (transferNotice.isNotBlank()) {
+            if (purchase.message.isNotBlank()) {
                 val bannerShape = RoundedCornerShape(12.dp)
                 Row(
                     modifier = Modifier
@@ -250,17 +239,13 @@ private fun ShoppingListContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = transferNotice,
+                        text = purchase.message,
                         style = MaterialTheme.typography.bodySmall,
                         color = t.emerald,
                         modifier = Modifier.weight(1f)
                     )
-                    if (lastTransfer != null) {
-                        androidx.compose.material3.TextButton(onClick = {
-                            lastTransfer?.let(vm::undoTransferPurchased)
-                            lastTransfer = null
-                            transferNotice = ""
-                        }) {
+                    if (purchase.canUndo) {
+                        TextButton(onClick = vm::undoTransferPurchased, enabled = !purchase.busy) {
                             Text("撤销", color = t.accentPrimary, fontWeight = FontWeight.Bold)
                         }
                     }

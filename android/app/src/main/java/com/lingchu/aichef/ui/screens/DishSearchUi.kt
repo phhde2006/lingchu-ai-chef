@@ -20,7 +20,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lingchu.aichef.data.*
-import com.lingchu.aichef.ui.AppTab
 import com.lingchu.aichef.ui.DishSearchController
 import com.lingchu.aichef.ui.DishSearchState
 import com.lingchu.aichef.ui.MainViewModel
@@ -31,7 +30,13 @@ import com.lingchu.aichef.ui.theme.LingChuDesign
 internal fun DishSearchBar(state: DishSearchState, search: DishSearchController) {
     val t = LingChuDesign.tokens
     val focus = LocalFocusManager.current
-    val submit = { focus.clearFocus(); search.submit() }
+    val submit = {
+        focus.clearFocus()
+        if (state.canSubmit) {
+            if (!state.useAi) search.toggleAi()
+            search.submit()
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = state.text, onValueChange = search::edit,
@@ -56,11 +61,11 @@ internal fun DishSearchBar(state: DishSearchState, search: DishSearchController)
             keyboardActions = KeyboardActions(onSearch = { submit() }),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
         )
-        if (state.text.isNotBlank()) {
-            Button(onClick = submit, enabled = !state.suggesting && state.pending.isEmpty(),
+        if (state.canSubmit) {
+            Button(onClick = submit,
                 shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = t.accentPrimary)
-            ) { Text("搜索", fontWeight = FontWeight.Bold) }
+            ) { Text("AI 搜索", fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -80,7 +85,7 @@ internal fun LazyListScope.dishSearchResults(state: DishSearchState, vm: MainVie
                 state.pending.isNotEmpty() -> "正在补全菜谱，已有的菜可以先做"
                 state.message.isNotEmpty() -> state.message
                 cards.isEmpty() && state.ideas.isEmpty() && refs.isEmpty() ->
-                    if (state.useAi) "本地没找到，点搜索让 AI 试试" else "本地没找到，试试换个词"
+                    if (state.useAi) "本地没找到，可以试试 AI 搜索" else "本地没找到，试试换个词"
                 else -> listOfNotNull(
                     if (cards.isNotEmpty()) "本地 " + cards.size + " 道" else null,
                     if (state.generated.isNotEmpty()) "AI 补充 " + state.generated.size + " 道" else null,
@@ -90,18 +95,6 @@ internal fun LazyListScope.dishSearchResults(state: DishSearchState, vm: MainVie
             if (state.busy) CircularProgressIndicator(Modifier.size(16.dp), color = t.accentPrimary, strokeWidth = 2.dp)
             Text(label, color = if (state.error) t.amber else t.textSecondary,
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            if (state.error) {
-                TextButton(onClick = { vm.selectTab(AppTab.SETTINGS) }) {
-                    Text("去配置", color = t.accentPrimary)
-                }
-            } else if (!state.busy) {
-                TextButton(onClick = {
-                    if (!state.useAi) vm.dishSearch.toggleAi()
-                    vm.dishSearch.submit()
-                }) {
-                    Text(if (state.useAi) "AI 再找" else "AI 补充", color = t.accentPrimary)
-                }
-            }
         }
     }
     fun LazyListScope.localRows(list: List<Recipe>) {

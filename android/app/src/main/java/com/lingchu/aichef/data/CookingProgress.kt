@@ -17,6 +17,9 @@ data class SavedTimer(
 ) {
     val key: String get() = keyFor(recipe, stepId)
 
+    // 收藏可能改变菜谱 ID，生成的另一道菜也可能复用原 ID。按计时键判断本次跟做。
+    fun belongsTo(dish: Recipe): Boolean = key == keyFor(dish, stepId)
+
     fun canResume(bootNow: Int): Boolean = deadlineMs != null && boot >= 0 && boot == bootNow
 
     fun left(nowMs: Long, bootNow: Int): Long {

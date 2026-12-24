@@ -321,29 +321,56 @@ class SolClient:
                     data_parts: list[str] = []
                     completed_seen = False
                     total_chars = 0
+                    chunks: list[str] = []
+                    frame_size = 0
 
                     def _handle_frame(ev: str, raw_data: str) -> str | None:
-                        nonlocal completed_seen
-                        if not raw_data:
+                        nonlocal completed_seen, total_chars
+                        if not raw_data or raw_data == "[DONE]" or ev == "ping":
                             return None
                         try:
                             obj = json.loads(raw_data)
-                        except ValueError:
-                            return None
-                        if not isinstance(obj, dict):
-                            return None
+                        except ValueError as exc:
+                            raise ServiceError(502, "invalid_upstream_stream", "回答数据不完整，请重试。", True) from exc
+                        if not isinstance(obj, dict) or obj.get("error") is not None:
+                            raise ServiceError(502, "upstream_stream_failed", "回答生成中断，请重试。", True)
                         ev_type = obj.get("type") or ev
+                        piece = ""
                         if ev_type == "response.output_text.delta":
-                            delta = obj.get("delta")
-                            if isinstance(delta, str) and delta:
-                                return delta
+                            piece = obj.get("delta")
+                            if not isinstance(piece, str):
+                                raise ServiceError(502, "invalid_upstream_stream", "回答数据不完整，请重试。", True)
                         elif ev_type == "response.completed":
+                            response = obj.get("response", obj)
+                            if (not isinstance(response, dict) or response.get("error") is not None
+                                    or response.get("status", "completed") != "completed"):
+                                raise ServiceError(502, "stream_incomplete", "模型没有完成回答，请重试。", True)
+                            received = "".join(chunks).lstrip()
+                            if "output_text" in response or "output" in response:
+                                final = response.get("output_text")
+                                if not isinstance(final, str) or not final.strip():
+                                    final = extract_output_text(response)
+                                final = final.strip()
+                                if final == received.rstrip():
+                                    pass
+                                elif final.startswith(received):
+                                    piece = final[len(received):]
+                                else:
+                                    raise ServiceError(502, "stream_incomplete", "模型返回的正文前后不一致，请重试。", True)
+                            if not received and not piece:
+                                raise ServiceError(502, "invalid_model_output", "主厨未返回有效回答。", True)
                             completed_seen = True
                         elif ev_type == "response.incomplete":
                             raise ServiceError(502, "stream_incomplete", "模型输出因长度或策略未完整结束。", True)
-                        elif ev_type in ("response.failed", "error"):
+                        elif ev_type in ("response.failed", "response.cancelled", "error"):
                             raise ServiceError(502, "upstream_stream_failed", "回答生成中断，请重试。", True)
-                        return None
+                        if not piece:
+                            return None
+                        total_chars += len(piece)
+                        if total_chars > 32_000:
+                            raise ServiceError(502, "upstream_response_too_large", "回答长度超出上限。", False)
+                        chunks.append(piece)
+                        return piece
 
                     try:
                         async with asyncio.timeout(TOTAL_REQUEST_TIMEOUT_SECONDS):
@@ -354,10 +381,8 @@ class SolClient:
                                         piece = _handle_frame(event_name, "\n".join(data_parts))
                                         event_name = ""
                                         data_parts = []
+                                        frame_size = 0
                                         if piece:
-                                            total_chars += len(piece)
-                                            if total_chars > 32_000:
-                                                raise ServiceError(502, "upstream_response_too_large", "回答长度超出上限。", False)
                                             yield piece
                                         if completed_seen:
                                             return
@@ -370,6 +395,9 @@ class SolClient:
                                     val = line[5:]
                                     if val.startswith(" "):
                                         val = val[1:]
+                                    frame_size += len(val.encode("utf-8")) + 1
+                                    if frame_size > MAX_UPSTREAM_RESPONSE_BYTES:
+                                        raise ServiceError(502, "upstream_response_too_large", "回答数据包超出上限。", False)
                                     data_parts.append(val)
                             if data_parts or event_name:
                                 piece = _handle_frame(event_name, "\n".join(data_parts))
