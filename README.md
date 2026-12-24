@@ -8,9 +8,11 @@
 
 **灵厨 (LingChu)** 是一款基于 **Kotlin + Jetpack Compose (Material 3)** 与 **Python FastAPI** 双模架构的家庭厨房助手。
 
-**[下载灵厨 v1.5.0 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk)（versionCode 10）**。打开识材页，点选鸡蛋和西红柿，选择「推荐菜品」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
+**[下载灵厨 v1.5.0 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk)（versionCode 10）**。打开识材页，点选鸡蛋和西红柿，点击「看看能做什么」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
 
-[最新交接与验证](HANDOFF.md) · [合并时验证](docs/verification-1.5-local.md) · [已有正式版本](https://github.com/phhde2006/lingchu-ai-chef/releases) · [更新日志](CHANGELOG.md) · [原开发版验证](docs/verification-1.5.md)
+> **注**：当前 `main` 分支已完成家庭日用体验重构（统一暖米纸青绿/松绿主题、四栏贴底导航「食材 / 做菜 / 买菜 / 我的」、22sp 灶台专注步与后台通知倒计时），尚未打包新 Release，上方下载链接仍对应已发布的 `v1.5.0` 安装包。
+
+[最新交接与验证](HANDOFF.md) · [项目背景](PROJECT_CONTEXT.md) · [任务清单](TODO.md) · [合并时验证](docs/verification-1.5-local.md) · [已有正式版本](https://github.com/phhde2006/lingchu-ai-chef/releases) · [更新日志](CHANGELOG.md) · [原开发版验证](docs/verification-1.5.md)
 
 ## 识材首页
 

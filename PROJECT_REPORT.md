@@ -17,10 +17,11 @@
 ```mermaid
 flowchart TD
     subgraph Android客户端["Android 客户端 (Kotlin + Jetpack Compose / Material 3)"]
-        UI_Tabs["四大主页面<br/>PantryScanScreen / RecipesScreen / ChefChatScreen / ProfileSettingsScreen"]
-        UI_Recipes["食谱模块化组件<br/>RecipeRecommendationComponents / RecipeCookModeView / RecipeTasteAndShowcaseComponents"]
-        UI_Dock["MainActivity & ShoppingListSheet<br/>胶囊底栏与全局买菜清单抽屉"]
-        VM["MainViewModel<br/>状态机 · 毫秒级计时器 · 配置草稿 · 详情会话守卫"]
+        UI_Tabs["四大一级页与浮层<br/>食材(PantryScanScreen) / 做菜(RecipesScreen) / 买菜(ShoppingTabScreen) / 我的(ProfileSettingsScreen)"]
+        UI_Recipes["食谱与灶台模块<br/>RecipeRecommendationComponents / RecipeCookModeView(22sp专注步+清库存) / RecipeTasteAndShowcaseComponents"]
+        UI_Dock["MainActivity & AI主厨浮层<br/>稳固四栏贴底导航 · 全站上下文 ChefChatScreen 浮层"]
+        VM["MainViewModel<br/>状态机 · 毫秒级计时器 · 买菜一键入篮撤销 · 配置草稿 · 详情会话守卫"]
+        Timer["CookingTimerNotifier & AlarmReceiver<br/>Chronometer 常驻通知 · AlarmManager 后台/锁屏闹铃"]
         Prefs["PreferencesRepository & CredentialStore<br/>DataStore 原子持久化 · Android Keystore 硬件加密"]
         Safety_K["SafetyFilter & RecipeNormalizer<br/>NFKC 规范化 · 过敏原/忌口硬拦截 · 火候/计时清洗"]
         RAG_K["RecipeRagEngine & TasteProfileAnalyzer<br/>610 条检索参考 · 272 道跟做 · 爱吃口味画像"]
@@ -42,6 +43,7 @@ flowchart TD
     UI_Tabs --> VM
     UI_Tabs --> UI_Recipes
     UI_Dock --> VM
+    VM --> Timer
     VM --> Prefs
     VM --> Safety_K
     VM --> RAG_K
@@ -67,16 +69,17 @@ flowchart TD
 ### 2.1 Android 客户端 (`android/app/src/main/java/com/lingchu/aichef/`)
 | 文件路径 | 核心职责 |
 | :--- | :--- |
-| `MainActivity.kt` | 应用主入口，承载 21st.dev 渐变网格背景、深浅主题适配、悬浮胶囊底栏与全局买菜清单弹窗调度。 |
-| `ui/MainViewModel.kt` | 全局状态中心：管理食材清单、推荐流、毫秒级精度步骤倒计时（`StepTimerLogic`）、TTS 提示音/振动、连接配置草稿（`ConnectionConfigDraft`）、详情会话 ID 守卫（`activeDetailSessionId`）及多会话问答状态机。 |
+| `MainActivity.kt` | 应用主入口，承载统一暖纸/松木视觉主题、稳固四栏贴底导航（`食材 / 做菜 / 买菜 / 我的`）与全站按需弹出的 AI 主厨上下文浮层。 |
+| `ui/MainViewModel.kt` | 全局状态中心：管理食材清单、随时挑今晚用、推荐流、毫秒级精度步骤倒计时（`StepTimerLogic` + `CookingTimerNotifier` 后台通知保活）、买菜清单一键入篮与撤销（`transferPurchasedToBasket`）、出锅 1 秒清库存（`CookedInventoryMutations`）、连接配置草稿与多会话问答状态机。 |
 | `ui/screens/PantryScanScreen.kt` | 拍照/选图识材页面，支持图片压缩上传、手动增删改食材、快速勾选常见备菜及触发菜谱生成。 |
 | `ui/screens/RecipesScreen.kt` | 食谱主入口，协调「推荐 / 爱吃 / 展柜」三段式切换，并绑定详情页会话 ID 防止异步回调误关新页面。 |
 | `ui/screens/RecipeRecommendationComponents.kt` | 荐菜列表核心卡片组件：餐桌组合模式选择与换菜卡、已选餐桌汇总卡（`MealComboTrayCard`）、火候徽章（`HeatLevelBadge`）、单菜 Bento 卡（`RecipeBentoCard`）及骨架屏。 |
-| `ui/screens/RecipeCookModeView.kt` | 沉浸式大字防息屏跟做视图：包含步进进度条、中文 TTS 朗读（带销毁状态竞态校验）、毫秒精度倒计时与火力微调、AI 主厨悬浮求助及作品展柜打卡弹窗。 |
-| `ui/screens/RecipeTasteAndShowcaseComponents.kt` | 「爱吃」口味画像与手动记菜管理卡片，以及「作品展柜」成品拍照打卡记录展示卡片。 |
-| `ui/screens/ChefChatScreen.kt` | AI 主厨流式问答页，支持按菜品隔离的多会话历史切换、中断续传与重试。 |
-| `ui/screens/ProfileSettingsScreen.kt` | 主题切换、AI 网关双模配置（绑定 ViewModel 草稿防切页丢失）、实时测活及过敏原/忌口/厨具档案管理。 |
-| `ui/components/ShoppingListSheet.kt` | 全局买菜清单底部抽屉，支持缺料聚合、已购下沉与分享文本导出。 |
+| `ui/screens/RecipeCookModeView.kt` | 灶台免手触跟做视图：默认「专注步」大字单步卡（可一键切回「全览」）、顶部可折叠配料单、中文 TTS 朗读、后台倒计时通知与火力微调、底部 54dp 三大防误触操作条（上一步/问主厨/下一步或出锅完成）及出锅 1 秒清库存弹窗。 |
+| `ui/screens/RecipeTasteAndShowcaseComponents.kt` | 「爱吃」口味画像与手动记菜管理卡片，以及「作品展柜」成品拍照打卡记录展示卡片（展柜已归入「我的」页）。 |
+| `ui/screens/ChefChatScreen.kt` | AI 主厨流式问答页（已降级为全站按需弹出的上下文浮层，跟做时提问不离场），支持按菜品隔离的多会话历史切换、中断续传与重试。 |
+| `ui/screens/ProfileSettingsScreen.kt` | 「我的」主页面：顶部两段切换「口味与设置 / 作品展柜」；饮食过敏原与忌口置顶首屏，「AI 服务配置」默认折叠为摘要卡，不打扰日常做饭。 |
+| `ui/components/ShoppingListSheet.kt` | 「买菜」一级 Tab 整页与兼容抽屉：支持缺料聚合、一键「买齐入食材篮 + 撤销」闭环及一键复制分享。 |
+| `data/CookingTimerNotifier.kt` | 后台灶台倒计时通知与 `CookingTimerAlarmReceiver`（`AlarmManager.setAndAllowWhileIdle` 到点保活提醒），无通知权限时安全降级。 |
 | `ui/components/FeatureInfoComponents.kt` | 独立通用功能介绍组件（`FeatureInfoButton` / `FeatureInfoDialog` / `FeatureGuideItem`），以紧凑 `ⓘ` 按钮按需弹窗展示规则、安全机制与配置指南。 |
 | `data/Models.kt` | 全量领域模型与纯函数变更集：`UserProfile`、`Recipe`、`TasteProfileAnalyzer`、`RecipeNormalizer`、`ShoppingListMutations`、`MealComboMutations` 等。 |
 | `data/SafetyFilter.kt` | 客户端安全拦截层：NFKC 规范化、过敏原衍生词（如酪蛋白、蚝油/耗油）拦截、常备油盐调料归类及匹配度重算。 |
@@ -132,9 +135,9 @@ flowchart TD
   - `describe_preference_match` 口味/做法命中格式化及 `/api/v1/recipes/recommend` 路由注入端到端 `preference_match` + `rag_source` 回填校验。
 - **执行命令**：
   ```powershell
-  Set-Location '<repo>/backend'; uv run pytest -v
+  Set-Location '<repo>/backend'; uv run --frozen pytest -q
   ```
-- **实测结果**：`10 passed`（10/10 全部通过）。
+- **实测结果**：`66 passed`（66/66 全部通过，1 条 Starlette 弃用警告）。
 
 ### 4.2 Android 单元测试与 Debug 编译（`android/app/src/test/java/com/lingchu/aichef/LingChuCoreUnitTest.kt`）
 - **覆盖场景**：
@@ -144,21 +147,21 @@ flowchart TD
   - 菜谱与步骤 ID 去重、`RecipeNormalizer` 备菜/爆香/快炒真实耗时清洗与火候提取；
   - 收藏、买菜清单合并去重、多会话隔离、作品展柜评分钳位与 `MealComboMutations` 整桌汇总；
   - `StepTimerLogic` 亚秒级暂停/续跑/微调精度保留与到点状态切换；`ConnectionConfigDraft` 密钥脱敏与配置转换。
-- **执行命令**：
+- **执行命令**（Windows 中文路径须将仓库根目录映射至 `L:` 后切入 `L:\android`）：
   ```powershell
-  subst L: '<repo>/android'
+  subst L: '<repo>'
   try {
     $env:JAVA_HOME = '<JDK17_HOME>'
     $env:ANDROID_HOME = '<ANDROID_SDK>'
     $env:GRADLE_USER_HOME = '<GRADLE_USER_HOME>'
-    Set-Location 'L:\'
-    .\gradlew.bat testDebugUnitTest assembleDebug
+    Set-Location 'L:\android'
+    .\gradlew.bat --no-daemon --offline --no-watch-fs --console=plain --max-workers=2 testDebugUnitTest assembleDebug lintDebug
   } finally {
-    Set-Location '<workspace_root>'
+    Set-Location '<repo>'
     subst L: /D
   }
   ```
-- **实测结果**：`testDebugUnitTest` 与 `assembleDebug` 均 `BUILD SUCCESSFUL`（退出码 `0`）。
+- **实测结果**：`BUILD SUCCESSFUL`，Android 单元测试 `82 passed, 0 failed, 0 skipped`（含新增 `cookedInventoryMutationsAndFourTabNavigationWorkAsExpected`），`assembleDebug` 成功，`lintDebug` 0 Error（4 条既有非阻塞警告）。
 
 ---
 
@@ -177,6 +180,7 @@ flowchart TD
 
 | 日期 | 改动内容 | 涉及文件 | 改动原因 |
 | :--- | :--- | :--- | :--- |
+| **2026-12-24** | 家庭日用体验三阶段深度重构（减法 + 统一 + 灶台闭环）：<br>1. **首屏去工程化与高频闭环**：移除首页运维状态点与重复主题按钮，收敛底部推荐双按钮分叉；解除食材篮满 41 样才显示勾选框的限制（≥2 样即可随时「挑今晚用」）；买菜清单合并为「买齐一键入食材篮 + 撤销」；设置页将过敏原/忌口置顶，默认折叠「AI 服务配置」；压缩荐菜页顶部多层控件并移除主厨空态重复的第二个 `ⓘ` 按钮。<br>2. **全站统一视觉与四栏导航重构**：统一浅色暖米纸青绿 / 深色静谧松绿主题，消除双轨底栏分裂，重构为「食材 / 做菜 / 买菜 / 我的」四栏贴底导航；买菜清单升为一级 Tab、作品展柜迁入「我的」、AI 主厨降级为全站上下文浮层（跟做提问不离场）。<br>3. **灶台免手触跟做与后台计时**：新增 `CookingTimerNotifier` + `AlarmManager` 后台倒计时与到点通知提醒；跟做页默认大字「专注步」+ 折叠配料单 + 底部 54dp 三大防误触操作条 + 「出锅 1 秒清库存」弹窗，并补齐单元测试。 | `MainActivity.kt`<br>`Theme.kt`<br>`MainViewModel.kt`<br>`CookingTimerNotifier.kt`<br>`AndroidManifest.xml`<br>`PantryDesign.kt`<br>`PantryScanScreen.kt`<br>`RecipesScreen.kt`<br>`RecipeRecommendationComponents.kt`<br>`DishSearchUi.kt`<br>`RecipeCookModeView.kt`<br>`ChefChatScreen.kt`<br>`ProfileSettingsScreen.kt`<br>`ShoppingListSheet.kt`<br>`LingChuCoreUnitTest.kt`<br>`PROJECT_REPORT.md` | 彻底消除多版本累加造成的视觉割裂、极客门槛、首屏冗余与灶台操作不便，回归家庭日常做饭最短闭环。 |
 | **2026-12-09** | 界面文案减负与独立介绍组件抽离：<br>1. 新增独立通用介绍组件 `FeatureInfoComponents.kt`（`FeatureInfoButton` + `FeatureInfoDialog` + `FeatureGuideItem`）；<br>2. 大幅精简「识材」「菜谱」「AI 主厨」「设置」及「买菜清单」的冗余副标题、空态长段说明与输入提示；<br>3. 将 RAG 说明、安全硬过滤、30% 偏好权重、搭配模式、AI 主厨会话机制及网关/隐私指南统一收纳进各页 `ⓘ` 介绍弹窗，并顺手消除 `Icons.Filled.MenuBook` 弃用警告。 | `FeatureInfoComponents.kt`<br>`PantryScanScreen.kt`<br>`RecipesScreen.kt`<br>`RecipeRecommendationComponents.kt`<br>`RecipeTasteAndShowcaseComponents.kt`<br>`RecipeCookModeView.kt`<br>`ChefChatScreen.kt`<br>`ProfileSettingsScreen.kt`<br>`ShoppingListSheet.kt`<br>`PROJECT_REPORT.md` | 减少主界面文字干扰，提升清爽度与首屏信息密度，同时保留完整规则与引导可按需查看。 |
 | **2026-12-09** | 清理剩余 P2 优化项：<br>1. `StepTimerState` 新增 `remainingMillis` 与 `StepTimerLogic`，暂停与微调保留亚秒精度；<br>2. 将 `ProfileSettingsScreen` 连接配置草稿上移至 `MainViewModel.connectionDraft`，防切页丢失未保存输入；<br>3. 为展柜打卡回调增加 `activeDetailSessionId` 守卫，加固 TTS 异步回调销毁状态校验，并将 `RecipesScreen.kt` 拆分为推荐、跟做、爱吃与展柜模块化文件；<br>4. 后端推荐路径补齐 `describe_preference_match`，与前端对齐输出 `preference_match`；<br>5. 补齐双端回归测试并撰写 `PROJECT_REPORT.md`。 | `MainViewModel.kt`<br>`ProfileSettingsScreen.kt`<br>`RecipesScreen.kt`<br>`RecipeRecommendationComponents.kt`<br>`RecipeCookModeView.kt`<br>`RecipeTasteAndShowcaseComponents.kt`<br>`backend/app/rag.py`<br>`backend/app/main.py`<br>`LingChuCoreUnitTest.kt`<br>`test_contracts_and_safety.py`<br>`PROJECT_REPORT.md` | 消除 ChatGPT 审查留存的非阻塞 P2 隐患，提升计时精准度、页面状态稳定性、组件可维护性及双端响应一致性。 |
 | **2026-12-06** | `v1.3.1` 提速与安全加固：API 直连极速/深度切换、协议探测持久化、精简 RAG 注入与输出、全库 P1 安全/持久化/流式中断修复，并构建发布双版本 APK 与发起 GitHub PR #1。 | `DirectResponsesGateway.kt`<br>`LocalBackendGateway.kt`<br>`CredentialStore.kt`<br>`PreferencesRepository.kt`<br>`SafetyFilter.kt`<br>`RecipeRagEngine.kt`<br>`backend/app/safety.py`<br>`backend/app/rag.py`<br>`backend/app/main.py` | 降低手机直连延迟，消除过敏原绕过、凭据损坏及流式连接泄漏隐患。 |
