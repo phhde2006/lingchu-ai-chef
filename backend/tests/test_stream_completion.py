@@ -51,6 +51,8 @@ def test_completed_partial_and_final_only_responses():
     assert _read(_done(output=[{"type": "message", "content": [
         {"type": "output_text", "text": "慢慢翻炒"}
     ]}])) == ["慢慢翻炒"]
+    fenced = "```\n碗汁：生抽2勺 + 香醋1勺\n```"
+    assert _read(_delta(fenced + "\n"), _done(status="completed", output_text=fenced)) == [fenced + "\n"]
 
 
 def test_mismatched_final_answer_or_embedded_error_must_not_complete():

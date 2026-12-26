@@ -273,7 +273,9 @@ class PreferencesRepository(private val context: Context) {
     ): PurchasedTransfer? {
         var result: PurchasedTransfer? = null
         context.dataStore.edit { prefs ->
-            val current = prefs[Keys.SHOPPING_LIST_JSON]?.let { json.decodeFromString<List<ShoppingItem>>(it) }.orEmpty()
+            val current = prefs[Keys.SHOPPING_LIST_JSON]?.let { raw ->
+                runCatching { json.decodeFromString<List<ShoppingItem>>(raw) }.getOrNull()
+            }.orEmpty()
             val transfer = undo ?: PurchasedTransfer.plan(basket, current, displayed)
             val nextList = if (undo != null) undo.restoreList(current) ?: return@edit
                 else current - transfer.purchased.toSet()

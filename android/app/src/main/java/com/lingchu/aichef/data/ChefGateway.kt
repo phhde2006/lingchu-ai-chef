@@ -10,7 +10,8 @@ interface ChefGateway {
         profile: UserProfile,
         comboMode: MealComboMode = MealComboMode.SINGLE,
         excludeTitles: List<String> = emptyList(),
-        tasteSummary: TastePreferenceSummary? = null
+        tasteSummary: TastePreferenceSummary? = null,
+        customNote: String = ""
     ): Result<List<Recipe>>
     suspend fun suggestDishes(search: DishSearchRequest): List<DishIdea>
     suspend fun generateDishes(request: DishGenerationRequest): List<Recipe>

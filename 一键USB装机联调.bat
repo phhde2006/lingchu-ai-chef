@@ -4,11 +4,11 @@ setlocal
 title 灵厨 (LingChu) 一键 USB 装机与联调
 
 set "APK="
-for %%F in ("LingChu-v1.5.0.apk" "灵厨-v1.5.0.apk" "-v1.5.0.apk" "LingChu-v1.4.0.apk" "灵厨-v1.4.0.apk" "-v1.4.0.apk") do (
+for %%F in ("LingChu-v1.5.1.apk" "LingChu-v1.5.0.apk" "灵厨-v1.5.0.apk" "-v1.5.0.apk" "LingChu-v1.4.0.apk" "灵厨-v1.4.0.apk" "-v1.4.0.apk") do (
     if not defined APK if exist "%~dp0release\%%~F" set "APK=%~dp0release\%%~F"
 )
 if not defined APK (
-    echo [错误] 请将 LingChu-v1.5.0.apk 放在脚本旁的 release 目录。兼容 v1.4.0 原名 -v1.4.0.apk。
+    echo [错误] 请将 LingChu-v1.5.1.apk 放在脚本旁的 release 目录。兼容 v1.5.0 与 v1.4.0 原名 -v1.4.0.apk。
     if /i not "%~1"=="--check-apk" pause
     exit /b 1
 )

@@ -1,5 +1,9 @@
 package com.lingchu.aichef.ui.screens
 
+import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.annotation.FontRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,12 +27,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -42,12 +48,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
 import com.lingchu.aichef.R
 import com.lingchu.aichef.ui.AppTab
 import com.lingchu.aichef.ui.MealRoute
 import com.lingchu.aichef.ui.HealthBadgeState
 import com.lingchu.aichef.ui.components.GeminiChefAvatar
 import com.lingchu.aichef.ui.theme.LingChuDesign
+import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
 internal class PantryColors(dark: Boolean) {
@@ -69,10 +77,70 @@ private val night = PantryColors(true)
 internal val pantryColors: PantryColors
     @Composable get() = if (LingChuDesign.tokens.isDark) night else day
 
-// Small, local subsets of Noto Serif SC for fixed labels. User text uses the system fallback.
-// Match the actual font weights so Compose does not add synthetic bold to the bundled faces.
+// Bundled subsets of Noto Serif SC cover 4,000+ common CJK & repo characters.
+// PantryFontGuard verifies every code point at runtime and falls back cleanly to system font if a rare glyph is absent.
 internal val pantryTitle = FontFamily(Font(R.font.pantry_display, weight = FontWeight(710)))
 internal val pantryText = FontFamily(Font(R.font.pantry_text, weight = FontWeight(555)))
+
+internal object PantryFontGuard {
+    private val displayCache = ConcurrentHashMap<Int, Boolean>()
+    private val textCache = ConcurrentHashMap<Int, Boolean>()
+    @Volatile private var displayTypeface: Typeface? = null
+    @Volatile private var textTypeface: Typeface? = null
+
+    private fun typefaceFor(context: Context, @FontRes resId: Int): Typeface? {
+        return if (resId == R.font.pantry_display) {
+            displayTypeface ?: runCatching {
+                ResourcesCompat.getFont(context.applicationContext, resId)
+            }.getOrNull()?.also { displayTypeface = it }
+        } else {
+            textTypeface ?: runCatching {
+                ResourcesCompat.getFont(context.applicationContext, resId)
+            }.getOrNull()?.also { textTypeface = it }
+        }
+    }
+
+    fun supportsAll(context: Context, @FontRes resId: Int, text: String): Boolean {
+        if (text.isEmpty()) return true
+        val tf = typefaceFor(context, resId) ?: return false
+        val cache = if (resId == R.font.pantry_display) displayCache else textCache
+        var paint: Paint? = null
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            if (Character.isWhitespace(cp) || Character.isISOControl(cp)) continue
+            val hit = cache[cp]
+            val ok = if (hit != null) {
+                hit
+            } else {
+                val p = paint ?: Paint().apply { typeface = tf }.also { paint = it }
+                val glyphStr = String(Character.toChars(cp))
+                val has = synchronized(tf) { p.hasGlyph(glyphStr) }
+                cache[cp] = has
+                has
+            }
+            if (!ok) return false
+        }
+        return true
+    }
+}
+
+@Composable
+internal fun pantryTitleFor(text: String): FontFamily? {
+    val context = LocalContext.current
+    return remember(context, text) {
+        if (PantryFontGuard.supportsAll(context, R.font.pantry_display, text)) pantryTitle else null
+    }
+}
+
+@Composable
+internal fun pantryTextFor(text: String): FontFamily? {
+    val context = LocalContext.current
+    return remember(context, text) {
+        if (PantryFontGuard.supportsAll(context, R.font.pantry_text, text)) pantryText else null
+    }
+}
 
 @Composable
 internal fun PantryHeader(
@@ -85,13 +153,13 @@ internal fun PantryHeader(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GeminiChefAvatar(size = 38.dp, cornerRadius = 12.dp)
             Spacer(Modifier.width(9.dp))
-            Text("灵厨", color = c.heading, fontFamily = pantryTitle, fontSize = 18.sp)
+            Text("灵厨", color = c.heading, fontFamily = pantryTitleFor("灵厨"), fontSize = 18.sp)
             if (health.storageError) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "配置需修复",
                     color = c.warning,
-                    fontFamily = pantryText,
+                    fontFamily = pantryTextFor("配置需修复"),
                     fontSize = 13.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
@@ -119,7 +187,7 @@ internal fun PantryHeader(
                 Text(
                     "问主厨",
                     color = c.active,
-                    fontFamily = pantryText,
+                    fontFamily = pantryTextFor("问主厨"),
                     fontSize = 13.5.sp
                 )
             }
@@ -139,7 +207,7 @@ internal fun PantryHeader(
                 )
                 Text(
                     "今天吃什么？", fontSize = titleSize.sp, lineHeight = (titleSize * 1.32f).sp,
-                    fontFamily = pantryTitle, color = c.heading, maxLines = 1,
+                    fontFamily = pantryTitleFor("今天吃什么？"), color = c.heading, maxLines = 1,
                     modifier = Modifier.align(Alignment.CenterStart).semantics { heading() }
                 )
             }
@@ -173,14 +241,14 @@ private fun RowScope.CaptureOption(label: String, symbol: ImageVector, enabled: 
             Icon(symbol, null, Modifier.size(26.dp), tint = color)
             Spacer(Modifier.width(9.dp))
         }
-        Text(label, color = color, fontFamily = pantryTitle, fontSize = 16.sp, lineHeight = 21.sp)
+        Text(label, color = color, fontFamily = pantryTitleFor(label), fontSize = 16.sp, lineHeight = 21.sp)
     }
 }
 
 @Composable
 internal fun PantrySectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
-        text, modifier.semantics { heading() }, fontFamily = pantryTitle, fontSize = 21.sp,
+        text, modifier.semantics { heading() }, fontFamily = pantryTitleFor(text), fontSize = 21.sp,
         lineHeight = 29.sp, color = pantryColors.ink
     )
 }
@@ -192,6 +260,7 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
     if (enabled) {
         val scaledFont = (15f / LocalDensity.current.fontScale.coerceAtLeast(1f) *
             LocalDensity.current.fontScale.coerceIn(1f, 1.14f)).sp
+        val primaryText = "看看能做什么（$mealSize）"
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -206,8 +275,8 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "看看能做什么（$mealSize）",
-                    fontFamily = pantryTitle,
+                    primaryText,
+                    fontFamily = pantryTitleFor(primaryText),
                     color = Color.White,
                     fontSize = scaledFont,
                     lineHeight = 22.sp,
@@ -227,7 +296,7 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
                 Spacer(Modifier.width(4.dp))
                 Text(
                     "AI 定制",
-                    fontFamily = pantryTitle,
+                    fontFamily = pantryTitleFor("AI 定制"),
                     color = c.active,
                     fontSize = scaledFont,
                     lineHeight = 22.sp,
@@ -253,7 +322,7 @@ internal fun RecommendBar(mealSize: Int, limit: Int, busy: Boolean, onSelect: (M
         val color = if (enabled) Color.White else c.muted
         Icon(Icons.Default.AutoAwesome, null, Modifier.size(23.dp), tint = color)
         Spacer(Modifier.width(9.dp))
-        Text(label, fontFamily = pantryTitle, color = color,
+        Text(label, fontFamily = pantryTitleFor(label), color = color,
             fontSize = if (mealSize > limit) 16.sp else 19.sp, lineHeight = 25.sp)
     }
 }

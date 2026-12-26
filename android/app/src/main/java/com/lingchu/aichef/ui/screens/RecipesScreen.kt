@@ -75,6 +75,8 @@ fun RecipesScreen(vm: MainViewModel) {
     val homeRecipeCount by vm.homeRecipeCount.collectAsStateWithLifecycle()
     val omitted by vm.omitted.collectAsStateWithLifecycle()
     val selectedComboMode by vm.selectedComboMode.collectAsStateWithLifecycle()
+    val customRequirement by vm.customRequirement.collectAsStateWithLifecycle()
+    val appliedCustomRequirement by vm.appliedCustomRequirement.collectAsStateWithLifecycle()
     val selectedComboRecipes by vm.selectedComboRecipes.collectAsStateWithLifecycle()
     val favorites by vm.favoriteRecipes.collectAsStateWithLifecycle()
     val manualLikedDishes by vm.manualLikedDishes.collectAsStateWithLifecycle()
@@ -324,6 +326,9 @@ fun RecipesScreen(vm: MainViewModel) {
                             ingredientCount = selectedCount,
                             hasExistingRecipes = recipes.isNotEmpty() && selectedComboMode == resultMode,
                             recommending = recommending,
+                            customNote = customRequirement,
+                            hasUnappliedNote = com.lingchu.aichef.data.CustomNoteResolver.sanitize(customRequirement) != appliedCustomRequirement,
+                            onCustomNoteChange = vm::updateCustomRequirement,
                             onSelectMode = vm::selectComboMode,
                             onReroll = vm::rerollRecipes,
                             onSwitchRoute = { target ->

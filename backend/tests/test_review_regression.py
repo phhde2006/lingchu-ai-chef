@@ -7,9 +7,10 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.models import Ingredient, Recipe, RecipeStep, UserProfile
-from app.rag import load_kb, model_source, retrieve_for_recommend
+from app.rag import format_hits_for_chef, load_kb, model_source, retrieve_for_chef_ask, retrieve_for_recommend
 from app.safety import (
     AnswerGuard, _clean_ing_key, _roles, contains_allergen_term, filter_recipes, reconcile_ingredients,
+    resolve_custom_note,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -118,3 +119,66 @@ def test_readiness_separates_reachability_authorization_and_config(monkeypatch):
         response = client.get("/api/v1/ready", headers=auth)
         assert response.status_code == 200 and response.json()["status"] == "ready"
         assert "fixture-never-sent" not in response.text
+
+
+def test_rag_normalized_exclusions_and_chef_context_parity():
+    basket = EGG + [Ingredient(name="西红柿")]
+    baseline = retrieve_for_recommend(basket, PROFILE)
+    assert baseline
+    target_title = baseline[0].recipe.title
+    # Punctuation or full-width spaces around an excluded title must still exclude it from RAG recall.
+    hits = retrieve_for_recommend(basket, PROFILE, exclude_titles=[f"《{target_title}》　"])
+    assert all(h.recipe.title != target_title for h in hits)
+
+    chef_hits = retrieve_for_chef_ask("清蒸酸甜做法火候怎么控", profile=PROFILE, top_k=3)
+    assert chef_hits
+    with_optional = next((row for row in load_kb() if row.optional_ingredients), None)
+    if with_optional is not None:
+        formatted = format_hits_for_chef([with_optional])
+        assert "可选：" in formatted and with_optional.optional_ingredients[0] in formatted
+
+
+def test_custom_note_resolution_and_recommend_route_enforcement():
+    from app.main import get_sol_client
+    from app.models import RecommendationResult
+
+    clean, resolved = resolve_custom_note(
+        PROFILE,
+        "  少油，不要太油腻，不吃辣，不放香菜和葱姜蒜，15分钟内做好\n给老人小孩吃  ",
+    )
+    assert clean == "少油，不要太油腻，不吃辣，不放香菜和葱姜蒜，15分钟内做好 给老人小孩吃"
+    assert resolved.spice_level == "免辣"
+    assert resolved.max_minutes == 15
+    assert {"香菜", "葱", "姜", "蒜", "辣椒"}.issubset(set(resolved.excluded_foods))
+    assert "油" not in resolved.excluded_foods
+
+    captured_prompts: list[str] = []
+
+    class FakeSolClient:
+        async def structured(self, dev_prompt, user_text, schema_cls, image=None):
+            captured_prompts.append(dev_prompt)
+            return RecommendationResult(
+                recipes=[
+                    dish("香菜炒蛋", ["鸡蛋", "香菜", "食用油"], "下香菜与鸡蛋同炒。", minutes=10),
+                    dish("滑嫩蒸蛋羹", ["鸡蛋", "食用油"], "鸡蛋打散温水蒸熟，滴少许食用油。", minutes=12),
+                ]
+            )
+
+    app.dependency_overrides[get_sol_client] = lambda: FakeSolClient()
+    try:
+        with TestClient(app) as client:
+            resp = client.post(
+                "/api/v1/recipes/recommend",
+                json={
+                    "ingredients": [{"name": "鸡蛋"}],
+                    "profile": PROFILE.model_dump(),
+                    "combo_mode": "随心单菜",
+                    "custom_note": "少油，不要太油腻，不放香菜，15分钟内做好",
+                },
+            )
+            assert resp.status_code == 200
+            titles = [r["title"] for r in resp.json()["recipes"]]
+            assert titles == ["滑嫩蒸蛋羹"]
+            assert any("本餐用户补充要求与限制" in p and "少油" in p for p in captured_prompts)
+    finally:
+        app.dependency_overrides.pop(get_sol_client, None)

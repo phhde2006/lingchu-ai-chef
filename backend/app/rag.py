@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.models import Ingredient, Recipe, UserProfile
-from app.safety import GEAR, RULES, _clean_ing_key, _matcher, is_default_pantry_staple
+from app.safety import GEAR, RULES, _clean_ing_key, _matcher, is_default_pantry_staple, normalize
 
 KB_PATH = Path(__file__).resolve().parent.parent / "data" / "recipes_kb.json"
 
@@ -123,7 +123,7 @@ def retrieve_for_recommend(
 
     blocked = _matcher([*profile.allergens, *profile.excluded_foods])
     user_ings = {_clean_ing_key(i.name) for i in ingredients if i.name.strip()}
-    excl = {t.strip().lower() for t in (exclude_titles or []) if t.strip()}
+    excl = {normalize(t) for t in (exclude_titles or []) if normalize(t)}
 
     pref_flavors: set[str] = set()
     pref_methods: set[str] = set()
@@ -142,7 +142,7 @@ def retrieve_for_recommend(
     owned = {GEAR.get(s.strip().lower(), s.strip()) for s in profile.equipment}
     hits: list[RagHit] = []
     for kb in kb_list:
-        if kb.title.strip().lower() in excl:
+        if normalize(kb.title) in excl:
             continue
         if kb.cook_minutes is not None:
             if not 1 <= kb.cook_minutes <= limit:
@@ -270,6 +270,12 @@ def retrieve_for_chef_ask(
         for ing in kb.ingredients:
             if len(ing) >= 2 and ing.lower() in query:
                 score += 2.2
+        for fl in kb.flavors:
+            if fl.lower() in query:
+                score += 1.0
+        for md in kb.methods:
+            if md.lower() in query:
+                score += 1.0
         if score > 0:
             scored.append((kb, score))
     scored.sort(key=lambda x: x[1], reverse=True)
@@ -353,6 +359,7 @@ def format_hits_for_chef(hits: list[KbRecipe]) -> str:
         return ""
     lines = ["【灵厨食谱库参考】"]
     for idx, r in enumerate(hits, start=1):
+        opt = f" 可选：{'、'.join(r.optional_ingredients)}" if r.optional_ingredients else ""
         qty = f" 配比:{r.quantities}。" if r.quantities else ""
-        lines.append(f"{idx}.《{r.title}》[{r.source_name}]{qty} 做法:{r.steps_brief}")
+        lines.append(f"{idx}.《{r.title}》[{r.source_name}]{opt}{qty} 做法:{r.steps_brief}")
     return "\n".join(lines)

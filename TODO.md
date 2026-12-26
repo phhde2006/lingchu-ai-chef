@@ -2,16 +2,16 @@
 
 > 状态标签：`[已实现且已测试]` / `[已实现-未验证]` / `[理论可行-未实现]` / `[尚未实现]`
 > 优先级：`P0`（阻断/立即处理） / `P1`（高优先/本阶段必须完成） / `P2`（中低优先/可后续迭代）
-> 同步基准：`2026-12-24` · `main` 代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)（上一基线 `06063ae`） · [项目背景](PROJECT_CONTEXT.md) · [本轮交接](HANDOFF.md) · [模拟器记录](docs/verification-2026-12-24-emulator.md)
+> 同步基准：`2026-12-26` · 基于 `main`（`931be84` 之上的 `v1.5.1` / `versionCode 11` 工作区） · [项目背景](PROJECT_CONTEXT.md) · [本轮交接](HANDOFF.md) · [模拟器记录](docs/verification-2026-12-24-emulator.md)
 
 ---
 
 ## 进行中
 
-- [ ] **[P0] LC-53：三批次家庭日用体验重构真机实测与 V3 正式签名验证** — 当前状态：`[已实现-未验证]`
+- [ ] **[P0] LC-53：回装 v1.5.1 正式签名包，复验三项真机反馈修复并补测锁屏响铃** — 当前状态：`[已实现-未验证]`
   - **关联文件**：`android/app/src/main/java/com/lingchu/aichef/MainActivity.kt`、`CookingTimerNotifier.kt`、`RecipeCookModeView.kt`、`ShoppingListSheet.kt`、`ProfileSettingsScreen.kt`
-  - 已完成两个 Android 模拟器的回归及本机测试签名 V3/R8 包覆盖安装。API 33/37 的通知、切步、出锅和买菜撤销已复测。尚缺正式签名真机覆盖、实际锁屏外放与单手手感。
-  - **完成标准（DoD）**：同证书 Release 包覆盖安装成功且不丢旧数据；真机实测四栏贴底导航、暖米纸/松绿主题、「挑今晚用」、买菜一键入篮与撤销、22sp 灶台专注步、Android 13+ 通知权限申请、锁屏倒计时到点响铃及「出锅 1 秒清库存」弹窗均正常无崩溃。
+  - 2026-12-26 第一版正式签名 V3 包已在 iQOO Z9 Turbo+（Android 16 / OriginOS 6）覆盖安装并实测：数据保留、四栏、挑今晚用、买菜入篮与撤销、22sp 专注步、通知权限与准时提醒、`AlarmManager` 闹钟、出锅弹窗。尚缺：① 锁屏/息屏真实响铃；② 字体、语音开关、定制要求三项修复（之后重打的包）的真机复验；③ 清理上轮测试残留在「买菜」页的 `西红柿 2个`。
+  - **完成标准（DoD）**：同证书 `v1.5.1` Release 包覆盖安装不丢数据；识材页「灵厨 / 看看能做什么 / 问主厨 / 挑今晚用 / 配置需修复」无缺字；跟做语音按钮点一下朗读、再点立即停声；AI 定制要求框输入「不放香菜 免辣 15分钟内」后菜谱遵守；锁屏倒计时到点真实响铃。
 
 - [ ] **[P1] LC-44：补齐 15 项跟做优先食材图源（余 9 项）** — 当前状态：`[尚未实现]`
   - **关联文件**：`android/app/src/main/resources/pantry.tsv`、`android/app/src/main/assets/pantry/`、`scripts/pantry_coverage.py`
@@ -27,7 +27,7 @@
 
 ## 待处理
 
-- [ ] **[P1] LC-50：原自定义 API 服务真实设备复验** — 当前状态：`[尚未实现]`
+- [ ] **[P1] LC-50：原自定义 API 服务真实设备复验** — 当前状态：`[已实现-未验证]`（2026-12-26 用户在真机自定义 HTTPS 直连校验通过，`Responses` 协议，约 2.8 秒；网关域名不入库，主厨问答与搜菜正文尚未跑）
   - **前置依赖**：可用测试网关与调用授权
   - **关联模块**：`DirectResponsesGateway.kt`、`DirectReply.kt`、`ProfileSettingsScreen.kt`
   - 本地直连完整路径、401、模型校验、中文正文及配置重载已复测。原自定义 HTTPS 服务尚未获准调用。
@@ -49,26 +49,36 @@
 
 - [ ] **[P2] LC-54：Android 桌面 4×2 买菜清单小组件（Glance Widget）** — 当前状态：`[已实现-未验证]`
   - **前置依赖**：`LC-53`
-  - **关联模块**：`ShoppingWidget.kt`、`ShoppingListSheet.kt`、`PreferencesRepository.kt`
-  - 已实现 4×2 Glance 小组件，在 Android 13 AppWidgetHost 和 R8 包验证勾选、重新打开买菜页、进程退出后操作及清单反向更新。保留厂商桌面复验。
+  - **关联模块**：`AndroidManifest.xml`、`proguard-rules.pro`、`ShoppingWidget.kt`、`ShoppingListSheet.kt`、`PreferencesRepository.kt`
+  - 已实现 4×2 Glance 小组件并在模拟器验证勾选与同步；2026-12-25 审查补齐 `ShoppingWidgetReceiver` 导出声明、63 位非负稳定 `stableWidgetItemId`、买齐后一键入篮引导及 R8 `ActionCallback` 混淆保留。保留真机厂商桌面复验。
   - **完成标准（DoD）**：桌面小组件直接展示未买食材并支持一键勾选已买，与 App 内买菜页实时同步。
 
 - [ ] **[P2] LC-55：Android 系统分享面板（`ACTION_SEND`）接管买菜文字** — 当前状态：`[已实现-未验证]`
   - **前置依赖**：`LC-53`
   - **关联模块**：`AndroidManifest.xml`、`MainActivity.kt`、`SharedIngredients.kt`、`SharedIngredientDialog.kt`
-  - 系统选择器与模拟分享方已验证确认导入、取消、重复分享和数量保留。尚待实际微信、备忘录分享源抽查。
+  - 系统选择器与模拟分享方已验证确认导入、取消、重复分享和数量保留；2026-12-25 扩充支持 `食材清单/准备食材`、下厨房/小红书 `食材：用量` / `食材 - 用量` / `做法步骤` 停止头、括号纯用量展开合并与括号切配备注剥离，且防含“做法”标题误截断。尚待实际微信、备忘录分享源真机抽查。
   - **完成标准（DoD）**：从微信/备忘录选中菜谱配料文字分享至「灵厨」，自动解析并一键加入食材篮或买菜清单。
 
 - [ ] **[P2] LC-17：复核长尾食材、复合调料、否定语境与单位规则** — 当前状态：`[尚未实现]`
   - **完成标准（DoD）**：补充人工标注正反例与规则，复跑 `pantry_coverage.py` 与双端回归全部通过。
 
 - [ ] **[P2] LC-18：清理 Lint 既有警告并评估配置 GitHub Actions CI** — 当前状态：`[已实现-未验证]`
-  - 图标资源和 Starlette 测试弃用提示已处理。工作流已通过本地 `actionlint` 和[GitHub Actions 首轮回归](https://github.com/phhde2006/lingchu-ai-chef/actions/runs/51597081893)，双端测试、Debug 构建、Lint 与图库检查均成功。Lint 0 错误，仍保留 11 条依赖更新建议与 1 条 Debug 局域网明文配置提示。后续需复核调试网络配置，保留家庭局域网联调能力。
+  - 图标资源和 Starlette 测试弃用提示已处理。工作流已通过本地 `actionlint` 和[GitHub Actions 首轮回归](https://github.com/phhde2006/lingchu-ai-chef/actions/runs/51597081893)，双端测试、Debug 构建、Lint 与图库检查均成功。Lint 0 错误，仍保留 8 条依赖更新建议与 1 条 Debug 局域网明文配置提示。后续需复核调试网络配置，保留家庭局域网联调能力。
   - **完成标准（DoD）**：处理 Android 4 条既有 Lint 警告及 Starlette 弃用提示；CI 在无生产凭据下自动运行双端测试与 Debug 构建。
 
 ---
 
 ## 已完成
+
+- [x] **[P0] LC-59：真机反馈三项修复（字体防缺字、跟做语音单键开关、AI 定制要求框）** — 当前状态：`[已实现且已测试]`（单测；真机复验见 `LC-53`）
+  - **完成标准（DoD）**：两个内置字体各 4,035 字并有运行时回退与 `PantryFontCoverageTest` 门禁（**永久红线**）；跟做每步语音按钮为朗读/停止单键开关（**永久红线**，禁止改回）；AI 定制要求框双端提示词注入 + 忌口/免辣/时长硬过滤且契约夹具兼容。
+  - **验证依据**：后端 `76 passed, 0 failed`；Android `106 passed, 0 failed, 0 skipped`，Lint `0 errors, 9 warnings`，Release 包 V3 签名校验通过。
+- [x] **[P1] LC-60：版本升为 v1.5.1（versionCode 11）并建立「每个版本一个 GitHub Release」机制** — 当前状态：`[已实现且已测试]`
+  - **完成标准（DoD）**：`v1.5.1` Release 附 V3 签名 APK；补发能对应源码的 `v1.3.1`（tag 到合并提交 `4727a1d`）；无源码对应的 v1.0.2/v1.1.0/v1.2.x/v1.3.0 与局域网联调版旧包不补发。今后每次升版必须同步发 Release。
+
+- [x] **[P1] LC-58：全库深度审查加固（小组件导出与 63 位稳定 ID、社交菜谱括号/步骤解析、作品展柜忌口拦截、灶台切步止音、流式代码块核对与双端 RAG 对齐）** — 当前状态：`[已实现且已测试]`
+  - **完成标准（DoD）**：修正 `ShoppingWidgetReceiver` `exported="true"`、63 位非负 `stableWidgetItemId`、R8 `ActionCallback` 规则与买齐入篮提示；`SharedIngredients.parse` 支持下厨房/小红书冒号/破折号/`做法步骤` 头、括号纯用量展开合并与括号切配备注剥离且不误截断含“做法”标题；作品展柜补齐忌口冲突拦截与防空跳 Tab；灶台切步自动停止残留手动朗读语音；推荐卡缺料状态随缺料变化同步重置；买菜/自定义忌口/记爱吃菜支持软键盘回车连录；直连流式回答含 Markdown 代码块时 `response.completed` 不误报错；冷启动过期计时立即落盘；后端 RAG 对齐 `normalize` 标题排重与主厨可选配料上下文。
+  - **验证依据**：后端 `uv run --frozen pytest -q` -> `75 passed, 0 failed`；Android `testDebugUnitTest assembleDebug lintDebug` -> `103 passed, 0 failed, 0 skipped`，Lint `0 errors, 9 warnings`。
 
 - [x] **[P1] LC-16：补充问答跨进程中断与恢复 UI 回归** — 当前状态：`[已实现且已测试]`
   - Android 13 模拟器中断后退出后台进程，从历史恢复再重试，原问题没有重复入列。补测末帧补全、仅末帧正文、错误终态、超长回答和重试可见性。

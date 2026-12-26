@@ -11,7 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -148,6 +151,7 @@ private fun SearchRecipeRow(
         .filterNot(recipe::isSeasoning).map(SafetyFilter::bareName) }
     val food = remember(main) { main.firstNotNullOfOrNull(PantryCatalog::photoFor) }
     val missing = recipe.missingIngredients
+    var addedToCart by remember(recipe.id, missing) { mutableStateOf(false) }
     val local = recipe.ragSource.startsWith("离线")
     val badge = when {
         !local -> "AI 生成"
@@ -186,8 +190,21 @@ private fun SearchRecipeRow(
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = t.textSecondary, style = MaterialTheme.typography.labelSmall)
             if (!emptyBasket && missing.isNotEmpty()) {
-                TextButton(onClick = { vm.addMissingIngredientsToShoppingList(recipe); vm.openShoppingSheet() }) {
-                    Text("加入清单", color = t.accentPrimary)
+                TextButton(
+                    onClick = {
+                        if (addedToCart) {
+                            vm.openShoppingSheet()
+                        } else {
+                            vm.addMissingIngredientsToShoppingList(recipe)
+                            addedToCart = true
+                        }
+                    }
+                ) {
+                    Text(
+                        text = if (addedToCart) "已入清单 · 查看" else "加入清单",
+                        color = if (addedToCart) t.emerald else t.accentPrimary,
+                        fontWeight = if (addedToCart) FontWeight.Bold else FontWeight.Medium
+                    )
                 }
             }
             Text("跟做 ›", style = MaterialTheme.typography.labelLarge, color = t.accentPrimary)

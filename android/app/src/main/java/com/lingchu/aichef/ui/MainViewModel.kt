@@ -22,6 +22,7 @@ import com.lingchu.aichef.data.ConnectionMode
 import com.lingchu.aichef.data.CookedDishMutations
 import com.lingchu.aichef.data.CookedDishRecord
 import com.lingchu.aichef.data.CookingTimerNotifier
+import com.lingchu.aichef.data.CustomNoteResolver
 import com.lingchu.aichef.data.TimerReminder
 import com.lingchu.aichef.data.DishArchive
 import com.lingchu.aichef.data.DirectReasoningEffort
@@ -574,9 +575,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeChatRecipe = MutableStateFlow<Recipe?>(null)
     val activeChatRecipe: StateFlow<Recipe?> = _activeChatRecipe.asStateFlow()
 
-    private val _showShoppingSheet = MutableStateFlow(false)
-    val showShoppingSheet: StateFlow<Boolean> = _showShoppingSheet.asStateFlow()
-
     private val _showChefSheet = MutableStateFlow(false)
     val showChefSheet: StateFlow<Boolean> = _showChefSheet.asStateFlow()
 
@@ -800,19 +798,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     internal fun openList(destination: AppTab) {
         closeChefSheet()
-        closeShoppingSheet()
         closeRecipeDetail()
         selectTab(destination)
     }
 
-    fun openShoppingSheet() {
-        _showShoppingSheet.value = false
-        _selectedTab.value = AppTab.SHOPPING
-    }
-
-    fun closeShoppingSheet() {
-        _showShoppingSheet.value = false
-    }
+    fun openShoppingSheet() = openList(AppTab.SHOPPING)
 
     fun toggleFavoriteRecipe(recipe: Recipe) {
         viewModelScope.launch {
@@ -1257,6 +1247,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _selectedComboMode.value = mode
     }
 
+    private val _customRequirement = MutableStateFlow("")
+    val customRequirement: StateFlow<String> = _customRequirement.asStateFlow()
+
+    private val _appliedCustomRequirement = MutableStateFlow("")
+    val appliedCustomRequirement: StateFlow<String> = _appliedCustomRequirement.asStateFlow()
+
+    fun updateCustomRequirement(note: String) {
+        _customRequirement.value = note
+            .replace('\r', ' ')
+            .replace('\n', ' ')
+            .take(RecommendationLimits.CUSTOM_NOTE_MAX)
+    }
+
     fun toggleRecipeInMealCombo(recipe: Recipe) {
         if (!MealComboMutations.isInCombo(_selectedComboRecipes.value, recipe) && !permits(recipe)) return
         _selectedComboRecipes.update { MealComboMutations.toggleRecipe(it, MealRules.reconcile(recipe, selectedKeys())) }
@@ -1309,11 +1312,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         closeRecipeDetail()
     }
 
-    fun rerollRecipes() = recommendRecipes(_mealRoute.value, reroll = true)
+    fun rerollRecipes() {
+        val noteChanged = _mealRoute.value == MealRoute.AI &&
+            CustomNoteResolver.sanitize(_customRequirement.value) != _appliedCustomRequirement.value
+        recommendRecipes(_mealRoute.value, reroll = !noteChanged)
+    }
 
     fun recommendRecipes(route: MealRoute = _mealRoute.value, reroll: Boolean = false) {
         dishSearch.edit("")
         val comboMode = if (route == MealRoute.AI) _selectedComboMode.value else MealComboMode.SINGLE
+        val noteSnapshot = if (route == MealRoute.AI) {
+            CustomNoteResolver.sanitize(_customRequirement.value)
+        } else ""
         val excludeTitles = if (reroll && resultRoute.value == route && comboMode == _resultMode.value) {
             _recipes.value.map { it.title }
         } else emptyList()
@@ -1364,7 +1374,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val useAi = route == MealRoute.AI && !seasoningsOnly
                 val remote = if (useAi && cfgSnapshot != null) withContext(Dispatchers.Default) {
                     gatewayFor(cfgSnapshot).recommendRecipes(
-                        inputs, profSnapshot, comboMode, mergedExclude, activeTasteSummary
+                        inputs, profSnapshot, comboMode, mergedExclude, activeTasteSummary, noteSnapshot
                     )
                 } else null
                 if (gen != recommendGen.get()) return@launch
@@ -1421,6 +1431,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 resultRoute.value = actualRoute
                 _mealRoute.value = actualRoute
                 _resultMode.value = actualMode
+                if (actualRoute == MealRoute.AI) {
+                    _appliedCustomRequirement.value = noteSnapshot
+                }
                 _recipes.value = checked
                 persistRecentRecipesSnapshot()
                 if (checked.isEmpty() && !seasoningsOnly) {
@@ -1439,10 +1452,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openRecipeDetail(recipe: Recipe, resumeStep: Int? = null) {
-        val normalized = RecipeNormalizer.normalizeRecipes(listOf(recipe)).singleOrNull() ?: return
+    fun openRecipeDetail(recipe: Recipe, resumeStep: Int? = null): Boolean {
+        val normalized = RecipeNormalizer.normalizeRecipes(listOf(recipe)).singleOrNull() ?: return false
         val current = MealRules.reconcile(normalized, selectedKeys())
-        if (!permits(current)) return
+        if (!permits(current)) return false
         val step = current.steps.find { it.id == resumeStep }
             ?: current.steps.find { SavedTimer.keyFor(current, it.id) in _savedTimers.value }
             ?: current.steps.first()
@@ -1450,6 +1463,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _activeRecipe.value = current
         _activeStepId.value = step.id
         prepareChatSessionForRecipe(current)
+        return true
     }
 
     private fun prepareChatSessionForRecipe(recipe: Recipe) {
@@ -1492,7 +1506,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             profileState.first { it !is ProfileLoadState.Loading }
             val timer = _savedTimers.value[key] ?: return@launch
             closeChefSheet()
-            closeShoppingSheet()
             selectTab(AppTab.RECIPES)
             openRecipeDetail(timer.recipe, timer.stepId)
         }
@@ -1536,15 +1549,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val now = SystemClock.elapsedRealtime()
+        var needsSync = false
         for (saved in entries) {
             // Old step metadata may normalize differently now. Use exactly the snapshot opened by the detail page.
-            val normalized = RecipeNormalizer.normalizeRecipes(listOf(saved.recipe)).singleOrNull() ?: continue
+            val normalized = RecipeNormalizer.normalizeRecipes(listOf(saved.recipe)).singleOrNull()
+            if (normalized == null) {
+                needsSync = true
+                continue
+            }
             val entry = saved.copy(recipe = normalized)
-            if (entry.totalSeconds !in 1..14400 || entry.recipe.steps.none { it.id == entry.stepId }) continue
+            if (entry.totalSeconds !in 1..14400 || entry.recipe.steps.none { it.id == entry.stepId }) {
+                needsSync = true
+                continue
+            }
             val left = entry.left(now, boot)
             val running = entry.canResume(boot) && left > 0L
             if (!running && entry.deadlineMs != null && left > 0L) {
                 _timerMessage.value = "设备已重启或无法确认开机时间，计时已暂停，请核对火候再继续。"
+            }
+            if (!running && entry.deadlineMs != null) {
+                needsSync = true
             }
             val key = entry.key
             val state = StepTimerState(entry.totalSeconds, StepTimerLogic.displaySeconds(left), left, running, left == 0L)
@@ -1560,6 +1584,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         timerStorageReady = true
+        if (needsSync) persistTimers()
     }
 
     private fun rememberTimer(recipe: Recipe, stepId: Int, key: String) {

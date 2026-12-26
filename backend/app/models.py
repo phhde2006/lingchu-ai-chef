@@ -68,6 +68,7 @@ class RecommendRequest(ContractModel):
     combo_mode: str | None = Field(default=None, max_length=30)
     exclude_titles: list[str] = Field(default_factory=list, max_length=20)
     taste_preferences: list[str] = Field(default_factory=list, max_length=20)
+    custom_note: str | None = Field(default=None, max_length=120)
 
 
 class DishSearchRequest(ContractModel):

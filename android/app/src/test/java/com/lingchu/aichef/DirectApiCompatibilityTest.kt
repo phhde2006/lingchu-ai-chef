@@ -185,6 +185,18 @@ class DirectApiCompatibilityTest {
             assertEquals(1, calls.size)
         }
 
+    @Test fun fencedMarkdownChatReplyMatchesCompletedFrameWithoutFalseMismatch() =
+        exercise("/custom/responses", reply = { _, _ ->
+            val fenced = "```\\n碗汁：生抽2勺 + 香醋1勺\\n```"
+            200 to "data: {\"type\":\"response.output_text.delta\",\"delta\":\"$fenced\"}\n\n" +
+                "event: response.completed\ndata: {\"response\":{\"status\":\"completed\",\"output_text\":\"$fenced\"}}\n\n"
+        }) { api ->
+            val events = api.streamChefAsk(ChefAskRequest("鱼香碗汁比例")).toList()
+            val text = events.filterIsInstance<StreamEvent.Delta>().joinToString("") { it.text }
+            assertEquals("```\n碗汁：生抽2勺 + 香醋1勺\n```", text)
+            assertTrue(events.last() is StreamEvent.Done)
+        }
+
     @Test fun combinedCompatibilityErrorsOnlyAdjustEachParameterOnce() {
         exercise("/chat/completions", reply = { _, payload ->
             when {

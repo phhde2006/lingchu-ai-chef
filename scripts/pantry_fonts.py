@@ -1,34 +1,56 @@
-"""Check the two pantry fonts. To extend them, pass --source path/to/NotoSerifSC-VF.ttf.
+"""Check the two pantry fonts. To extend or rebuild them, pass --source path/to/NotoSerifSC-VF.ttf.
 Requires fonttools only on the build machine. Keep original licensing and project family names.
 """
 import argparse
 from pathlib import Path
-import re
 from io import BytesIO
 
 from fontTools.ttLib import TTFont
 
 
-APP = Path(__file__).resolve().parents[1] / "android/app/src/main"
-UI = APP / "java/com/lingchu/aichef/ui"
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "android/app/src/main"
+UI = APP / "java/com/lingchu/aichef"
+
+
+def gb2312_level1_characters() -> set[str]:
+    chars: set[str] = set()
+    for row in range(16, 56):
+        for col in range(1, 95):
+            if row == 55 and col > 89:
+                continue
+            chars.add(bytes([0xA0 + row, 0xA0 + col]).decode("gb2312"))
+    return chars
+
+
+def repo_cjk_characters(paths) -> set[str]:
+    chars: set[str] = set()
+    for path in paths:
+        text = path.read_text("utf-8")
+        chars.update(ch for ch in text if "\u3400" <= ch <= "\u9fff")
+    return chars
 
 
 def required_characters():
-    # The picker uses a system font for free text. Its named cards use the bundled text face.
-    labels = set(" 0123456789（）？：，。、！…·AI")
-    for path in (UI / "screens").glob("Pantry*.kt"):
-        for literal in re.findall(r'"([^"\n]*)"', path.read_text("utf-8")):
-            labels.update(ch for ch in literal if "\u3400" <= ch <= "\u9fff")
-    routes = (UI / "MainViewModel.kt").read_text("utf-8")
-    for name in ("AppTab", "MealRoute"):
-        fields = routes.split("enum class " + name, 1)[1].split("}", 1)[0]
-        for label in re.findall(r'\("([^"]+)"\)', fields):
-            labels.update(label)
+    # Cover ASCII, CJK punctuation, all 3,755 GB2312 Level-1 common Chinese characters,
+    # and every CJK glyph used anywhere in Kotlin UI/data sources, recipes, and rules.
+    ascii_printable = {chr(cp) for cp in range(0x20, 0x7F)}
+    punctuation = set(" 0123456789（）？：，。、！…·「」『』【】—～·＋－×÷％℃“”‘’；《》〈〉")
+    common_cjk = gb2312_level1_characters()
+    kt_cjk = repo_cjk_characters(UI.rglob("*.kt"))
+    data_files = [
+        APP / "assets/home-recipes.json",
+        ROOT / "contracts/food/lingchu-rules.json",
+        ROOT / "contracts/food/dish-search.json",
+    ]
+    data_cjk = repo_cjk_characters(p for p in data_files if p.exists())
+
+    labels = ascii_printable | punctuation | common_cjk | kt_cjk | data_cjk
     text = labels.copy()
     for line in (APP / "resources/pantry.tsv").read_text("utf-8").splitlines():
         if line and not line.startswith("#"):
             name, group, _, aliases, *_ = line.split("\t")
-            text.update(name + group + aliases)
+            text.update(ch for ch in (name + group + aliases) if not ch.isspace())
     return {"pantry_display": (710, labels), "pantry_text": (555, text)}
 
 
@@ -37,17 +59,24 @@ def extend(source, old, weight, codepoints):
     from fontTools.varLib.instancer import instantiateVariableFont
 
     font = TTFont(source, recalcTimestamp=False)
-    assert font["name"].getDebugName(5) == old["name"].getDebugName(5), "Check source font version"
-    assert font["name"].getDebugName(1) == "Noto Serif SC"
+    family_name = font["name"].getDebugName(1) or ""
+    assert family_name.startswith("Noto Serif SC"), f"Unexpected source font family: {family_name}"
+    src_version = font["name"].getDebugName(5)
     options = subset.Options()
     options.name_IDs = ["*"]
     options.name_languages = ["*"]
     options.layout_features = ["*"]
+    available = set(font.getBestCmap().keys())
+    target_cps = (codepoints | set(old.getBestCmap())) & available
     subsetter = subset.Subsetter(options=options)
-    subsetter.populate(unicodes=codepoints | set(old.getBestCmap()))
+    subsetter.populate(unicodes=target_cps)
     subsetter.subset(font)
     instantiateVariableFont(font, {"wght": weight}, inplace=True)
     font["name"] = old["name"]
+    if src_version:
+        for rec in font["name"].names:
+            if rec.nameID == 5:
+                font["name"].setName(src_version, rec.nameID, rec.platformID, rec.platEncID, rec.langID)
     buf = BytesIO()
     font.save(buf)
     buf.seek(0)
@@ -72,7 +101,7 @@ def main():
             raise ValueError(f"{stem} 缺字 {''.join(map(chr, sorted(missing)))}")
         if font["OS/2"].usWeightClass != weight:
             raise ValueError(f"{stem} 字重应为 {weight}")
-        print(f"{stem} covers {len(chars)} required characters at weight {weight}")
+        print(f"{stem} covers {len(chars)} required characters ({len(font.getBestCmap())} total glyphs) at weight {weight}")
     for path, font in pending.items():
         font.save(path)
 

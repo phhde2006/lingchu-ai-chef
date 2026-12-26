@@ -229,16 +229,19 @@ class LocalBackendGateway(
         profile: UserProfile,
         comboMode: MealComboMode,
         excludeTitles: List<String>,
-        tasteSummary: TastePreferenceSummary?
+        tasteSummary: TastePreferenceSummary?,
+        customNote: String
     ): Result<List<Recipe>> = runCatching {
         val url = EndpointValidator.appendPath(validatedBase(), "api/v1/recipes/recommend")
+        val (cleanNote, effectiveProfile) = CustomNoteResolver.applyToProfile(profile, customNote)
         val payload = json.encodeToString(
             RecommendRequest(
                 ingredients = ingredients,
-                profile = profile,
+                profile = effectiveProfile,
                 comboMode = comboMode.label,
                 excludeTitles = excludeTitles,
-                tastePreferences = tasteSummary?.toPreferenceTokens().orEmpty()
+                tastePreferences = tasteSummary?.toPreferenceTokens().orEmpty(),
+                customNote = cleanNote.ifBlank { null }
             )
         )
         val req = Request.Builder()
@@ -251,7 +254,7 @@ class LocalBackendGateway(
             throw IllegalStateException(parseError(text, "菜谱推荐失败 ($code)").message)
         }
         val decoded = json.decodeFromString<RecommendResponse>(text)
-        SafetyFilter.filterAndScore(decoded.recipes, profile, ingredients, comboMode, excludeTitles)
+        SafetyFilter.filterAndScore(decoded.recipes, effectiveProfile, ingredients, comboMode, excludeTitles)
     }
 
     override fun streamChefAsk(request: ChefAskRequest): Flow<StreamEvent> = callbackFlow {

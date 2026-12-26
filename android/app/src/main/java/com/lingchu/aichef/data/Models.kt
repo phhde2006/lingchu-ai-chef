@@ -46,22 +46,98 @@ data class UserProfile(
     @SerialName("max_minutes") val maxMinutes: Int = 30
 )
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 data class RecommendRequest(
     val ingredients: List<IngredientInput>,
     val profile: UserProfile,
     @SerialName("combo_mode") val comboMode: String? = null,
     @SerialName("exclude_titles") val excludeTitles: List<String> = emptyList(),
-    @SerialName("taste_preferences") val tastePreferences: List<String> = emptyList()
+    @SerialName("taste_preferences") val tastePreferences: List<String> = emptyList(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("custom_note")
+    val customNote: String? = null
 )
 
 object RecommendationLimits {
     const val INGREDIENTS = 40
     const val EXCLUSIONS = 20
+    const val CUSTOM_NOTE_MAX = 120
+    const val PROFILE_LIST_MAX = 50
 
     fun exclusions(current: List<String>, dismissed: Collection<String>) =
         (current + dismissed).map { it.trim() }.filter { it.isNotEmpty() }
             .asReversed().distinctBy(SafetyFilter::titleKey).take(EXCLUSIONS).reversed()
+}
+
+object CustomNoteResolver {
+    private val whitespace = Regex("\\s+")
+    private val excludeClause = Regex("(?:不想吃|不要放|不加|不放|不要|不吃|别加|别放|去掉|忌口|不能吃|排除)\\s*([^，,。;；\\s]+)")
+    private val tokenSplit = Regex("[、/和及与]+")
+    private val trailingParticles = charArrayOf('了', '的', '啊', '呢', '吧', '呀')
+    private val noSpiceRegex = Regex("(?:免辣|无辣|不(?:想|能|要)?吃辣|不(?:要|加|放)辣|别(?:加|放)辣|忌辣)")
+    private val timeCapRegex = Regex("(?:(?:不超过|最多|控制在)\\s*(\\d{1,3})\\s*分钟|(\\d{1,3})\\s*分钟\\s*(?:内|以内|搞定|做好))")
+    private val spicyExclusions = listOf("辣椒", "小米辣", "朝天椒", "泡椒", "剁椒", "豆瓣酱", "辣椒酱", "辣油", "红油")
+    private val nonFoodAdjectives = setOf(
+        "油", "太油", "油腻", "重油", "多油", "咸", "太咸", "重盐",
+        "甜", "太甜", "酸", "太酸", "腻", "麻烦", "复杂", "久", "太久", "生", "硬", "太硬"
+    )
+    private val comboShorthands = mapOf(
+        "葱姜蒜" to listOf("葱", "姜", "蒜"),
+        "葱蒜" to listOf("葱", "蒜"),
+        "姜蒜" to listOf("姜", "蒜"),
+        "葱姜" to listOf("葱", "姜")
+    )
+
+    fun sanitize(raw: String?): String =
+        raw.orEmpty().replace(whitespace, " ").trim().take(RecommendationLimits.CUSTOM_NOTE_MAX)
+
+    fun applyToProfile(profile: UserProfile, rawNote: String?): Pair<String, UserProfile> {
+        val clean = sanitize(rawNote)
+        if (clean.isEmpty()) return "" to profile
+
+        val extraExcluded = mutableListOf<String>()
+        var nextSpice = profile.spiceLevel
+        if (noSpiceRegex.containsMatchIn(clean)) {
+            nextSpice = "免辣"
+            extraExcluded.addAll(spicyExclusions)
+        }
+
+        for (m in excludeClause.findAll(clean)) {
+            for (part in m.groupValues[1].split(tokenSplit)) {
+                val token = part.trim().trimEnd(*trailingParticles).trim()
+                if (token.isEmpty() || token.length > 15 || token in nonFoodAdjectives) continue
+                if (token == "辣" || token == "太辣") {
+                    nextSpice = "免辣"
+                    extraExcluded.addAll(spicyExclusions)
+                    continue
+                }
+                val expanded = comboShorthands[token]
+                if (expanded != null) {
+                    extraExcluded.addAll(expanded)
+                } else {
+                    extraExcluded.add(token)
+                }
+            }
+        }
+
+        var nextMinutes = profile.maxMinutes
+        val tm = timeCapRegex.find(clean)
+        if (tm != null) {
+            val mins = (tm.groupValues[1].ifEmpty { tm.groupValues[2] }).toIntOrNull()
+            if (mins != null && mins in 5..240) {
+                nextMinutes = minOf(nextMinutes, mins)
+            }
+        }
+
+        val mergedExcluded = ProfileMutations.dedupCaseInsensitive(profile.excludedFoods + extraExcluded)
+            .take(RecommendationLimits.PROFILE_LIST_MAX)
+        return clean to profile.copy(
+            excludedFoods = mergedExcluded,
+            spiceLevel = nextSpice,
+            maxMinutes = nextMinutes
+        )
+    }
 }
 
 enum class MealComboMode(val label: String, val subtitle: String, val promptHint: String) {

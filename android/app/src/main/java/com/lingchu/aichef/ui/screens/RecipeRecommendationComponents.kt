@@ -38,7 +38,10 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,9 +54,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lingchu.aichef.data.MealComboMode
@@ -68,6 +73,7 @@ import com.lingchu.aichef.data.isSeasoning
 import com.lingchu.aichef.data.seasoningMain
 import com.lingchu.aichef.ui.MealRoute
 import com.lingchu.aichef.ui.components.BentoCard
+import com.lingchu.aichef.ui.components.CraftTextField
 import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
 import com.lingchu.aichef.ui.components.GradientPrimaryButton
@@ -104,6 +110,9 @@ internal fun RecommendationControls(
     ingredientCount: Int,
     hasExistingRecipes: Boolean,
     recommending: Boolean,
+    customNote: String = "",
+    hasUnappliedNote: Boolean = false,
+    onCustomNoteChange: (String) -> Unit = {},
     onSelectMode: (MealComboMode) -> Unit,
     onReroll: () -> Unit,
     onSwitchRoute: (MealRoute) -> Unit
@@ -227,15 +236,52 @@ internal fun RecommendationControls(
             }
         }
 
+        val focusManager = LocalFocusManager.current
+        CraftTextField(
+            value = customNote,
+            onValueChange = onCustomNoteChange,
+            placeholder = "提点要求或限制（选填，如：少油免辣、不放香菜、给老人小孩吃）",
+            singleLine = false,
+            maxLines = 2,
+            cornerRadius = 11.dp,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    focusManager.clearFocus()
+                    if (!recommending) onReroll()
+                }
+            ),
+            trailingContent = if (customNote.isNotEmpty() && !recommending) {
+                {
+                    IconButton(
+                        onClick = { onCustomNoteChange("") },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "清空定制要求",
+                            tint = t.textMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            } else null,
+            modifier = Modifier.fillMaxWidth()
+        )
+
         val rerollLabel = when {
             recommending -> "AI 生成中..."
+            hasExistingRecipes && hasUnappliedNote -> "按新要求生成 · ${selectedMode.label}"
             hasExistingRecipes -> "换一批 · ${selectedMode.label}"
             else -> "开始生成 · ${selectedMode.label}"
         }
         GradientPrimaryButton(
             text = rerollLabel,
-            icon = if (hasExistingRecipes) Icons.Default.Refresh else Icons.Default.AutoAwesome,
-            onClick = onReroll,
+            icon = if (hasExistingRecipes && !hasUnappliedNote) Icons.Default.Refresh else Icons.Default.AutoAwesome,
+            onClick = {
+                focusManager.clearFocus()
+                onReroll()
+            },
             enabled = !recommending,
             modifier = Modifier.fillMaxWidth(),
             height = 40.dp,
@@ -509,10 +555,10 @@ internal fun RecipeBentoCard(
     val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
     val allowed = profileReady && conflictRestrictions.isEmpty()
     val compact = needsCompactControls()
-    var addedMissingFeedback by remember(recipe.id) { mutableStateOf(false) }
     val realMissing = remember(recipe.title, recipe.missingIngredients) {
         recipe.missingIngredients.filterNot(recipe::isSeasoning)
     }
+    var addedMissingFeedback by remember(recipe.id, realMissing) { mutableStateOf(false) }
 
     BentoCard(
         onClick = if (allowed && recipe.steps.isNotEmpty()) onClick else null,

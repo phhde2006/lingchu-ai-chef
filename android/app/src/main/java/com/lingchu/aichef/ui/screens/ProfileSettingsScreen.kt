@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -51,12 +52,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingchu.aichef.data.ConnectionMode
 import com.lingchu.aichef.data.DirectReasoningEffort
 import com.lingchu.aichef.data.ProfileLoadState
+import com.lingchu.aichef.data.RecipeFavoritesMutations
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.BuildConfig
 import com.lingchu.aichef.ui.components.BentoCard
@@ -213,15 +216,22 @@ fun ProfileSettingsScreen(vm: MainViewModel) {
                     }
                 }
             } else {
+                val currentProfile = (profState as? ProfileLoadState.Ready)?.profile
                 items(cookedDishes, key = { it.id }) { record ->
                     val hasLinkedSession = record.chatSessionId != null &&
                         chefSessions.any { it.id == record.chatSessionId }
+                    val conflicts = remember(record.recipeSnapshot, currentProfile) {
+                        RecipeFavoritesMutations.findConflictingRestrictions(record.recipeSnapshot, currentProfile)
+                    }
                     CookedDishShowcaseCard(
                         record = record,
                         hasLinkedSession = hasLinkedSession,
+                        conflictRestrictions = conflicts,
+                        profileReady = currentProfile != null,
                         onCookAgain = {
-                            vm.openRecipeDetail(record.recipeSnapshot)
-                            vm.selectTab(com.lingchu.aichef.ui.AppTab.RECIPES)
+                            if (vm.openRecipeDetail(record.recipeSnapshot)) {
+                                vm.selectTab(com.lingchu.aichef.ui.AppTab.RECIPES)
+                            }
                         },
                         onOpenChat = {
                             record.chatSessionId?.let { vm.selectChatSession(it) }
@@ -783,6 +793,8 @@ private fun InlineAddRow(
             value = value,
             onValueChange = onValueChange,
             placeholder = placeholder,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onAdd() }),
             modifier = Modifier.weight(1f)
         )
         val btnShape = RoundedCornerShape(14.dp)

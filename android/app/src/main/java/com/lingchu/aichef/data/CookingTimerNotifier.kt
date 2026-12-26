@@ -210,6 +210,7 @@ object CookingTimerNotifier {
         prefs.edit().remove(key).apply()
         runCatching { removeAlarm(ctx, key) }
         return try {
+            ensureChannels(ctx)
             val nm = NotificationManagerCompat.from(ctx)
             nm.cancel(key, ONGOING)
             if (!available(ctx, CHANNEL_DONE)) return true

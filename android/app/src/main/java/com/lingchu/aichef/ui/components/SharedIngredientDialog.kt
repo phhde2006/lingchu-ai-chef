@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lingchu.aichef.ui.AppTab
 import com.lingchu.aichef.ui.MainViewModel
@@ -67,12 +68,18 @@ internal fun SharedIngredientDialog(
         },
         confirmButton = {
             if (rows.isNotEmpty()) {
-                TextButton(enabled = enabled, onClick = { onAccept(AppTab.SHOPPING) }) { Text("加入买菜清单") }
-                TextButton(enabled = enabled, onClick = { onAccept(AppTab.SCAN) }) { Text("放入食材篮") }
+                TextButton(enabled = enabled, onClick = { onAccept(AppTab.SHOPPING) }) {
+                    Text("加入买菜清单", color = if (enabled) t.accentPrimary else t.textMuted, fontWeight = FontWeight.Bold)
+                }
+                TextButton(enabled = enabled, onClick = { onAccept(AppTab.SCAN) }) {
+                    Text("放入食材篮", color = if (enabled) t.accentPrimary else t.textMuted, fontWeight = FontWeight.Bold)
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel, enabled = !review.busy) { Text(if (rows.isEmpty()) "知道了" else "取消") }
+            TextButton(onClick = onCancel, enabled = !review.busy) {
+                Text(if (rows.isEmpty()) "知道了" else "取消", color = t.textSecondary)
+            }
         }
     )
 }

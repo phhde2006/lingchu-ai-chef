@@ -8,9 +8,9 @@
 
 **灵厨 (LingChu)** 是一款基于 **Kotlin + Jetpack Compose (Material 3)** 与 **Python FastAPI** 双模架构的家庭厨房助手。
 
-**[下载灵厨 v1.5.0 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk)（versionCode 10）**。打开识材页，点选鸡蛋和西红柿，点击「看看能做什么」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
+**[下载灵厨 v1.5.1 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.1/LingChu-v1.5.1.apk)（versionCode 11）**。打开识材页，点选鸡蛋和西红柿，点击「看看能做什么」，就可以离线跟做西红柿炒鸡蛋。首次使用无需登录或填写 API Key。
 
-> **注**：当前 `main` 分支已完成家庭日用体验重构（统一暖米纸青绿/松绿主题、四栏贴底导航「食材 / 做菜 / 买菜 / 我的」、22sp 灶台专注步与后台通知倒计时），尚未打包新 Release，上方下载链接仍对应已发布的 `v1.5.0` 安装包。
+> **v1.5.1 更新**：家庭日用体验重构（统一暖米纸青绿/松绿主题、四栏贴底导航「食材 / 做菜 / 买菜 / 我的」、22sp 灶台专注步与后台通知倒计时）、前端字体补全至 4,035 字防缺字、跟做每步语音改为「按一下朗读、再按一下停止」、AI 定制新增「要求或限制」输入框。每个版本的安装包都在 [Releases](https://github.com/phhde2006/lingchu-ai-chef/releases) 页面下载。
 
 [最新交接与验证](HANDOFF.md) · [项目背景](PROJECT_CONTEXT.md) · [任务清单](TODO.md) · [合并时验证](docs/verification-1.5-local.md) · [已有正式版本](https://github.com/phhde2006/lingchu-ai-chef/releases) · [更新日志](CHANGELOG.md) · [原开发版验证](docs/verification-1.5.md)
 
@@ -22,7 +22,7 @@
 - 从其他应用分享纯文本配料，用逗号、顿号或换行分开。灵厨在本机从前 4096 个字符中识别最多 100 项已知食材，原文不发送给模型。核对勾选项后选择「放入食材篮」或「加入买菜清单」，取消不会写入。
 - 离线推荐仍优先看主料匹配。原有排序条件相同时，早、午、晚会优先显示适合该时段的家常做法。
 
-以上为尚未发布的开发版功能。可查看[模拟器验证记录与真机待验项](docs/verification-2026-12-24-emulator.md)和[最新自动回归结果](https://github.com/phhde2006/lingchu-ai-chef/actions/workflows/checks.yml)。
+以上功能随 v1.5.1 发布。可查看[模拟器验证记录与真机待验项](docs/verification-2026-12-24-emulator.md)和[最新自动回归结果](https://github.com/phhde2006/lingchu-ai-chef/actions/workflows/checks.yml)。
 
 ## 识材首页
 
@@ -53,7 +53,7 @@
 
 ## 安装与可选联网功能
 
-预览版和正式版的桌面名称均为「灵厨」，两者的设置与密钥分别保存。从源码构建的预览版包名为 `com.lingchu.aichef.preview`，可与正式应用并存。正式版包名为 `com.lingchu.aichef`。在 Android 10 及以上设备，已安装 1.4.0 正式版的用户可直接安装 [LingChu-v1.5.0.apk](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.0/LingChu-v1.5.0.apk) 覆盖升级，保留应用数据。使用自建后端时，请同步更新至同版本以启用搜菜补全和新的计时规则。
+预览版和正式版的桌面名称均为「灵厨」，两者的设置与密钥分别保存。从源码构建的预览版包名为 `com.lingchu.aichef.preview`，可与正式应用并存。正式版包名为 `com.lingchu.aichef`。在 Android 10 及以上设备，已安装 1.4.0 及以上正式版的用户可直接安装 [LingChu-v1.5.1.apk](https://github.com/phhde2006/lingchu-ai-chef/releases/download/v1.5.1/LingChu-v1.5.1.apk) 覆盖升级，保留应用数据。使用自建后端时，请同步更新至同版本以启用搜菜补全和新的计时规则。
 
 ### USB 连接电脑
 

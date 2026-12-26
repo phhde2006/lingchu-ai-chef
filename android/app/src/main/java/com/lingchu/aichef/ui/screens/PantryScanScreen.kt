@@ -244,10 +244,11 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
                                 .heightIn(min = 38.dp).padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val pickLabel = if (selecting) "挑今晚用（$mealSize）" else "挑今晚用"
                             Text(
-                                if (selecting) "挑今晚用（$mealSize）" else "挑今晚用",
+                                pickLabel,
                                 color = if (selecting) c.active else c.muted,
-                                fontFamily = pantryText,
+                                fontFamily = pantryTextFor(pickLabel),
                                 fontSize = 13.5.sp
                             )
                         }
@@ -262,7 +263,7 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
                         ) {
                             Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(19.dp), tint = c.muted)
                             Spacer(Modifier.width(5.dp))
-                            Text("清空", color = c.muted, fontFamily = pantryText, fontSize = 14.sp)
+                            Text("清空", color = c.muted, fontFamily = pantryTextFor("清空"), fontSize = 14.sp)
                         }
                     }
                 }
@@ -425,7 +426,7 @@ private fun BasketRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(item.name, color = if (dimmed) c.muted else c.ink, fontSize = 16.sp, lineHeight = 22.sp,
-                fontFamily = if (food != null && (item.name == food.name || item.name in food.aliases)) pantryText else null,
+                fontFamily = pantryTextFor(item.name),
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (dimmed) {
                 Text("今晚不用（留在篮里）", color = c.muted, fontSize = 12.sp, lineHeight = 16.sp)

@@ -65,7 +65,6 @@ import com.lingchu.aichef.data.SharedIngredients
 import com.lingchu.aichef.ui.components.SharedIngredientDialog
 import com.lingchu.aichef.ui.AppTab
 import com.lingchu.aichef.ui.MainViewModel
-import com.lingchu.aichef.ui.components.ShoppingListBottomSheet
 import com.lingchu.aichef.ui.components.ShoppingTabScreen
 import com.lingchu.aichef.ui.screens.ChefChatScreen
 import com.lingchu.aichef.ui.screens.PantryScanScreen
@@ -82,6 +81,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleEntry(intent)
     }
 
@@ -143,7 +143,6 @@ class MainActivity : ComponentActivity() {
                 val recipes by vm.recipes.collectAsStateWithLifecycle()
                 val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
                 val activeRecipe by vm.activeRecipe.collectAsStateWithLifecycle()
-                val showShoppingSheet by vm.showShoppingSheet.collectAsStateWithLifecycle()
                 val showChefSheet by vm.showChefSheet.collectAsStateWithLifecycle()
                 val uncheckedShopCount = shoppingList.count { !it.checked }
 
@@ -191,13 +190,6 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                }
-
-                if (showShoppingSheet) {
-                    ShoppingListBottomSheet(
-                        vm = vm,
-                        onDismiss = { vm.closeShoppingSheet() }
-                    )
                 }
 
                 val review by vm.sharedReview.collectAsStateWithLifecycle()

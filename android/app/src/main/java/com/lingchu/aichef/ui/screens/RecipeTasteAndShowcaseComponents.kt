@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.lingchu.aichef.data.CookedDishRecord
@@ -251,7 +255,13 @@ internal fun AddLikedDishDialog(
                     value = dishName,
                     onValueChange = { dishName = it },
                     placeholder = "输入菜名，如糖醋排骨",
-                    singleLine = true
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        if (dishName.isNotBlank()) {
+                            onSave(dishName, selectedFlavors.toList(), selectedMethods.toList())
+                        }
+                    })
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("口味标签", style = MaterialTheme.typography.labelSmall, color = t.textMuted)
@@ -343,6 +353,8 @@ internal fun AddLikedDishDialog(
 internal fun CookedDishShowcaseCard(
     record: CookedDishRecord,
     hasLinkedSession: Boolean,
+    conflictRestrictions: List<String> = emptyList(),
+    profileReady: Boolean = true,
     onCookAgain: () -> Unit,
     onOpenChat: () -> Unit,
     onDelete: () -> Unit
@@ -371,9 +383,33 @@ internal fun CookedDishShowcaseCard(
     }
 
     BentoCard(
-        borderColor = t.accentPrimary.copy(alpha = 0.35f),
+        borderColor = if (conflictRestrictions.isNotEmpty()) t.danger.copy(alpha = 0.4f) else t.accentPrimary.copy(alpha = 0.35f),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (conflictRestrictions.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(t.dangerSoftBg)
+                    .border(1.dp, t.danger.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    Icons.Default.WarningAmber,
+                    contentDescription = null,
+                    tint = t.danger,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "含当前忌口/过敏原：${conflictRestrictions.joinToString("、")}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = t.danger
+                )
+            }
+        }
         // 成品实拍大图展示区
         val photoFile = record.photoPath?.let { File(it) }?.takeIf { it.exists() }
         if (photoFile != null) {
@@ -492,14 +528,16 @@ internal fun CookedDishShowcaseCard(
         }
 
         // 底部动作胶囊：按原方案再做 + 查看当时对话
+        val canCookAgain = profileReady && conflictRestrictions.isEmpty() && record.recipeSnapshot.steps.isNotEmpty()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             GradientPrimaryButton(
-                text = "再做一次",
+                text = if (conflictRestrictions.isNotEmpty()) "与当前忌口冲突" else "再做一次",
                 icon = Icons.Default.RestaurantMenu,
                 onClick = onCookAgain,
+                enabled = canCookAgain,
                 modifier = Modifier.weight(1f),
                 height = 44.dp,
                 cornerRadius = 12.dp

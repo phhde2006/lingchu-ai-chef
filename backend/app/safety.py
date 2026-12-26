@@ -341,3 +341,84 @@ class AnswerGuard:
         if sentence.lstrip().startswith(("避免", "请勿", "不要", "请避免", "不能")):
             return "请避开档案中受限的食材，并核对配料表。"
         return "已隐藏涉及过敏原或忌口的内容，请换用符合档案的食材。"
+
+
+_CUSTOM_NOTE_MAX = 120
+_PROFILE_LIST_MAX = 50
+_WHITESPACE_RE = re.compile(r"\s+")
+_EXCLUDE_CLAUSE_RE = re.compile(r"(?:不想吃|不要放|不加|不放|不要|不吃|别加|别放|去掉|忌口|不能吃|排除)\s*([^，,。;；\s]+)")
+_TOKEN_SPLIT_RE = re.compile(r"[、/和及与]+")
+_NO_SPICE_RE = re.compile(r"(?:免辣|无辣|不(?:想|能|要)?吃辣|不(?:要|加|放)辣|别(?:加|放)辣|忌辣)")
+_TIME_CAP_RE = re.compile(r"(?:(?:不超过|最多|控制在)\s*(\d{1,3})\s*分钟|(\d{1,3})\s*分钟\s*(?:内|以内|搞定|做好))")
+_SPICY_EXCLUSIONS = ("辣椒", "小米辣", "朝天椒", "泡椒", "剁椒", "豆瓣酱", "辣椒酱", "辣油", "红油")
+_NON_FOOD_ADJECTIVES = frozenset({
+    "油", "太油", "油腻", "重油", "多油", "咸", "太咸", "重盐",
+    "甜", "太甜", "酸", "太酸", "腻", "麻烦", "复杂", "久", "太久", "生", "硬", "太硬",
+})
+_COMBO_SHORTHANDS = {
+    "葱姜蒜": ("葱", "姜", "蒜"),
+    "葱蒜": ("葱", "蒜"),
+    "姜蒜": ("姜", "蒜"),
+    "葱姜": ("葱", "姜"),
+}
+
+
+def sanitize_custom_note(raw: str | None) -> str:
+    if not raw:
+        return ""
+    return _WHITESPACE_RE.sub(" ", raw).strip()[:_CUSTOM_NOTE_MAX]
+
+
+def resolve_custom_note(profile: UserProfile, raw_note: str | None) -> tuple[str, UserProfile]:
+    clean = sanitize_custom_note(raw_note)
+    if not clean:
+        return "", profile
+
+    extra_excluded: list[str] = []
+    next_spice = profile.spice_level
+    if _NO_SPICE_RE.search(clean):
+        next_spice = "免辣"
+        extra_excluded.extend(_SPICY_EXCLUSIONS)
+
+    for match in _EXCLUDE_CLAUSE_RE.finditer(clean):
+        for part in _TOKEN_SPLIT_RE.split(match.group(1)):
+            token = part.strip().rstrip("了的啊呢吧呀").strip()
+            if not token or len(token) > 15 or token in _NON_FOOD_ADJECTIVES:
+                continue
+            if token in ("辣", "太辣"):
+                next_spice = "免辣"
+                extra_excluded.extend(_SPICY_EXCLUSIONS)
+                continue
+            expanded = _COMBO_SHORTHANDS.get(token)
+            if expanded is not None:
+                extra_excluded.extend(expanded)
+            else:
+                extra_excluded.append(token)
+
+    next_minutes = profile.max_minutes
+    tm = _TIME_CAP_RE.search(clean)
+    if tm is not None:
+        raw_mins = tm.group(1) or tm.group(2)
+        if raw_mins and raw_mins.isdigit():
+            mins = int(raw_mins)
+            if 5 <= mins <= 240:
+                next_minutes = min(next_minutes, mins)
+
+    seen: set[str] = set()
+    merged_excluded: list[str] = []
+    for item in (*profile.excluded_foods, *extra_excluded):
+        trimmed = item.strip()
+        lowered = trimmed.lower()
+        if trimmed and lowered not in seen:
+            seen.add(lowered)
+            merged_excluded.append(trimmed)
+            if len(merged_excluded) >= _PROFILE_LIST_MAX:
+                break
+
+    return clean, profile.model_copy(
+        update={
+            "excluded_foods": merged_excluded,
+            "spice_level": next_spice,
+            "max_minutes": next_minutes,
+        }
+    )

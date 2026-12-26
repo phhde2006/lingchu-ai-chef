@@ -1,6 +1,6 @@
 # 项目长期背景文档（PROJECT_CONTEXT）
 
-> 本文档记录跨迭代长期有效的项目背景、架构、技术栈、核心模块与设计约束。交接时间：`2026-12-24` · `main` 代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)，基于 `06063ae`。当前为 `v1.5.0` 开发态，`versionCode = 10`。见[模拟器验证](docs/verification-2026-12-24-emulator.md)。
+> 本文档记录跨迭代长期有效的项目背景、架构、技术栈、核心模块与设计约束。交接时间：`2026-12-25` · 基于 `main`（`931be84` / `febc5a1`）完成新一轮全库审查加固。当前为 `v1.5.0` 开发态，`versionCode = 10`。见[模拟器验证](docs/verification-2026-12-24-emulator.md)。
 > 关联文档：[本轮交接](HANDOFF.md) · [任务清单](TODO.md) · [项目汇报](PROJECT_REPORT.md)
 
 ---
@@ -62,7 +62,7 @@
 - **`CookingTimerNotifier.kt`**（`android/.../data/CookingTimerNotifier.kt`）
   - 倒数通知和系统闹钟共用开机后经过时间的截止点。获得准时提醒授权后使用 `setExactAndAllowWhileIdle`，否则用普通闹钟并提示可能延迟。拒绝通知时保留应用内计时。通知按菜谱内容与步骤识别，点按后等待库存和计时恢复，再进入原步骤。
 - **`ShoppingWidget.kt` / `SharedIngredients.kt` / `PurchasedTransfer.kt`**
-  - 小组件读取同一份 DataStore 清单与主题，只将未变更的待买项标为已买。分享先核对配料再写入。已购入篮与清单删除在一次 DataStore 编辑中完成，撤销保留后续修改。
+  - 导出的 `ShoppingWidgetReceiver` 读取同一份 DataStore 清单与主题，只将未变更的待买项标为已买，买齐后提示直达入篮。分享模块本地解析常见菜谱/清单配料格式并先经弹窗核对再写入。已购入篮与清单删除在一次 DataStore 编辑中完成，撤销保留后续修改。
 - **`RecipeCookModeView.kt`**（`android/.../ui/screens/RecipeCookModeView.kt`）
   - 职责：灶台免手触跟做页面，默认 22sp 大字「专注步」（可一键切回「全览」）、顶部可折叠配料单、中文 TTS 朗读、底部 54dp 防误触操作条、Android 13+ 通知权限申请及 `FinishCookingInventoryDialog` 出锅清库存弹窗。
 - **`PantryScanScreen.kt` / `RecipesScreen.kt` / `ShoppingListSheet.kt` / `ProfileSettingsScreen.kt` / `ChefChatScreen.kt`**
@@ -85,11 +85,11 @@ lingchu-ai-chef/
 │   │   └── ui/                    # MainViewModel、theme/Theme.kt、screens/、components/、widget/
 │   ├── app/src/main/assets/       # home-recipes.json、pantry/ (897张WebP)、licenses/
 │   ├── app/src/main/resources/    # pantry.tsv、dish-pinyin.tsv
-│   └── app/src/test/              # Android JVM 单元测试 (99项)
+│   └── app/src/test/              # Android JVM 单元测试 (103项)
 ├── backend/
 │   ├── app/                       # FastAPI 路由、RAG、安全过滤、大模型客户端
 │   ├── data/                      # recipes_kb.json (610条)
-│   ├── tests/                     # pytest 离线回归测试 (74项)
+│   ├── tests/                     # pytest 离线回归测试 (75项)
 │   └── export_contract.py         # Pydantic -> api-v1.schema.json
 ├── contracts/                     # api-v1.schema.json、food/lingchu-rules.json、fixtures/
 ├── scripts/                       # pantry_coverage.py、build_kitchen.py、build_search_pinyin.py 等
@@ -113,6 +113,9 @@ lingchu-ai-chef/
 | 配置与减法原则 | 过敏原/忌口置顶，「AI 服务配置」默认折叠进「我的」；不做克重扣减 | 管理员替家人配好 API，日常界面零工程干扰；出锅仅按食材种数一键移出主料 | `ProfileSettingsScreen.kt`、`RecipeCookModeView.kt` | 2026-12-24 生效中 |
 | 后台计时 | `Chronometer` 倒数通知 + `AlarmManager` 非导出广播 | 按实际授权切换准时提醒、普通提醒或应用内计时。真机锁屏响铃待 LC-53 验收 | `CookingTimerNotifier.kt`、`AndroidManifest.xml` | 2026-12-24 生效中 |
 | 开源协议 | 原创代码采用 **MITNC-1.0**（MIT + NO CLAUDE），第三方数据保留原许可 | 沿用远端 `79ff5d4` 已生效的仓库协议策略 | `LICENSE`、`README.md`、`CHANGELOG.md` | 2026-12-23 生效中 |
+| 前端字体防缺字（用户红线） | 双字体各 4,035 字 + `PantryFontGuard` 运行时回退 + `PantryFontCoverageTest` 门禁 | Compose 对字体缺失字形不回退、直接显示空白；新文案须先跑 `scripts/pantry_fonts.py` 再测 | `scripts/pantry_fonts.py`、`res/font/pantry_*.ttf`、`PantryDesign.kt` | 2026-12-26 生效中，**禁止再犯** |
+| 跟做语音按钮（用户红线） | 单键开关：按一下朗读、再按一下停止 | 用户需要随时关掉语音，不得改回「只能重读」 | `RecipeCookModeView.kt` | 2026-12-26 生效中，**禁止再改** |
+| 版本与发布 | 每个版本一个同名 tag + GitHub Release（附 V3 签名 APK），升版必须同步 `versionCode/versionName`、后端 `pyproject.toml`/`uv.lock`、契约 `version` | 同版本号覆盖会让已装用户无法区分与升级；无源码对应的旧包不补发；局域网联调包不上传 | `build.gradle.kts`、`backend/pyproject.toml` | 2026-12-26 生效中 |
 
 ---
 
@@ -124,7 +127,7 @@ lingchu-ai-chef/
 - **Windows 中文路径构建约束**：若工作区路径含中文字符，必须将**仓库根目录**映射至虚拟盘符（如 `subst L: "<repo-root>"`），再进入 `L:\android` 执行 Gradle，严禁直接映射 `android/` 子目录（否则 `../../contracts` 越过盘符根会触发 `:app:processDebugJavaRes` MD5 报错）。
 
 ### 通用验收标准
-- **后端离线测试**：`cd backend; uv run --frozen pytest -q` -> `74 passed, 0 failed`。
+- **后端离线测试**：`cd backend; uv run --frozen pytest -q` -> `76 passed, 0 failed`。
 - **Android 离线单测 + Debug 构建 + Lint**：
   ```powershell
   subst L: '<repo-root>'
@@ -136,5 +139,5 @@ lingchu-ai-chef/
     subst L: /D
   }
   ```
-  要求：`BUILD SUCCESSFUL`，`99` 项单测 0 失败，`lintDebug` 0 Error。
+  要求：`BUILD SUCCESSFUL`，`106` 项单测 0 失败（含 `PantryFontCoverageTest` 字体覆盖与语音开关门禁），`lintDebug` 0 Error。
 - **图库覆盖率核对**：`python scripts/pantry_coverage.py` -> `897` 张图、`1,739` 名称、常用原名覆盖率 ≥ 95%（当前 `318/324 = 98.15%`）。

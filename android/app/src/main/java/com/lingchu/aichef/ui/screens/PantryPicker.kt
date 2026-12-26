@@ -88,7 +88,7 @@ internal fun PantryField(
                 Box(Modifier.weight(1f).padding(vertical = 9.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {
                         Text(
-                            placeholder, color = c.muted, fontFamily = if (search) null else pantryText,
+                            placeholder, color = c.muted, fontFamily = if (search) null else pantryTextFor(placeholder),
                             fontSize = if (search) 14.sp else 15.sp,
                             lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
@@ -146,7 +146,7 @@ private fun FoodTile(
             food.name,
             Modifier.padding(top = 2.dp, bottom = 1.dp),
             color = if (selected) c.active else c.ink,
-            fontFamily = pantryText, fontSize = if (food.name.length >= 5) 12.sp else 13.5.sp,
+            fontFamily = pantryTextFor(food.name), fontSize = if (food.name.length >= 5) 12.sp else 13.5.sp,
             lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
         )
     }
@@ -177,7 +177,7 @@ internal fun QuickPantryPicker(
                     .heightIn(min = 38.dp).padding(start = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("全部食材", fontFamily = pantryText, color = c.active, fontSize = 13.sp)
+                Text("全部食材", fontFamily = pantryTextFor("全部食材"), color = c.active, fontSize = 13.sp)
                 Icon(Icons.Default.ChevronRight, null, Modifier.size(18.dp), tint = c.active)
             }
         }
@@ -275,7 +275,8 @@ internal fun PantryCatalogScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回食材篮", tint = c.ink)
                 }
                 PantrySectionTitle("全部食材", Modifier.weight(1f))
-                TextButton(onClick = dismiss) { Text("完成（${selected.size}）", color = c.active, fontFamily = pantryText) }
+                val doneText = "完成（${selected.size}）"
+                TextButton(onClick = dismiss) { Text(doneText, color = c.active, fontFamily = pantryTextFor(doneText)) }
             }
             Spacer(Modifier.height(6.dp))
             PantryField(
@@ -297,15 +298,16 @@ internal fun PantryCatalogScreen(
                                 filter(query, key)
                             }
                             .padding(horizontal = 11.dp, vertical = 9.dp),
-                        fontSize = 15.sp, color = if (active) c.active else c.muted, fontFamily = pantryText
+                        fontSize = 15.sp, color = if (active) c.active else c.muted, fontFamily = pantryTextFor(label)
                     )
                 }
             }
+            val totalText = "共 ${foods.size} 项"
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("共 ${foods.size} 项", Modifier.weight(1f), color = c.muted, fontSize = 13.sp, fontFamily = pantryText)
+                Text(totalText, Modifier.weight(1f), color = c.muted, fontSize = 13.sp, fontFamily = pantryTextFor(totalText))
                 if (query.isNotBlank() || group != null) {
                     TextButton(onClick = { focus.clearFocus(); filter("", null) }) {
-                        Text("清除筛选", color = c.active, fontFamily = pantryText)
+                        Text("清除筛选", color = c.active, fontFamily = pantryTextFor("清除筛选"))
                     }
                 }
             }

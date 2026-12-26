@@ -6,3 +6,8 @@
 -keep,includedescriptorclasses class com.lingchu.aichef.data.**$$serializer { *; }
 -keepclassmembers class com.lingchu.aichef.data.** { *** Companion; }
 -keepclasseswithmembers class com.lingchu.aichef.data.** { kotlinx.serialization.KSerializer serializer(...); }
+
+# Keep Glance AppWidget ActionCallback no-arg constructors for reflection on widget tap
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}

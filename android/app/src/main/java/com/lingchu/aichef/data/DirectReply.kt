@@ -37,28 +37,30 @@ internal object DirectReplyReader {
             obj.finishReason() != "content_filter") { "模型未完成回答，请检查服务状态或更换模型" }
     }
 
-    fun read(body: String, protocol: DirectWireProtocol): DirectReply {
+    fun read(body: String, protocol: DirectWireProtocol, unwrapFence: Boolean = true): DirectReply {
         val raw = body.trim().removePrefix("\uFEFF").trimStart()
         check(!raw.startsWith("<")) { "接口返回了网页，请填写模型的 API 地址，不能使用网站首页" }
-        if (raw.startsWith("data:") || raw.startsWith("event:") || raw.startsWith(":")) return readSse(raw)
+        if (raw.startsWith("data:") || raw.startsWith("event:") || raw.startsWith(":")) return readSse(raw, unwrapFence)
         val obj = runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
             ?: error("服务已响应，请检查接口地址和返回格式")
-        return readObject(obj, protocol)
+        return readObject(obj, protocol, unwrapFence)
     }
 
-    fun readObject(obj: JsonObject, protocol: DirectWireProtocol): DirectReply {
+    fun readObject(obj: JsonObject, protocol: DirectWireProtocol, unwrapFence: Boolean = true): DirectReply {
         if (obj.hitLimit() && !obj.hasDirectError()) {
             return DirectReply("", limited = true)
         }
         validate(obj)
         val text = when (protocol) {
-            DirectWireProtocol.RESPONSES -> ResponsesProtocolParser.extractOutputText(obj)
-            DirectWireProtocol.CHAT_COMPLETIONS -> ResponsesProtocolParser.extractChatCompletionsText(obj)
+            DirectWireProtocol.RESPONSES -> if (unwrapFence) ResponsesProtocolParser.extractOutputText(obj)
+            else ResponsesProtocolParser.extractRawOutputText(obj)
+            DirectWireProtocol.CHAT_COMPLETIONS -> if (unwrapFence) ResponsesProtocolParser.extractChatCompletionsText(obj)
+            else ResponsesProtocolParser.extractRawChatCompletionsText(obj)
         }
         return DirectReply(text)
     }
 
-    private fun readSse(raw: String): DirectReply {
+    private fun readSse(raw: String, unwrapFence: Boolean = true): DirectReply {
         val answer = StringBuilder()
         val lines = mutableListOf<String>()
         var type: String? = null
@@ -99,6 +101,7 @@ internal object DirectReplyReader {
         }
         flush()?.let { return it }
         check(done) { "模型响应提前中断，请重试" }
-        return DirectReply(ResponsesProtocolParser.unwrapJsonText(answer.toString()))
+        val final = answer.toString()
+        return DirectReply(if (unwrapFence) ResponsesProtocolParser.unwrapJsonText(final) else final.trim())
     }
 }

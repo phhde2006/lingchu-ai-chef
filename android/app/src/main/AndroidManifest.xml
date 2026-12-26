@@ -48,9 +48,10 @@
             android:name=".data.CookingTimerAlarmReceiver"
             android:exported="false" />
 
+        <!-- 系统桌面与厂商小组件中心需枚举并向 AppWidgetProvider 投递 APPWIDGET_UPDATE 广播 -->
         <receiver
             android:name=".ui.widget.ShoppingWidgetReceiver"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/shopping_widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

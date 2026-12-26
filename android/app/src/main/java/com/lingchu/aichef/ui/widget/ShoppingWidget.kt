@@ -65,12 +65,13 @@ class ShoppingWidget : GlanceAppWidget() {
         // 先读取持久化清单，冷启动时避免短暂显示“全部买齐”。
         val prefs = PreferencesRepository(context.applicationContext)
         val state = combine(prefs.shoppingList, prefs.themeMode) { rows, theme ->
-            rows.filterNot { it.checked } to theme
+            val (pending, bought) = rows.partition { !it.checked }
+            Triple(pending, bought.size, theme)
         }.distinctUntilChanged()
         val initial = state.first()
         provideContent {
             val current by state.collectAsState(initial)
-            ShoppingList(current.first, current.second)
+            ShoppingList(current.first, current.second, current.third)
         }
     }
 
@@ -114,8 +115,17 @@ private fun AppThemeMode.widgetColor(light: Color, dark: Color) = ColorProvider(
     night = if (this == AppThemeMode.LIGHT) light else dark
 )
 
+/** 生成 63 位非负 FNV-1a 稳定 ID，避开 Glance LazyColumn 负数保留区间并降低 32 位 hashCode 碰撞风险。 */
+internal fun stableWidgetItemId(id: String): Long {
+    var hash = -3750763034362895579L // 0xcbf29ce484222325UL
+    for (ch in id) {
+        hash = (hash xor ch.code.toLong()) * 1099511628211L
+    }
+    return hash and Long.MAX_VALUE
+}
+
 @Composable
-private fun ShoppingList(pending: List<ShoppingItem>, theme: AppThemeMode) {
+private fun ShoppingList(pending: List<ShoppingItem>, checkedCount: Int, theme: AppThemeMode) {
     val context = LocalContext.current
     val open = actionStartActivity(Intent(context, MainActivity::class.java).setAction(ShoppingWidget.OPEN)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
@@ -140,14 +150,23 @@ private fun ShoppingList(pending: List<ShoppingItem>, theme: AppThemeMode) {
             Text(if (compact) "打开" else "打开清单 ›", style = TextStyle(color = accent, fontSize = 13.sp), maxLines = 1)
         }
         if (pending.isEmpty()) {
+            val emptyHint = if (checkedCount > 0) {
+                "已买齐 $checkedCount 项，点此一键入篮 ›"
+            } else {
+                "暂无待买，点这里添加"
+            }
             Text(
-                "暂无待买，点这里添加",
+                emptyHint,
                 modifier = GlanceModifier.fillMaxSize().clickable(open).padding(vertical = 6.dp),
-                style = TextStyle(color = ink, fontSize = 14.sp)
+                style = TextStyle(
+                    color = if (checkedCount > 0) accent else ink,
+                    fontSize = 14.sp,
+                    fontWeight = if (checkedCount > 0) FontWeight.Bold else FontWeight.Normal
+                )
             )
         } else {
             LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                items(pending) { item ->
+                items(pending, itemId = { stableWidgetItemId(it.id) }) { item ->
                     CheckBox(
                         checked = false,
                         onCheckedChange = actionRunCallback<MarkPurchased>(

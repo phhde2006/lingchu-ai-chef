@@ -4,7 +4,9 @@ import com.lingchu.aichef.data.PersistedIngredient
 import com.lingchu.aichef.data.SharedIngredients
 import com.lingchu.aichef.data.ShoppingItem
 import com.lingchu.aichef.data.ShoppingListMutations
+import com.lingchu.aichef.ui.widget.stableWidgetItemId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,5 +71,63 @@ class ShareAndWidgetTest {
         val edited = listOf(egg.copy(name = "鸡蛋5个"), other)
         assertEquals(edited, mark(edited))
         assertEquals(listOf(other), mark(listOf(other)))
+    }
+
+    @Test fun socialRecipeFormatsWithColonsDashesAndMethodTitlesParseCleanly() {
+        val socialText = """
+            【做法超简单的家常番茄炖牛腩】
+            准备食材：
+            西红柿：2个
+            牛腩 - 500克
+            土豆	2个
+            大蒜——3瓣
+            小米辣 1-2根
+            盐：适量
+            【制作步骤】
+            1. 牛腩冷水下锅加生姜焯水
+        """.trimIndent()
+        val parsed = SharedIngredients.parse(socialText)
+        assertEquals(
+            listOf("西红柿", "牛腩", "土豆", "大蒜", "小米辣", "盐"),
+            parsed.rows.map { it.name }
+        )
+        assertEquals(
+            listOf("西红柿 2个", "牛腩 500克", "土豆 2个", "大蒜 3瓣", "小米辣 1-2根", "盐 适量"),
+            parsed.rows.map { it.text }
+        )
+        val headerWithList = SharedIngredients.parse("食材清单：鸡蛋：3个、小葱:2根\n步骤1：鸡蛋打散加生抽")
+        assertEquals(listOf("鸡蛋 3个", "小葱 2根"), headerWithList.rows.map { it.text })
+    }
+
+    @Test fun parentheticalCutNotesAmountsAndMethodStepHeadersAreHandledSafely() {
+        val xiachufangText = """
+            红烧肉（家庭不腻版）
+            用料
+            五花肉（切块）：300克
+            生姜 3片（拍扁）
+            西红柿（2个）
+            盐（适量）
+            做法步骤
+            1. 五花肉冷水下锅加料酒
+            2. 生抽 2勺翻炒上色
+        """.trimIndent()
+        val parsed = SharedIngredients.parse(xiachufangText)
+        assertEquals(listOf("五花肉", "生姜", "西红柿", "盐"), parsed.rows.map { it.name })
+        assertEquals(
+            listOf("五花肉 300克", "生姜 3片", "西红柿 2个", "盐 适量"),
+            parsed.rows.map { it.text }
+        )
+    }
+
+    @Test fun widgetItemIdsAreNonNegativeDeterministicAndDistinctEvenWhenIntHashCollides() {
+        // "Aa" and "BB" share the exact same 32-bit Java String.hashCode() (2112).
+        assertEquals("Aa".hashCode(), "BB".hashCode())
+        val first = stableWidgetItemId("Aa")
+        val second = stableWidgetItemId("BB")
+        assertTrue(first >= 0L && second >= 0L)
+        assertNotEquals(first, second)
+        val ids = (1..200).map { stableWidgetItemId("shop_${1_000_000L + it}_$it") }
+        assertTrue(ids.all { it >= 0L })
+        assertEquals(200, ids.distinct().size)
     }
 }

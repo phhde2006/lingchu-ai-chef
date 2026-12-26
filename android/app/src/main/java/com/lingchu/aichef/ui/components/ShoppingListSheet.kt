@@ -12,16 +12,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -30,14 +29,11 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +48,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,43 +63,14 @@ fun ShoppingTabScreen(vm: MainViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        isFullPage = true
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ShoppingListBottomSheet(
-    vm: MainViewModel,
-    onDismiss: () -> Unit
-) {
-    val t = LingChuDesign.tokens
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = t.cardSurface,
-        contentColor = t.textPrimary,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    ) {
-        ShoppingListContent(
-            vm = vm,
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 6.dp),
-            isFullPage = false
-        )
-    }
 }
 
 @Composable
 private fun ShoppingListContent(
     vm: MainViewModel,
-    modifier: Modifier = Modifier,
-    isFullPage: Boolean
+    modifier: Modifier = Modifier
 ) {
     val t = LingChuDesign.tokens
     val items by vm.shoppingList.collectAsStateWithLifecycle()
@@ -182,6 +150,12 @@ private fun ShoppingListContent(
             }
 
             // 手动快速补录输入框
+            val submitManualItem = {
+                if (newItemName.isNotBlank()) {
+                    vm.addManualShoppingItem(newItemName)
+                    newItemName = ""
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -194,6 +168,8 @@ private fun ShoppingListContent(
                         copiedNotice = false
                     },
                     placeholder = "添加待买食材",
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submitManualItem() }),
                     modifier = Modifier.weight(1f)
                 )
                 val addShape = RoundedCornerShape(14.dp)
@@ -203,12 +179,7 @@ private fun ShoppingListContent(
                         .clip(addShape)
                         .background(t.accentSoftBg, addShape)
                         .border(1.dp, t.accentPrimary.copy(alpha = 0.45f), addShape)
-                        .clickable(role = Role.Button) {
-                            if (newItemName.isNotBlank()) {
-                                vm.addManualShoppingItem(newItemName)
-                                newItemName = ""
-                            }
-                        },
+                        .clickable(role = Role.Button, onClick = submitManualItem),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "添加到买菜清单", tint = t.accentPrimary)
@@ -269,11 +240,7 @@ private fun ShoppingListContent(
                 }
             } else {
                 LazyColumn(
-                    modifier = if (isFullPage) {
-                        Modifier.fillMaxWidth().weight(1f)
-                    } else {
-                        Modifier.fillMaxWidth().heightIn(max = 320.dp)
-                    },
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(items, key = { it.id }) { item ->

@@ -167,6 +167,16 @@ internal fun RecipeCookModeView(
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
+    var speechState by remember { mutableStateOf(StepSpeechToggleState()) }
+    val utteranceSeq = remember { java.util.concurrent.atomic.AtomicLong(0L) }
+    val currentUtteranceRef = remember { java.util.concurrent.atomic.AtomicReference<String?>(null) }
+
+    fun stopStepSpeech() {
+        currentUtteranceRef.set(null)
+        speechState = speechState.stop()
+        runCatching { ttsEngine?.stop() }
+    }
+
     DisposableEffect(context) {
         val disposed = AtomicBoolean(false)
         val mainHandler = Handler(Looper.getMainLooper())
@@ -182,10 +192,30 @@ internal fun RecipeCookModeView(
                             target.setSpeechRate(1.02f)
                             target.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                                 override fun onStart(utteranceId: String?) = Unit
-                                override fun onDone(utteranceId: String?) = Unit
+                                override fun onDone(utteranceId: String?) {
+                                    mainHandler.post {
+                                        if (!disposed.get() && currentUtteranceRef.compareAndSet(utteranceId, null)) {
+                                            speechState = speechState.onUtteranceEnded(utteranceId)
+                                        }
+                                    }
+                                }
+                                override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                                    mainHandler.post {
+                                        if (!disposed.get() && currentUtteranceRef.compareAndSet(utteranceId, null)) {
+                                            speechState = speechState.onUtteranceEnded(utteranceId)
+                                        }
+                                    }
+                                }
                                 @Deprecated("兼容旧版语音引擎")
                                 override fun onError(utteranceId: String?) {
-                                    mainHandler.post { if (!disposed.get()) showSpeechHint() }
+                                    mainHandler.post {
+                                        if (!disposed.get()) {
+                                            if (currentUtteranceRef.compareAndSet(utteranceId, null)) {
+                                                speechState = speechState.onUtteranceEnded(utteranceId)
+                                            }
+                                            showSpeechHint()
+                                        }
+                                    }
                                 }
                             })
                         }
@@ -199,6 +229,8 @@ internal fun RecipeCookModeView(
         onDispose {
             disposed.set(true)
             mainHandler.removeCallbacksAndMessages(null)
+            currentUtteranceRef.set(null)
+            speechState = StepSpeechToggleState()
             ttsReady = null
             ttsEngine = null
             runCatching {
@@ -208,9 +240,15 @@ internal fun RecipeCookModeView(
         }
     }
 
-    fun speakStep(indexZeroBased: Int, title: String, heat: String, instruction: String, tip: String) {
+    fun startStepSpeech(indexZeroBased: Int, title: String, heat: String, instruction: String, tip: String) {
         val engine = ttsEngine
-        if (engine == null || ttsReady != true) return showSpeechHint()
+        if (engine == null || ttsReady != true) {
+            stopStepSpeech()
+            return showSpeechHint()
+        }
+        val uid = "step_${indexZeroBased}_${utteranceSeq.incrementAndGet()}"
+        currentUtteranceRef.set(uid)
+        speechState = speechState.start(indexZeroBased, uid)
         val script = buildString {
             append("第${indexZeroBased + 1}步，").append(title)
             if (heat.isNotBlank()) append("，火候").append(heat)
@@ -218,19 +256,33 @@ internal fun RecipeCookModeView(
             if (tip.isNotBlank()) append("。火候贴士：").append(tip)
         }
         val result = runCatching {
-            engine.speak(script, TextToSpeech.QUEUE_FLUSH, null, "step_$indexZeroBased")
+            engine.speak(script, TextToSpeech.QUEUE_FLUSH, null, uid)
         }.getOrDefault(TextToSpeech.ERROR)
-        if (result == TextToSpeech.ERROR) showSpeechHint()
+        if (result == TextToSpeech.ERROR) {
+            currentUtteranceRef.set(null)
+            speechState = speechState.stop()
+            showSpeechHint()
+        }
     }
 
-    // 开启「自动连读」时，切换焦点步骤自动语音播报
+    fun toggleStepSpeech(indexZeroBased: Int, title: String, heat: String, instruction: String, tip: String) {
+        if (speechState.isStepSpeaking(indexZeroBased)) {
+            stopStepSpeech()
+        } else {
+            startStepSpeech(indexZeroBased, title, heat, instruction, tip)
+        }
+    }
+
+    // 开启「自动连读」时，切换焦点步骤自动语音播报；未开启连读时，切步立即终止上一步未读完的手动朗读防串音
     LaunchedEffect(activeStepId, autoSpeak, ttsReady) {
         if (autoSpeak && ttsReady == true) {
             val idx = recipe.steps.indexOfFirst { it.id == activeStepId }
             if (idx >= 0) {
                 val s = recipe.steps[idx]
-                speakStep(idx, s.title, RecipeNormalizer.resolveStepHeat(s), s.instruction, s.tip)
+                startStepSpeech(idx, s.title, RecipeNormalizer.resolveStepHeat(s), s.instruction, s.tip)
             }
+        } else if (!autoSpeak) {
+            stopStepSpeech()
         }
     }
 
@@ -311,7 +363,7 @@ internal fun RecipeCookModeView(
                                 val next = !autoSpeak
                                 if (next && ttsReady != true) return@clickable showSpeechHint()
                                 vm.setAutoSpeakSteps(next)
-                                if (!next) runCatching { ttsEngine?.stop() }
+                                if (!next) stopStepSpeech()
                             }
                             .padding(horizontal = 9.dp, vertical = if (compact) 11.dp else 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -579,13 +631,18 @@ internal fun RecipeCookModeView(
                                 )
                             }
 
+                            val isStepSpeaking = speechState.isStepSpeaking(activeIndex)
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(11.dp))
-                                    .background(t.subtleSurface)
-                                    .border(1.dp, t.borderStrong, RoundedCornerShape(11.dp))
+                                    .background(if (isStepSpeaking) t.accentSoftBg else t.subtleSurface)
+                                    .border(
+                                        1.dp,
+                                        if (isStepSpeaking) t.accentPrimary else t.borderStrong,
+                                        RoundedCornerShape(11.dp)
+                                    )
                                     .clickable(role = Role.Button) {
-                                        speakStep(activeIndex, step.title, stepHeat, step.instruction, step.tip)
+                                        toggleStepSpeech(activeIndex, step.title, stepHeat, step.instruction, step.tip)
                                     }
                                     .padding(horizontal = 11.dp, vertical = 7.dp)
                             ) {
@@ -594,16 +651,16 @@ internal fun RecipeCookModeView(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
-                                        Icons.AutoMirrored.Filled.VolumeUp,
-                                        contentDescription = "朗读本步",
+                                        imageVector = if (isStepSpeaking) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                        contentDescription = if (isStepSpeaking) "停止朗读" else "朗读本步",
                                         tint = t.accentPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     if (!compact) Text(
-                                        text = "朗读",
+                                        text = if (isStepSpeaking) "停止" else "朗读",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = t.textPrimary
+                                        color = if (isStepSpeaking) t.accentPrimary else t.textPrimary
                                     )
                                 }
                             }
@@ -788,16 +845,26 @@ internal fun RecipeCookModeView(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     val resolvedHeat = remember(step) { RecipeNormalizer.resolveStepHeat(step) }
+                                    val isStepSpeaking = speechState.isStepSpeaking(idx)
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(9.dp))
-                                            .background(t.subtleSurface)
-                                            .border(1.dp, t.borderHairline, RoundedCornerShape(9.dp))
+                                            .background(if (isStepSpeaking) t.accentSoftBg else t.subtleSurface)
+                                            .border(
+                                                1.dp,
+                                                if (isStepSpeaking) t.accentPrimary else t.borderHairline,
+                                                RoundedCornerShape(9.dp)
+                                            )
                                             .clickable(role = Role.Button) {
-                                                vm.selectStep(step.id)
-                                                // 切换步骤时会触发连读，避免同一次点按播放两遍。
-                                                if (!autoSpeak || step.id == activeStepId || ttsReady != true) {
-                                                    speakStep(idx, step.title, resolvedHeat, step.instruction, step.tip)
+                                                if (isStepSpeaking) {
+                                                    stopStepSpeech()
+                                                } else {
+                                                    val switchingStep = step.id != activeStepId
+                                                    vm.selectStep(step.id)
+                                                    // 开启连读且切换焦点步骤时由 LaunchedEffect 启动播报，避免重复触发。
+                                                    if (!autoSpeak || !switchingStep || ttsReady != true) {
+                                                        startStepSpeech(idx, step.title, resolvedHeat, step.instruction, step.tip)
+                                                    }
                                                 }
                                             }
                                             .padding(horizontal = 8.dp, vertical = 5.dp)
@@ -807,15 +874,16 @@ internal fun RecipeCookModeView(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
                                             Icon(
-                                                Icons.AutoMirrored.Filled.VolumeUp,
-                                                contentDescription = "朗读本步",
+                                                imageVector = if (isStepSpeaking) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                                contentDescription = if (isStepSpeaking) "停止朗读" else "朗读本步",
                                                 tint = t.accentPrimary,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             if (!compact) Text(
-                                                text = "朗读",
+                                                text = if (isStepSpeaking) "停止" else "朗读",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = t.textSecondary
+                                                fontWeight = if (isStepSpeaking) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isStepSpeaking) t.accentPrimary else t.textSecondary
                                             )
                                         }
                                     }
@@ -986,6 +1054,7 @@ internal fun RecipeCookModeView(
                             icon = if (isLast) Icons.Default.Check else Icons.AutoMirrored.Filled.ArrowForward,
                             onClick = {
                                 if (isLast) {
+                                    stopStepSpeech()
                                     showFinishDialog = true
                                 } else {
                                     vm.selectStep(recipe.steps[activeIndex + 1].id)
@@ -1448,4 +1517,19 @@ private fun FinishCookingInventoryDialog(
             }
         }
     )
+}
+
+internal data class StepSpeechToggleState(
+    val speakingStepIndex: Int? = null,
+    val utteranceId: String? = null
+) {
+    fun isStepSpeaking(stepIndex: Int): Boolean = speakingStepIndex == stepIndex && utteranceId != null
+
+    fun start(stepIndex: Int, nextUtteranceId: String): StepSpeechToggleState =
+        StepSpeechToggleState(speakingStepIndex = stepIndex, utteranceId = nextUtteranceId)
+
+    fun stop(): StepSpeechToggleState = StepSpeechToggleState()
+
+    fun onUtteranceEnded(callbackUtteranceId: String?): StepSpeechToggleState =
+        if (callbackUtteranceId != null && callbackUtteranceId == utteranceId) stop() else this
 }

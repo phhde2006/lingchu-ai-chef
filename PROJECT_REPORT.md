@@ -1,6 +1,8 @@
 # 「灵厨 (LingChu)」项目汇报文档
 
-> 本轮代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704) 基于 `06063ae`，已在 Android 13 / 17 模拟器上验证。回归结果为 Android 99 项、后端 74 项，正式签名及真实手机、真实模型仍待验收。详见[脱敏验证记录](docs/verification-2026-12-24-emulator.md)。
+> 2026-12-26 升版为 **v1.5.1（versionCode 11）**：在真机实测反馈基础上补全字体（4,035 字）、跟做语音单键开关、AI 定制要求框。最新离线回归为 Android **106 项**、后端 **76 项**通过，Lint **0 Error**（正式签名 V3 包已在 iQOO Z9 Turbo+ / Android 16 实测第一版；三项新修复待回装复验）。
+
+> 2026-12-25 在 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)（Android 13 / 17 模拟器验证基线）之上完成全库深度审查与交互加固（当时回归为 Android **103 项**、后端 **75 项**）。详见[脱敏验证记录](docs/verification-2026-12-24-emulator.md)与[项目交接](HANDOFF.md)。
 
 > [灵厨 v1.5.0 正式版](https://github.com/phhde2006/lingchu-ai-chef/releases/tag/v1.5.0) 面向 Android 10 及以上系统，版本代码为 10。家常菜和 AI 菜谱共用跟做页。在线生成统一要求短标题、火候、操作、贴士和单步计时。离线 AI 原创菜共 75 道，225 步均有贴士，142 步带计时预设。没有预设的步骤也可临时设时，原菜谱和收藏保持不变。
 
@@ -80,8 +82,11 @@ flowchart TD
 | `ui/screens/RecipeTasteAndShowcaseComponents.kt` | 「爱吃」口味画像与手动记菜管理卡片，以及「作品展柜」成品拍照打卡记录展示卡片（展柜已归入「我的」页）。 |
 | `ui/screens/ChefChatScreen.kt` | AI 主厨流式问答页（已降级为全站按需弹出的上下文浮层，跟做时提问不离场），支持按菜品隔离的多会话历史切换、中断续传与重试。 |
 | `ui/screens/ProfileSettingsScreen.kt` | 「我的」主页面：顶部两段切换「口味与设置 / 作品展柜」；饮食过敏原与忌口置顶首屏，「AI 服务配置」默认折叠为摘要卡，不打扰日常做饭。 |
-| `ui/components/ShoppingListSheet.kt` | 「买菜」一级 Tab 整页与兼容抽屉：支持缺料聚合、一键「买齐入食材篮 + 撤销」闭环及一键复制分享。 |
-| `data/CookingTimerNotifier.kt` | 后台灶台倒计时通知与 `CookingTimerAlarmReceiver`（`AlarmManager.setAndAllowWhileIdle` 到点保活提醒），无通知权限时安全降级。 |
+| `ui/components/ShoppingListSheet.kt` | 「买菜」一级 Tab 整页（`ShoppingTabScreen`）：支持缺料聚合、一键「已购入食材篮 + 清已购」及撤销闭环、一键复制分享（已移除废弃的旧底部抽屉死代码）。 |
+| `ui/widget/ShoppingWidget.kt` | 4×2 Jetpack Glance 桌面买菜小组件与导出 Receiver：支持桌面直接勾选已买、63 位非负 FNV-1a 稳定列表项 ID、买齐后展示「已买齐 N 项，点此一键入篮」直达引导。 |
+| `data/SharedIngredients.kt` & `ui/components/SharedIngredientDialog.kt` | 系统分享纯文本配料本地解析与确认导入弹窗：兼容微信/小红书/下厨房常见的 `食材清单：`、`做法步骤`、`西红柿：2个`、`五花肉（切块）：300克`、`西红柿（2个）` 及含“做法”标题格式，不上传也不持久化原始分享文本。 |
+| `data/PurchasedTransfer.kt` | 买菜已购入篮与清单清理的原子变更计划及跨 Tab 安全撤销模型。 |
+| `data/CookingTimerNotifier.kt` | 后台灶台倒计时通知与 `CookingTimerAlarmReceiver`（支持准时提醒 `SCHEDULE_EXACT_ALARM`、普通提醒与应用内降级），点击通知直达对应跟做步骤。 |
 | `ui/components/FeatureInfoComponents.kt` | 独立通用功能介绍组件（`FeatureInfoButton` / `FeatureInfoDialog` / `FeatureGuideItem`），以紧凑 `ⓘ` 按钮按需弹窗展示规则、安全机制与配置指南。 |
 | `data/Models.kt` | 全量领域模型与纯函数变更集：`UserProfile`、`Recipe`、`TasteProfileAnalyzer`、`RecipeNormalizer`、`ShoppingListMutations`、`MealComboMutations` 等。 |
 | `data/SafetyFilter.kt` | 客户端安全拦截层：NFKC 规范化、过敏原衍生词（如酪蛋白、蚝油/耗油）拦截、常备油盐调料归类及匹配度重算。 |
@@ -102,6 +107,8 @@ flowchart TD
 
 ### 2.3 测试与辅助目录
 - `android/app/src/test/java/com/lingchu/aichef/LingChuCoreUnitTest.kt`：Android JVM 核心逻辑单元测试。
+- `android/app/src/test/java/com/lingchu/aichef/PantryFontCoverageTest.kt`：纯 `ByteBuffer` 解析 OpenType `cmap` / `OS/2`，校验内置字体 4,035 字覆盖与字重，并覆盖跟做语音单键开关逻辑（两条永久红线的门禁）。
+- `scripts/pantry_fonts.py`：从官方 Noto Serif SC（OFL-1.1）子集化生成 `pantry_display.ttf` / `pantry_text.ttf`，需覆盖全仓文案与食材名。
 - `backend/tests/test_contracts_and_safety.py`：后端契约、鉴权、RAG 与安全过滤单元测试。
 - `scripts/build_howtocook_kb.py`：从公开 `Anduin2017/HowToCook` 仓库构建双端离线知识库 `recipes_kb.json`。
 - `docs/spec.md`：协议与接口规范文档。
@@ -139,7 +146,7 @@ flowchart TD
   ```powershell
   Set-Location '<repo>/backend'; uv run --frozen pytest -q
   ```
-- **实测结果**：`67 passed`（67/67 全部通过，1 条 Starlette 弃用警告）。
+- **实测结果**：`76 passed`（76/76 全部通过，含 `test_stream_completion.py`、`test_review_regression.py`（含 AI 定制 `custom_note` 解析与硬过滤），0 弃用警告）。
 
 ### 4.2 Android 单元测试与 Debug 编译（`android/app/src/test/java/com/lingchu/aichef/LingChuCoreUnitTest.kt`）
 - **覆盖场景**：
@@ -163,7 +170,7 @@ flowchart TD
     subst L: /D
   }
   ```
-- **实测结果**：`BUILD SUCCESSFUL`，Android 单元测试 `83 passed, 0 failed, 0 skipped`（含新增 `cookedInventoryMutationsAndFourTabNavigationWorkAsExpected` 与 `customRecipeRankAndRoleSelectionPreserveCommonOrder`），`assembleDebug` 成功，`lintDebug` 0 Error（4 条既有非阻塞警告）。
+- **实测结果**：`BUILD SUCCESSFUL`，Android 单元测试 `106 passed, 0 failed, 0 skipped`（新增 `PantryFontCoverageTest`：纯 `ByteBuffer` 解析 `cmap` 校验两个字体均覆盖 4,035 字、跟做语音单键开关与旧回调竞态、字重；以及定制要求解析、契约夹具兼容），`assembleDebug` / `assembleRelease`（R8，V3 签名）成功，`lintDebug` 0 Error（9 Warnings）。
 
 ---
 
@@ -182,6 +189,8 @@ flowchart TD
 
 | 日期 | 改动内容 | 涉及文件 | 改动原因 |
 | :--- | :--- | :--- | :--- |
+| **2026-12-26** | **v1.5.1：真机实测反馈三项修复 + 版本升级与 Release 发布**：<br>1. **字体防缺字（永久红线）**：双字体从 205/908 字扩到各 4,035 字（GB2312 一级 + 全仓文案 + 1,739 食材名），新增 `PantryFontGuard` 运行时 `hasGlyph` 回退与 `PantryFontCoverageTest`；<br>2. **跟做语音单键开关（永久红线）**：「朗读/停止」切换，防旧回调竞态；<br>3. **AI 定制「要求或限制」输入框**：双端 `custom_note`，提示词注入 + 忌口/免辣/时长硬过滤，契约重新导出并保持空值时不发送；<br>4. **版本升级**：`versionCode 10 → 11`、`versionName 1.5.1`，同步后端 `pyproject.toml`/`uv.lock`/`main.py`/`sol_client.py` 与契约 `version`；<br>5. **GitHub Release**：发布 `v1.5.1`（V3 签名 APK）并补发能对应源码的 `v1.3.1`。 | `scripts/pantry_fonts.py`<br>`res/font/pantry_display.ttf` / `pantry_text.ttf`<br>`PantryDesign.kt` / `PantryScanScreen.kt` / `PantryPicker.kt`<br>`RecipeCookModeView.kt`<br>`Models.kt` / `MainViewModel.kt` / `RecipesScreen.kt` / `RecipeRecommendationComponents.kt`<br>`DirectResponsesGateway.kt` / `LocalBackendGateway.kt` / `ChefGateway.kt`<br>`backend/app/{main,models,safety}.py`<br>`contracts/api-v1.schema.json`<br>`build.gradle.kts` / `pyproject.toml` / `uv.lock`<br>`PantryFontCoverageTest.kt`<br>一键 USB 装机联调脚本 | 真机实测发现首页个别字缺失、语音关不掉，并需要 AI 定制支持个人要求；同版本号不能覆盖已发布的 v1.5.0，故升为 v1.5.1。 |
+| **2026-12-25** | **全库深度审查加固与真机兼容修复**：<br>1. **桌面小组件兼容与 63 位稳定 ID**：将 `ShoppingWidgetReceiver` 修正为 `android:exported="true"` 以适配厂商桌面小组件枚举与刷新，引入 63 位非负 FNV-1a 稳定 `stableWidgetItemId` 避开 Glance 负数保留 ID 与 32 位哈希碰撞，补齐买齐后「点此一键入篮」引导及 R8 `ActionCallback` 构造函数保留规则；<br>2. **分享配料解析深度增强**：`SharedIngredients.parse` 扩充 `食材清单/准备食材/原料` 分节头与 `做法步骤/具体做法/详细步骤/制作过程` 停止头，支持 `食材：用量` / `食材 - 用量` / 制表符、括号纯用量展开合并（如 `西红柿（2个）`）与括号切配备注安全剥离（如 `五花肉（切块）：300克`、`生姜 3片（拍扁）`），并防止含“做法”标题误触发首行截断；<br>3. **作品展柜忌口拦截与灶台交互细节**：展柜卡片新增当前忌口/过敏原冲突提醒并禁用「再做一次」（避免报错被覆盖及误跳 Tab）；灶台未开自动连读时切步或出锅自动终止上一步残留 TTS 语音防串音；修复推荐卡缺料入清单状态未随缺料变化重置的问题；买菜、自定义忌口与记爱吃菜统一支持软键盘回车快捷连录；<br>4. **直连流式代码块校验、持久化兜底与双端 RAG 对齐**：拆分原始自然语言提取与 JSON 代码块剥离防 `response.completed` 误报错；`restoreTimers()` 冷启动消费过期计时后立即落盘；`commitPurchase` 补齐解码兜底；`DishSearchUi` 加入清单改为原地两段式反馈并清理废弃 `ShoppingListBottomSheet`；`backend/app/rag.py` 对齐 `normalize` 标题排重与主厨可选配料上下文。 | `AndroidManifest.xml`<br>`proguard-rules.pro`<br>`ShoppingWidget.kt`<br>`SharedIngredients.kt`<br>`SharedIngredientDialog.kt`<br>`PreferencesRepository.kt`<br>`DirectReply.kt`<br>`DirectResponsesGateway.kt`<br>`CookingTimerNotifier.kt`<br>`MainViewModel.kt`<br>`MainActivity.kt`<br>`ShoppingListSheet.kt`<br>`DishSearchUi.kt`<br>`ProfileSettingsScreen.kt`<br>`RecipeTasteAndShowcaseComponents.kt`<br>`RecipeCookModeView.kt`<br>`RecipeRecommendationComponents.kt`<br>`backend/app/rag.py`<br>`ShareAndWidgetTest.kt`<br>`DirectApiCompatibilityTest.kt`<br>`test_review_regression.py`<br>`test_stream_completion.py` | 消除真机厂商桌面搜不到小组件、社交平台带括号/做法步骤菜谱解析漏项、作品展柜忌口冲突空跳、灶台切步语音串音、流式代码块回答末帧误报错及双端 RAG 细节偏差。 |
 | **2026-12-24** | **模拟器验证与日用修复**。通知按菜谱和步骤隔离，点击后恢复原步骤。出锅只处理所选主料和本菜计时。买菜入篮与撤销原子更新。双网关校验流式终态。加入 4×2 桌面清单、分享文字确认和离线同分时段排序。 | `CookingTimerNotifier.kt`、`MainViewModel.kt`、`PurchasedTransfer.kt`、`ShoppingWidget.kt`、`SharedIngredients.kt`、`MealRules.kt`、`ChatPolicy.kt`、`DirectResponsesGateway.kt`、`backend/app/sol_client.py` | 解决首次授权无通知、切步定位不准、误扣库存、断流误判成功和窄屏遮挡。详见[交接文档](HANDOFF.md)。 |
 | **2026-12-24** | **AI 定制优先常见家常做法 & 全屏选材窗口高度修复**：<br>1. 双端新增 `customRecipePrompt` 与 `cookingActions` 校验，RAG 优先有来源完整步骤参考，后处理三档排序 + `selectRoles` 保留模型常见家常菜顺序；<br>2. `PantryPicker.kt` 全屏 `Dialog` 改为 `MATCH_PARENT` 窗口约束，避免越过系统栏高度；<br>3. 更新与补齐双端回归测试（后端 `67 passed` / Android `83 passed`）。 | `contracts/food/lingchu-rules.json`<br>`backend/app/{main,rag,safety}.py`<br>`backend/tests/test_quality.py`<br>`DirectResponsesGateway.kt`<br>`MealRules.kt` / `Models.kt`<br>`RecipeRagEngine.kt` / `SafetyFilter.kt`<br>`MainViewModel.kt` / `PantryPicker.kt`<br>`KitchenRegressionTest.kt` | 防止 AI 定制为凑齐库存硬改传统菜名做法，并修复全屏选材在 Compose 1.7 下的系统栏越界问题。 |
 | **2026-12-24** | 家庭日用体验三阶段深度重构（减法 + 统一 + 灶台闭环）：<br>1. **首屏去工程化与高频闭环**：移除首页运维状态点与重复主题按钮，收敛底部推荐双按钮分叉；解除食材篮满 41 样才显示勾选框的限制（≥2 样即可随时「挑今晚用」）；买菜清单合并为「买齐一键入食材篮 + 撤销」；设置页将过敏原/忌口置顶，默认折叠「AI 服务配置」；压缩荐菜页顶部多层控件并移除主厨空态重复的第二个 `ⓘ` 按钮。<br>2. **全站统一视觉与四栏导航重构**：统一浅色暖米纸青绿 / 深色静谧松绿主题，消除双轨底栏分裂，重构为「食材 / 做菜 / 买菜 / 我的」四栏贴底导航；买菜清单升为一级 Tab、作品展柜迁入「我的」、AI 主厨降级为全站上下文浮层（跟做提问不离场）。<br>3. **灶台免手触跟做与后台计时**：新增 `CookingTimerNotifier` + `AlarmManager` 后台倒计时与到点通知提醒；跟做页默认大字「专注步」+ 折叠配料单 + 底部 54dp 三大防误触操作条 + 「出锅 1 秒清库存」弹窗，并补齐单元测试。 | `MainActivity.kt`<br>`Theme.kt`<br>`MainViewModel.kt`<br>`CookingTimerNotifier.kt`<br>`AndroidManifest.xml`<br>`PantryDesign.kt`<br>`PantryScanScreen.kt`<br>`RecipesScreen.kt`<br>`RecipeRecommendationComponents.kt`<br>`DishSearchUi.kt`<br>`RecipeCookModeView.kt`<br>`ChefChatScreen.kt`<br>`ProfileSettingsScreen.kt`<br>`ShoppingListSheet.kt`<br>`LingChuCoreUnitTest.kt`<br>`PROJECT_REPORT.md` | 彻底消除多版本累加造成的视觉割裂、极客门槛、首屏冗余与灶台操作不便，回归家庭日常做饭最短闭环。 |

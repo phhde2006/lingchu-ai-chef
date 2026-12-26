@@ -1,8 +1,9 @@
 # 项目交接文档（HANDOFF）
 
-- 2026-12-24，`main` 已合入本轮代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)，上一基线为 `06063ae`（代码 `8f07edd`）。保留 `v1.5.0` / `versionCode 10`，未发布新 Release。
-- [模拟器验证记录](docs/verification-2026-12-24-emulator.md) 区分了 Android 13 / 17 模拟器、本机测试签名和真实手机、正式签名的验收范围。后者仍待完成。
-- 基线回归为后端 67 项、Android 83 项。本轮为后端 74 项、Android 99 项，失败和跳过均为 0，Debug 构建通过，Lint 0 错误。图库仍为 897 张、1,739 个名称、318/324（98.15%）。
+- 2026-12-25，在 `931be84`（代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)）基线之上完成全库审查加固与体验修复。2026-12-26 起版本升为 **`v1.5.1` / `versionCode 11`**（`v1.5.0` 的已发布 Release 保持不动），并补发 GitHub Release：`v1.5.1`（含 V3 正式签名 APK）与可对应源码的 `v1.3.1`。
+- [模拟器验证记录](docs/verification-2026-12-24-emulator.md) 区分了 Android 13 / 17 模拟器、本机测试签名和真实手机、正式签名的验收范围。2026-12-26 已补做 iQOO Z9 Turbo+（Android 16 / OriginOS 6）正式签名 V3 包覆盖安装实测，范围与未覆盖项见第 2 节。
+- 最新回归为后端 **76 项**、Android **106 项**，失败和跳过均为 0，Debug 与 Release（R8，V3 签名）构建通过，Lint 0 错误（9 条既有提示）。图库仍为 897 张、1,739 个名称、318/324（98.15%）。
+- 2026-12-26 真机实测后新增两条**永久红线**（用户明确要求后续不得再改）：① 前端内置字体不得缺字；② 跟做每步语音按钮必须是「按一下朗读、再按一下停止」的单键开关。见第 9 节。
 - 提交仅含源码、资源、测试、工作流和文档。真实凭据、签名材料、`local.properties`、APK 和 R8 映射均不入库。
 
 > 历史参考：[v1.5.0 合并验证](docs/verification-1.5-local.md) · [原开发版验证](docs/verification-1.5.md) · [已发布 v1.5.0 Release](https://github.com/phhde2006/lingchu-ai-chef/releases/tag/v1.5.0)
@@ -17,10 +18,29 @@
 
 ## 2. 本轮实际完成的工作
 
-- 修复首次授权后不显示倒计时、点通知未定位原步骤、出锅后留下闹钟等问题。确认出锅只处理本餐所选主料，取消展柜保存不扣库存。买菜入篮与清单删除原子写入，撤销跨标签可用。
-- 修复 320 dp、1.6 倍字号的遮挡和问答重试滚动。双网关识别错误终态，末帧只追加未交付的正文，超长回答可重试。自定义路径与两轮搜菜通过本地模拟上游抽查。
-- 增加 4×2 Glance 买菜清单、系统分享文字确认、仅影响离线同分项的时段排序。小组件和分享面板处于候选验证阶段。
-- 新增的工作流通过本地 `actionlint` 校验。[GitHub Actions 首轮回归](https://github.com/phhde2006/lingchu-ai-chef/actions/runs/51597081893)在 `febc5a1` 上通过，覆盖后端单测、图库校验、Android 单测、Debug 构建和 Lint。工作流不需要生产凭据。
+- `[已实现且已测试]` **2026-12-26 真机实测反馈修复（三项，单测通过；重新打的包尚未回装真机复验）**：
+  - **字体缺字根治（永久红线）**：真机识材页出现「灵厨 / 看看能做什么 / 问主厨 / 挑今晚用 / 配置需修复」个别字空白。根因是 Compose 对 `FontFamily(Font(R.font.*))` 中缺失的字形直接显示空白、不回退系统字体，而旧 `pantry_display.ttf` 仅 205 字、`pantry_text.ttf` 仅 908 字。处理：`scripts/pantry_fonts.py` 重新子集化官方 Noto Serif SC（OFL-1.1），两个字体各含 **4,035 字**（GB2312 一级 3,755 常用字 + 全仓 `.kt` 中文 + 1,739 食材名 + `home-recipes.json` + 规则 + 标点 ASCII），字重 `710` / `555`；新增运行时 `PantryFontGuard`（`pantryTitleFor` / `pantryTextFor`，`Paint.hasGlyph` + 码点缓存），超出字集的罕见字自动回退系统中文字体；新增 `PantryFontCoverageTest`（纯 `ByteBuffer` 解析 `cmap` Format 4/12 与 `OS/2` 字重，不依赖 `java.awt`，本地与 CI 均可跑）作为构建门禁。涉及 `PantryDesign.kt`、`PantryScanScreen.kt`、`PantryPicker.kt`。
+  - **跟做语音单键开关（永久红线）**：`RecipeCookModeView.kt` 的「专注步」与「全览」语音按钮由「只能重读」改为开关：按一下朗读（图标 `VolumeUp`，文案「朗读」），再按一下立即 `stop()`（高亮「停止」，`VolumeOff`）。用 `StepSpeechToggleState` + 递增 `utteranceSeq` + `AtomicReference` 防旧回调覆盖新状态，自动连读触发的朗读同样可被关掉。
+  - **AI 定制「要求或限制」输入框**：`做菜 → AI 定制` 新增选填框（≤120 字，如「少油免辣、不放香菜、给老人小孩吃」，带清除按钮与键盘 Done 提交，按钮文案随之变为「按新要求生成」）。双端 `custom_note` / `customNote` 字段（`models.py`、`Models.kt`），Android 端用 `@EncodeDefault(NEVER)` 在为空时不序列化，旧后端与 `contracts/fixtures/recommend.json` 保持兼容；`CustomNoteResolver`（`Models.kt`）与 `resolve_custom_note`（`backend/app/safety.py`）在提示词中注入要求，并**硬执行**临时忌口（不吃/不放/不要/去掉/忌口…）、免辣（改 `spiceLevel="免辣"` 并排除辣味食材）与「N 分钟内」时长上限，忽略「太油/太咸」等非食材形容词以免误拦食用油。`contracts/api-v1.schema.json` 已重新导出。
+  - **验证结果**：后端 `uv lock --check --offline` + `uv run --frozen pytest -q` → `76 passed`；Android `testDebugUnitTest assembleDebug lintDebug assembleRelease` → `106 passed, 0 failed, 0 skipped`，Lint `0 errors, 9 warnings`；Release 包 `apksigner verify` 仅 V3 通过，证书 SHA-256 前缀 `ee39511b`，与已装 `v1.3.1` 同证书。**该包做完后手机已拔线，三项修复尚未装机复验。**
+- `[已实现且已测试]` **2026-12-26 真机（iQOO Z9 Turbo+，`V2417A`，Android 16 / OriginOS 6）正式签名 V3 包实测**（第一版 Release 包）：
+  - 同证书 `adb install -r` 覆盖安装与强停后，DataStore 食材篮完整保留；R8 `mapping.txt` 中 `PersistedIngredient$$serializer`、`ActionCallbackBroadcastReceiver` 均在。
+  - OriginOS 桌面（`com.bbk.launcher2`）能枚举 `ShoppingWidgetReceiver`（`zombie=false`）；系统登记了 `MainActivity` 接收 `ACTION_SEND text/plain`。
+  - 四栏底栏、AI 主厨浮层、「挑今晚用」、离线推荐、`ACTION_SEND` 多行菜谱（`胡萝卜（去皮切丝）：1根`、`小葱（2根）`）导入、买菜勾选入篮与跨标签撤销均正常。
+  - 跟做：`FLAG_KEEP_SCREEN_ON` 生效、22sp 专注步 ↔ 全览、Android 16 通知权限与准时提醒授权、`AlarmManager` 闹钟与通知发布/移除无崩溃、出锅弹窗只列主料并跳过油盐、完成后通知清除。
+  - 用户自行在手机配置自定义 HTTPS 直连并校验通过（`Responses` 协议，延迟约 2.8 秒；网关域名按约定不入库）。
+  - **未覆盖**：锁屏/息屏真实响铃、真实微信/备忘录分享源、桌面小组件放置后点击、真实模型下的主厨问答与两轮搜菜（手机在这些步骤前被拔线）。
+- `[已实现且已测试]` **2026-12-25 全库审查修复与优化（`LC-58` & 二次深度审查加固）**：
+  - **小组件导出、63 位非负稳定 ID 与买齐入篮闭环**：将 `AndroidManifest.xml` 中 `ShoppingWidgetReceiver` 修正为 `android:exported="true"` 以兼容真机厂商桌面枚举与 `APPWIDGET_UPDATE` 投递；`ShoppingWidget.kt` 为 Glance `LazyColumn` 引入 63 位非负 FNV-1a 稳定 `stableWidgetItemId`（避开 Glance 负数保留 ID 区间并消除 32 位哈希碰撞风险），且在待买全部勾完且有已购项时显示「已买齐 N 项，点此一键入篮 ›」；`proguard-rules.pro` 显式保留 `ActionCallback` 无参构造函数防 R8 反射失败。
+  - **真实社交菜谱分享格式与括号备注兼容**：`SharedIngredients.kt` 扩充 `食材清单/准备食材/原料/腌料` 等分节头与下厨房/小红书常见的 `做法步骤/具体做法/详细步骤/制作过程` 停止规则，支持 `西红柿：2个`、`牛腩 - 500克`、`土豆\t2个` 格式（保留 `1-2根` 数字区间），并将括号内的纯用量（如 `西红柿（2个）`）展开保留以便同单位合并、将括号切配备注（如 `五花肉（切块）：300克`、`生姜 3片（拍扁）`）安全剥离防漏项与名称污染；`SharedIngredientDialog.kt` 明确主次按钮视觉层级；`MainActivity.onNewIntent` 补齐 `setIntent(intent)`。
+  - **作品展柜忌口安全对齐与灶台体验细节加固**：`ProfileSettingsScreen.kt` 与 `RecipeTasteAndShowcaseComponents.kt` 为作品展柜卡片补齐当前过敏原/忌口冲突横幅提醒并禁用「再做一次」，`MainViewModel.openRecipeDetail()` 返回布尔结果避免冲突时误跳 Tab 且报错被覆盖；`RecipeCookModeView.kt` 在未开自动连读时切步或点击「出锅完成」自动终止上一步未读完的手动 TTS 语音防串音；`RecipeRecommendationComponents.kt` 修复推荐卡「缺料入清单」状态未随缺料列表变化重置的问题；为买菜页手动加项、自定义过敏原/忌口与记爱吃菜弹窗统一补齐软键盘 `ImeAction.Done` 回车连录。
+  - **直连流式代码块末帧校验、持久化兜底与双端 RAG 对齐**：`DirectReply.kt` 与 `DirectResponsesGateway.kt` 将原始自然语言提取与 JSON 代码块剥离解耦，修复流式回答含 ```` ``` ```` 代码块时在 `response.completed` 末帧误报“模型返回的正文前后不一致”的问题；`MainViewModel.restoreTimers()` 消费冷启动过期计时后立即落盘，`CookingTimerNotifier.finish()` 补齐渠道兜底，`PreferencesRepository.commitPurchase()` 补齐清单解码异常兜底；`DishSearchUi.kt`「加入清单」改为原地两段式反馈并清理废弃 `ShoppingListBottomSheet`；`backend/app/rag.py` 对齐 `exclude_titles` 的 `normalize()` 规范化排重及主厨问答 RAG 的口味/做法加分与 `可选：...` 配料上下文。
+  - **验证结果**：后端 `uv lock --check --offline` + `uv run --frozen pytest -q` -> `75 passed, 0 failed`；Android `testDebugUnitTest assembleDebug lintDebug` -> `103 passed, 0 failed, 0 skipped`，Lint `0 errors, 9 warnings`；图库 `318/324`（`98.15%`）。
+- **2026-12-24 模拟器验证与生态功能合入（`febc5a1`）**：
+  - 修复首次授权后不显示倒计时、点通知未定位原步骤、出锅后留下闹钟等问题。确认出锅只处理本餐所选主料，取消展柜保存不扣库存。买菜入篮与清单删除原子写入，撤销跨标签可用。
+  - 修复 320 dp、1.6 倍字号的遮挡和问答重试滚动。双网关识别错误终态，末帧只追加未交付的正文，超长回答可重试。自定义路径与两轮搜菜通过本地模拟上游抽查。
+  - 增加 4×2 Glance 买菜清单、系统分享文字确认、仅影响离线同分项的时段排序。
+  - 新增的工作流通过本地 `actionlint` 校验与 [GitHub Actions 回归](https://github.com/phhde2006/lingchu-ai-chef/actions/runs/51597081893)。
 
 ### 截至 `06063ae` 的历史交接记录
 
@@ -35,11 +55,11 @@
   - `Theme.kt` 统一全站为浅色暖米纸青绿（`#FBF7EF` / `#185C38`）与深色静谧松绿（`#141F1A` / `#7FD4A3`），消除识材页与其余页面的视觉割裂。
   - `MainActivity.kt` & `MainViewModel.kt` 删除双轨底栏分裂，统一为稳固贴底四栏 `LingChuBottomBar`（`食材 / 做菜 / 买菜 / 我的`）；买菜升为一级 Tab（`ShoppingTabScreen`），作品展柜迁入「我的」页双段切换，AI 主厨降级为全站上下文 `ModalBottomSheet` 浮层（`showChefSheet`，跟做提问不离场）。
   - **验证方式**：`LingChuCoreUnitTest.cookedInventoryMutationsAndFourTabNavigationWorkAsExpected` + `assembleDebug` + `lintDebug` -> 全部通过。
-- `[已实现-未验证]` **批次三：灶台免手触跟做、后台计时与出锅闭环（UI 与真机通知行为待真机实测）**：
+- `[已实现且已测试]` **批次三：灶台免手触跟做、后台计时与出锅闭环（真机通知/闹钟/权限/出锅弹窗已于 2026-12-26 实测；锁屏真实响铃待补）**：
   - 新增 `CookingTimerNotifier.kt`（含 `CookingTimerAlarmReceiver`）及 `AndroidManifest.xml`（`POST_NOTIFICATIONS`、`launchMode="singleTop"`、非导出 Receiver）：运行中推送 `Chronometer` 实时倒数通知，后台/锁屏通过 `AlarmManager.setAndAllowWhileIdle` 到点触发闹铃与震动；所有 `notify()` 显式捕获 `SecurityException`。
   - `RecipeCookModeView.kt` 默认提供 22sp 大字「专注步」模式（可一键切回「全览」）、顶部可折叠配料单、底部常驻 54dp 防误触操作条（`上一步 / 问主厨 / 下一步或出锅完成`）、Android 13+ 首次计时温和申请通知权限及「出锅 1 秒清库存」弹窗 `FinishCookingInventoryDialog`。
   - `MainViewModel.kt` 新增 `CookedInventoryMutations.findUsedBasketIngredients`（基于 `SafetyFilter.isDefaultPantryStaple` 跳过常备油盐调料）与 `consumeIngredientsFromBasket`。
-  - **状态说明**：纯逻辑单测与编译/Lint 已通过（`82 passed`），但真机锁屏/后台通知响铃、Android 13+ 权限弹窗及灶台单手实操尚未在真实手机上验收（见 `TODO.md` `LC-53`）。
+  - **状态说明**：纯逻辑单测与编译/Lint 已通过；真机（iQOO Z9 Turbo+）已实测 22sp 专注步、Android 16 通知权限、`AlarmManager` 闹钟登记与通知发布/移除、出锅弹窗；锁屏/息屏状态下的真实响铃尚未听验（见 `TODO.md` `LC-53`）。
 - `[已实现且已测试]` **AI 定制优先常见家常做法与全屏选材窗口修复（`8f07edd`）**：
   - 双端 `contracts/food/lingchu-rules.json`、`backend/app/{main,rag,safety}.py` 与 Android `data/`、`MainViewModel.kt` 对齐 `customRecipePrompt` 与 `cookingActions` 校验；AI 定制保留模型常见家常菜顺序（`customRecipeRank` / `custom_recipe_rank` + `selectRoles`），离线推荐继续按主料覆盖率排序。
   - `PantryPicker.kt` 修复全屏 `Dialog` 在 Compose 1.7 下测量越过系统栏高度的问题。
@@ -54,25 +74,30 @@
 
 | 模块 / 阶段 | 当前状态 | 准确说明 |
 |---|---|---|
-| 家庭日用体验重构（代码与离线单测） | `[已实现且已测试]` | Android 99 项通过，Debug 构建与 Lint 均 0 错误 |
-| 后端服务与双端契约/安全规则 | `[已实现且已测试]` | Python FastAPI 后端 `74` 项离线测试全过，图库覆盖率 `318/324` |
-| 三批次重构真机实测与 Release 打包 | `[已实现-未验证]` | 代码已落地，待打 V3 正式签名包覆盖安装至真机验收通知倒计时、UI 布局与单手手感（`LC-53`） |
-| 真实模型与自定义 API 真机联调 | `[尚未实现]` | `LC-50`、`LC-46`、`LC-14` 待真机与真实网关授权验证 |
-| 桌面小组件 / 系统分享 | `[已实现-未验证]` | 已在临时 AppWidgetHost 与系统分享面板中测试，保留厂商桌面、微信和备忘录复验 |
+| 家庭日用体验重构与全库审查加固 | `[已实现且已测试]` | Android 106 项通过，Debug / Release 构建与 Lint 均 0 错误 |
+| 前端字体防缺字（红线） | `[已实现且已测试]` | 4,035 字双字重 + 运行时回退 + `PantryFontCoverageTest` 门禁；真机复验待回装新包 |
+| 跟做语音单键开关（红线） | `[已实现且已测试]` | 单测覆盖开→关与旧回调竞态；真机复验待回装新包 |
+| AI 定制「要求或限制」输入框 | `[已实现且已测试]` | 双端提示词注入与硬过滤单测通过，契约夹具兼容；真机复验待回装新包 |
+| 后端服务与双端契约/安全规则 | `[已实现且已测试]` | Python FastAPI 后端 `76` 项离线测试全过，图库覆盖率 `318/324` |
+| 三批次重构真机实测与 Release 打包 | `[已实现且已测试]`（锁屏响铃除外） | 正式签名 V3 包已在真机覆盖安装并实测四栏、跟做、通知权限与闹钟、出锅弹窗；锁屏真实响铃仍待补测（`LC-53`） |
+| 真实模型与自定义 API 真机联调 | `[已实现-未验证]` | 自定义 HTTPS 直连已在真机校验通过（`LC-50` 部分完成）；真实模型下的主厨流式问答与两轮搜菜（`LC-46`、`LC-14`）未跑 |
+| 桌面小组件 / 系统分享 | `[已实现-未验证]` | 真机已确认厂商桌面枚举到小组件、系统登记分享入口、`adb` 模拟分享导入正确；放置后点击与真实微信/备忘录分享源待测 |
 | 离线时段排序与窄屏适配 | `[已实现且已测试]` | 同分排序有单测，320 dp × 1.6 倍字号经模拟器抽查 |
 
 ---
 
 ## 4. 修改过的文件及修改内容
 
-本轮在下表所列基线之上增加 `PurchasedTransfer.kt`、`SharedIngredients.kt`、`SharedIngredientDialog.kt`、`ui/widget/ShoppingWidget.kt`、小组件资源和对应测试。同步调整了计时、主厨状态、流式解析、推荐、搜菜和 DataStore 写入。后端改动限于 `app/sol_client.py`、流式回归以及开发测试依赖。契约和 `LICENSE` 未动。
+2026-12-26 追加修改：`scripts/pantry_fonts.py`、`res/font/pantry_display.ttf`、`res/font/pantry_text.ttf`、`PantryDesign.kt`、`PantryScanScreen.kt`、`PantryPicker.kt`（字体）；`RecipeCookModeView.kt`（语音开关）；`Models.kt`、`MainViewModel.kt`、`RecipesScreen.kt`、`RecipeRecommendationComponents.kt`、`ChefGateway.kt`、`LocalBackendGateway.kt`、`DirectResponsesGateway.kt`、`backend/app/{main,models,safety}.py`、`contracts/api-v1.schema.json`（定制要求）；新增 `PantryFontCoverageTest.kt`，补充 `backend/tests/test_review_regression.py` 与 `DirectApiCompatibilityTest.kt`。
+
+本轮在 `febc5a1` 之上修改了 `AndroidManifest.xml`、`proguard-rules.pro`、`ShoppingWidget.kt`、`SharedIngredients.kt`、`SharedIngredientDialog.kt`、`PreferencesRepository.kt`、`DirectReply.kt`、`DirectResponsesGateway.kt`、`CookingTimerNotifier.kt`、`MainViewModel.kt`、`MainActivity.kt`、`ShoppingListSheet.kt`、`DishSearchUi.kt`、`ProfileSettingsScreen.kt`、`RecipeTasteAndShowcaseComponents.kt`、`RecipeCookModeView.kt`、`RecipeRecommendationComponents.kt`、`backend/app/rag.py` 以及测试文件 `ShareAndWidgetTest.kt`、`DirectApiCompatibilityTest.kt`、`backend/tests/test_review_regression.py`、`backend/tests/test_stream_completion.py`。契约和 `LICENSE` 未动。
 
 ### 基线文件与历史验证
 
 | 文件路径 | 变更类型 | 修改内容摘要 | 状态 |
 |---|---|---|---|
 | `android/app/src/main/AndroidManifest.xml` | 修改 | 新增 `POST_NOTIFICATIONS`、`launchMode="singleTop"` 及非导出 `CookingTimerAlarmReceiver` 注册 | `[已实现且已测试]` |
-| `android/app/src/main/java/com/lingchu/aichef/data/CookingTimerNotifier.kt` | 新增 | 后台倒计时常驻 `Chronometer` 通知、`AlarmManager` 到点提醒与 `SecurityException` 降级 | `[已实现-未验证]` |
+| `android/app/src/main/java/com/lingchu/aichef/data/CookingTimerNotifier.kt` | 新增 | 后台倒计时常驻 `Chronometer` 通知、`AlarmManager` 到点提醒与 `SecurityException` 降级 | `[已实现且已测试]`（锁屏响铃待补） |
 | `android/app/src/main/java/com/lingchu/aichef/MainActivity.kt` | 修改 | 重构为稳固四栏贴底导航（`食材/做菜/买菜/我的`）及全站上下文 AI 主厨浮层 | `[已实现且已测试]` |
 | `android/app/src/main/java/com/lingchu/aichef/ui/theme/Theme.kt` | 修改 | 统一全站为浅色暖米纸青绿与深色静谧松绿视觉主题 | `[已实现且已测试]` |
 | `android/app/src/main/java/com/lingchu/aichef/ui/MainViewModel.kt` | 修改 | 新增 `AppTab.SHOPPING`、`showChefSheet`、`transferPurchasedToBasket`、`undoTransferPurchased`、`CookedInventoryMutations` 及计时通知联动 | `[已实现且已测试]` |
@@ -84,7 +109,7 @@
 | `android/app/src/main/java/com/lingchu/aichef/ui/screens/DishSearchUi.kt` | 修改 | 移除多余 Switch，搜菜结果区提供一键「AI 补充」 | `[已实现且已测试]` |
 | `android/app/src/main/java/com/lingchu/aichef/ui/screens/ChefChatScreen.kt` | 修改 | 适配全站浮层模式，移除空态卡片重复的第二个 `FeatureInfoButton` | `[已实现且已测试]` |
 | `android/app/src/main/java/com/lingchu/aichef/ui/screens/ProfileSettingsScreen.kt` | 修改 | 增加「口味与设置 / 作品展柜」切换；过敏原/忌口置顶，AI 服务配置默认折叠 | `[已实现且已测试]` |
-| `android/app/src/main/java/com/lingchu/aichef/ui/screens/RecipeCookModeView.kt` | 修改 | 默认 22sp 大字「专注步」、折叠配料单、54dp 防误触底栏、通知权限申请与出锅清库存弹窗 | `[已实现-未验证]` |
+| `android/app/src/main/java/com/lingchu/aichef/ui/screens/RecipeCookModeView.kt` | 修改 | 默认 22sp 大字「专注步」、折叠配料单、54dp 防误触底栏、通知权限申请与出锅清库存弹窗；2026-12-26 起语音按钮为单键开关（红线） | `[已实现且已测试]`（语音开关待真机复验） |
 | `android/app/src/test/java/com/lingchu/aichef/LingChuCoreUnitTest.kt` | 修改 | 新增 `cookedInventoryMutationsAndFourTabNavigationWorkAsExpected` 单元测试 | `[已实现且已测试]` |
 | `PROJECT_REPORT.md` / `CHANGELOG.md` / `README.md` / `HANDOFF.md` / `PROJECT_CONTEXT.md` / `TODO.md` | 修改 | 同步最新架构、变更日志、交接三件套（保留 `79ff5d4` 的 MITNC-1.0 协议说明） | `[已实现且已测试]` |
 
@@ -95,31 +120,32 @@
 - **Windows 中文路径 Gradle 构建方案**：
   - 适用场景：仓库位于含中文路径（如桌面路径）时执行 Android Gradle 构建。
   - 关键操作：用 `subst L: "<仓库根目录>"` 映射**仓库根目录**（不可映射 `android/` 子目录），再切入 `L:\android` 执行 Gradle（如 `.\gradlew.bat --no-daemon --offline --no-watch-fs --console=plain --max-workers=2 testDebugUnitTest assembleDebug lintDebug`），完成后 `subst L: /D` 卸载。
-  - 本轮回归得到 `BUILD SUCCESSFUL`，Android `99 passed, 0 failed, 0 skipped`，Lint `0 Error`。
+  - 本轮回归得到 `BUILD SUCCESSFUL`，Android `106 passed, 0 failed, 0 skipped`，Lint `0 errors, 9 warnings`；同一命令追加 `assembleRelease` 即得 V3 正式签名包，R8 `mapping.txt` 归档到仓库外（不入库）。
+  - **覆盖安装真机**：`adb -s <序列号> install -r <apk>`（同证书，数据保留）；启动用 `am start -n com.lingchu.aichef/.MainActivity`，**不要用 `monkey`**（会注入随机点击）；多行中文分享须把 `am start ... ACTION_SEND` 写进 UTF-8 `.sh` 推到 `/data/local/tmp/` 再 `adb shell sh` 执行；点底栏前先查 `dumpsys input_method` 的 `mInputShown`，键盘弹出会盖住底栏。
 - **后端离线验证方案**：
   - 命令：`uv run --frozen pytest -q -o cache_dir=<可写临时目录>`
-  - 本轮后端回归为 `74 passed, 0 failed`，Starlette 弃用提示已处理。
+  - 本轮后端回归为 `76 passed, 0 failed`，Starlette 弃用提示已处理。
 
 ---
 
 ## 6. 尚未解决的问题
 
-1. **[P0] 三批次家庭日用体验重构尚未完成真机实测与 V3 正式签名验证（`LC-53`）**
-   - **现状与影响**：Android JVM 单测、编译与 Lint 已全部通过，但 22sp 灶台专注步排版、后台/锁屏倒计时 `AlarmManager` 闹铃提醒、Android 13+ `POST_NOTIFICATIONS` 权限弹窗及四栏导航单手手感尚未在真机运行验证。
+1. **[P0] 重新打的 V3 包尚未回装真机（`LC-53`）**
+   - **现状与影响**：第一版 V3 包的四栏、跟做、通知权限与闹钟、出锅弹窗已真机实测；字体、语音开关、定制要求三项修复是之后重打的包，尚未装机。锁屏/息屏真实响铃也还没听过。
    - **涉及文件**：`CookingTimerNotifier.kt`、`RecipeCookModeView.kt`、`MainActivity.kt`
 2. **[P1] 真实设备与真实上游模型/自定义 API 尚未完整复验（`LC-50`、`LC-46`、`LC-14`）**
    - **现状与影响**：原有 `LC-50` 自定义 API 路径与报错复验、`LC-46` 两轮搜菜真实模型耗时与相关性、`LC-14` 真机双网关全流程仍待用户设备与真实服务验证。
 3. **[P1/P2] 待验收或待补项（`LC-44`、`LC-15`、`LC-39`、`LC-54`、`LC-55`、`LC-17`、`LC-18`）**
-   - 15 项优先食材补图已补 6 项，余 9 项待图源。图标和 Starlette 弃用提示已处理。Lint 仍有 11 条依赖更新建议与 1 条 Debug 局域网网络配置提示，保留了调试与 Release 的网络边界。
+   - 15 项优先食材补图已补 6 项，余 9 项待图源。图标和 Starlette 弃用提示已处理。Lint 仍有 8 条依赖更新建议与 1 条 Debug 局域网网络配置提示，保留了调试与 Release 的网络边界。
 
 ---
 
 ## 7. 下一步最优先的具体任务
 
-1. **[P0] LC-53：构建 V3 正式签名包并执行真机实测**
+1. **[P0] LC-53：回装重打的 V3 包，复验三项修复并补测锁屏响铃**
    - 目标文件：`android/app/build.gradle.kts`、`CookingTimerNotifier.kt`、`RecipeCookModeView.kt`、`MainActivity.kt`
-   - 执行步骤：配置本地签名证书后使用 `subst L: "<repo>"` 在 `L:\android` 执行 `assembleRelease`，本地归档 `mapping.txt`（不入库）；通过 `adb -s <设备> install -r` 覆盖安装，逐项实测四栏导航、暖米纸/松绿主题、「挑今晚用」、买菜一键入篮+撤销、22sp 灶台专注步、锁屏倒计时提醒及出锅清库存弹窗。
-   - 完成标准（DoD）：真机覆盖安装不丢旧数据，上述全链路无崩溃/遮挡/权限异常，锁屏倒计时按时响铃。
+   - 执行步骤：重插手机后 `adb devices -l` 确认序列号，`adb -s <设备> install -r release\LingChu-v1.5.0.apk`（该 APK 不入库，本地由 `assembleRelease` 产出；R8 `mapping.txt` 另存仓库外）。逐项复验：①识材页「灵厨 / 看看能做什么 / 问主厨 / 挑今晚用 / 配置需修复」无缺字；②跟做任一步点「朗读」→ 变「停止」，再点立即停声；③`做菜 → AI 定制` 出现要求框，输入「不放香菜 免辣 15分钟内」后菜谱遵守；④锁屏/息屏下计时到点真实响铃。另需清理上轮测试残留在「买菜」页的 `西红柿 2个`，并确认食材篮仍有 `鸡蛋`。
+   - 完成标准（DoD）：覆盖安装不丢旧数据；上述四项在真机均通过且无崩溃/遮挡/权限异常；锁屏倒计时按时响铃。
 2. **[P1] LC-50 & LC-46 & LC-14：真实模型与自定义 API 真机联调**
    - 执行步骤：在真机验证设置页自定义直连路径/模型校验、AI 主厨上下文浮层流式问答及搜菜两轮生成。
 3. **[P2] LC-54 ~ LC-56：低打扰 Android 生态提效（小组件 / 系统分享接管 / 时段推荐）**
@@ -144,6 +170,11 @@
 ---
 
 ## 9. 接手模型需要特别注意的事项
+
+- **永久红线（用户 2026-12-26 明确要求，后续禁止再改）**：
+  1. **前端字体不得缺字**：新增任何界面文案、食材名或菜谱后，必须保证 `pantry_display.ttf` / `pantry_text.ttf` 覆盖；先运行 `scripts/pantry_fonts.py` 重新子集化，再跑 `PantryFontCoverageTest`（缺字即失败）。不要绕开 `PantryFontGuard` 直接用 `FontFamily(Font(R.font.pantry_*))` 渲染未知文本。
+  2. **跟做每步语音按钮只能是开关**：按一下朗读、再按一下立即停止；`专注步`与`全览`两处必须一致，不得改回「只能重读」。受 `PantryFontCoverageTest.cookStepSpeechToggleStartsOnFirstTapAndStopsOnSecondTapWithoutStaleCallbackRace` 保护。
+  - 两条红线已写入个人记忆库（Project Memory OS，`memory` id `c76385e2-78ed-4518-8cdb-f183e177564c`）。
 
 - **产品定位与克制原则（用户已拍板，严禁违背）**：
   1. 管理员会帮家人一次性配好 API，日常界面不得再出现工程化/运维配置打扰。
