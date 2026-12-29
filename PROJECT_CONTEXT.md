@@ -1,6 +1,6 @@
 # 项目长期背景文档（PROJECT_CONTEXT）
 
-> 交接于 `2026-12-29`。基于 `v1.5.1`（`c2dc0fc`，`versionCode = 11`）完成[评审修复和验证](docs/verification-2026-12-26-product-review.md)（`LC-61` ~ `LC-65`）并同步合入 `main` 开发态（尚未发布新 Release）。
+> 2026-12-29 23:10（UTC+8） · `main` · [v1.5.2](https://github.com/phhde2006/lingchu-ai-chef/releases/tag/v1.5.2)（`versionCode 12`） · 版本代码基线 `03f9976`。沿用 `com.lingchu.aichef` 和原正式证书，包含 [LC-61 至 LC-65](docs/verification-2026-12-26-product-review.md)。Android 15 模拟器从 `v1.5.1` 覆盖升级验证通过，真机验收见 LC-53。
 > 关联文档：[本轮交接](HANDOFF.md) · [任务清单](TODO.md) · [项目汇报](PROJECT_REPORT.md)
 
 ---
