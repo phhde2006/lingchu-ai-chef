@@ -1,8 +1,15 @@
 # 项目交接文档（HANDOFF）
 
+> 2026-12-29 · `main`（基于 `v1.5.1` / `c2dc0fc`）· 评审修复（`LC-61` ~ `LC-65`）经双端全量重跑验证后同步提交至 `main`。现有 GitHub 已发布安装包 `v1.5.1`（`versionCode 11`）不含本轮代码，尚未打新 Release。接手先读[本次验证](docs/verification-2026-12-26-product-review.md)、[任务清单](TODO.md) 和 `git status --short`，按 LC-53 继续真机验收。
+
+- 最新全量实测：Android **119 项**（16 个测试类强制 `--rerun` 重跑全过，含 `PantryFontCoverageTest` 红线门禁）、后端 **76 项**通过，均无失败或跳过；Debug 构建通过，Lint 0 错误（9 条既有提示），图库 `897` 张 / `318/324`（`98.15%`）。仅在 Android 15 隔离模拟器装过本轮预览包，未构建本轮正式签名包。
+- 本地预览包和完整补丁位于 `android/build/previews/`，文件名分别为 `LingChu-review-20261226-preview.apk` 和 `LingChu-review-20261226-c2dc0fc.patch`。补丁已用干净基线试应用，含 5 个新增文件。两者均未纳入 Git，清理构建目录前请留意。
+
+### 之前的已发布基线
+
 - 2026-12-25，在 `931be84`（代码 [`febc5a1`](https://github.com/phhde2006/lingchu-ai-chef/commit/febc5a1cedd8e377cb8bcdd24e996a26acf84704)）基线之上完成全库审查加固与体验修复。2026-12-26 起版本升为 **`v1.5.1` / `versionCode 11`**（`v1.5.0` 的已发布 Release 保持不动），并补发 GitHub Release：`v1.5.1`（含 V3 正式签名 APK）与可对应源码的 `v1.3.1`。
 - [模拟器验证记录](docs/verification-2026-12-24-emulator.md) 区分了 Android 13 / 17 模拟器、本机测试签名和真实手机、正式签名的验收范围。2026-12-26 已补做 iQOO Z9 Turbo+（Android 16 / OriginOS 6）正式签名 V3 包覆盖安装实测，范围与未覆盖项见第 2 节。
-- 最新回归为后端 **76 项**、Android **106 项**，失败和跳过均为 0，Debug 与 Release（R8，V3 签名）构建通过，Lint 0 错误（9 条既有提示）。图库仍为 897 张、1,739 个名称、318/324（98.15%）。
+- 发布基线回归为后端 **76 项**、Android **106 项**，失败和跳过均为 0，Debug 与 Release（R8，V3 签名）构建通过，Lint 0 错误（9 条既有提示）。图库仍为 897 张、1,739 个名称、318/324（98.15%）。
 - 2026-12-26 真机实测后新增两条**永久红线**（用户明确要求后续不得再改）：① 前端内置字体不得缺字；② 跟做每步语音按钮必须是「按一下朗读、再按一下停止」的单键开关。见第 9 节。
 - 提交仅含源码、资源、测试、工作流和文档。真实凭据、签名材料、`local.properties`、APK 和 R8 映射均不入库。
 
@@ -17,6 +24,16 @@
 ---
 
 ## 2. 本轮实际完成的工作
+
+### 2026-12-26 评审修复 · LC-61 至 LC-65
+
+- [产品评审稿](docs/product-decision-2026-12-25.md) 对应 v1.5.0 开发态。在 `c2dc0fc` 上复现了回旧窗口丢 3 样食材与底栏误报无菜，均已修复。现在多窗口订阅食材篮，按行提交，两处做菜入口共用离线查询。
+- 买菜勾选不移位，底部入篮、顶部更多菜单，撤销保留顺序。空篮搜菜可加主料，入单状态取自真实清单。清单放不下整份缺料时不部分写入。
+- 跟做不依赖计时也能在重启后继续。进度入口复用首页标题区，出锅或主动移除即清除。跨步可见剩余时间，点击可返回计时步骤。拒绝通知不反复弹窗。模拟器允许通知时，熄屏后有到点通知，点回第 3 步。实体机扬声器、精度与省电限制仍待验。
+- 菜卡显示实际用料和缺量。保留来源、未试做与可展开的调味和编号。仅在其他条件均满足时给出最多额外 5 分钟的单菜选择。AI 失败保留配餐目标，跟做问答可读本步原文。
+- [复测记录和 720 次样本查询](docs/verification-2026-12-26-product-review.md) 列明命令、范围和限制。未改菜库、AI 评分、接口、签名、正式安装包、版本或发布工作流。
+
+### v1.5.1 发布前的工作
 
 - `[已实现且已测试]` **2026-12-26 真机实测反馈修复（三项，单测通过；重新打的包尚未回装真机复验）**：
   - **字体缺字根治（永久红线）**：真机识材页出现「灵厨 / 看看能做什么 / 问主厨 / 挑今晚用 / 配置需修复」个别字空白。根因是 Compose 对 `FontFamily(Font(R.font.*))` 中缺失的字形直接显示空白、不回退系统字体，而旧 `pantry_display.ttf` 仅 205 字、`pantry_text.ttf` 仅 908 字。处理：`scripts/pantry_fonts.py` 重新子集化官方 Noto Serif SC（OFL-1.1），两个字体各含 **4,035 字**（GB2312 一级 3,755 常用字 + 全仓 `.kt` 中文 + 1,739 食材名 + `home-recipes.json` + 规则 + 标点 ASCII），字重 `710` / `555`；新增运行时 `PantryFontGuard`（`pantryTitleFor` / `pantryTextFor`，`Paint.hasGlyph` + 码点缓存），超出字集的罕见字自动回退系统中文字体；新增 `PantryFontCoverageTest`（纯 `ByteBuffer` 解析 `cmap` Format 4/12 与 `OS/2` 字重，不依赖 `java.awt`，本地与 CI 均可跑）作为构建门禁。涉及 `PantryDesign.kt`、`PantryScanScreen.kt`、`PantryPicker.kt`。
@@ -74,7 +91,8 @@
 
 | 模块 / 阶段 | 当前状态 | 准确说明 |
 |---|---|---|
-| 家庭日用体验重构与全库审查加固 | `[已实现且已测试]` | Android 106 项通过，Debug / Release 构建与 Lint 均 0 错误 |
+| LC-61 至 LC-65 评审修复 | `[已实现且已测试]` | 已合入 `main` 开发态，Android 119 项强制重跑通过，另有模拟器复测。真实设备和外部服务不计入此结论 |
+| v1.5.1 发布基线 | `[已实现且已测试]` | Android 106 项通过，Debug / Release 构建与 Lint 均 0 错误 |
 | 前端字体防缺字（红线） | `[已实现且已测试]` | 4,035 字双字重 + 运行时回退 + `PantryFontCoverageTest` 门禁；真机复验待回装新包 |
 | 跟做语音单键开关（红线） | `[已实现且已测试]` | 单测覆盖开→关与旧回调竞态；真机复验待回装新包 |
 | AI 定制「要求或限制」输入框 | `[已实现且已测试]` | 双端提示词注入与硬过滤单测通过，契约夹具兼容；真机复验待回装新包 |
@@ -87,6 +105,10 @@
 ---
 
 ## 4. 修改过的文件及修改内容
+
+- 本轮食材与购物改动集中在 `PantryChange.kt`、`PreferencesRepository.kt`、`Models.kt`、`PurchasedTransfer.kt`、`ShoppingListSheet.kt`。回归见 `PantrySyncTest.kt`。
+- 入口、离线定制与菜卡改动见 `MainActivity.kt`、`MainViewModel.kt`、`RecipeRagEngine.kt`、`RecipePortions.kt`、`RecipesScreen.kt`、`RecipeRecommendationComponents.kt`、`DishSearchUi.kt`。
+- 续做和问答涉及 `CookingProgress.kt`、`ContinueCooking.kt`、`PantryDesign.kt`、`PantryScanScreen.kt`、`RecipeCookModeView.kt`、`ChatPolicy.kt`、`ChefChatScreen.kt`。回归见 `CookingFlowTest.kt`。
 
 2026-12-26 追加修改：`scripts/pantry_fonts.py`、`res/font/pantry_display.ttf`、`res/font/pantry_text.ttf`、`PantryDesign.kt`、`PantryScanScreen.kt`、`PantryPicker.kt`（字体）；`RecipeCookModeView.kt`（语音开关）；`Models.kt`、`MainViewModel.kt`、`RecipesScreen.kt`、`RecipeRecommendationComponents.kt`、`ChefGateway.kt`、`LocalBackendGateway.kt`、`DirectResponsesGateway.kt`、`backend/app/{main,models,safety}.py`、`contracts/api-v1.schema.json`（定制要求）；新增 `PantryFontCoverageTest.kt`，补充 `backend/tests/test_review_regression.py` 与 `DirectApiCompatibilityTest.kt`。
 
@@ -120,7 +142,7 @@
 - **Windows 中文路径 Gradle 构建方案**：
   - 适用场景：仓库位于含中文路径（如桌面路径）时执行 Android Gradle 构建。
   - 关键操作：用 `subst L: "<仓库根目录>"` 映射**仓库根目录**（不可映射 `android/` 子目录），再切入 `L:\android` 执行 Gradle（如 `.\gradlew.bat --no-daemon --offline --no-watch-fs --console=plain --max-workers=2 testDebugUnitTest assembleDebug lintDebug`），完成后 `subst L: /D` 卸载。
-  - 本轮回归得到 `BUILD SUCCESSFUL`，Android `106 passed, 0 failed, 0 skipped`，Lint `0 errors, 9 warnings`；同一命令追加 `assembleRelease` 即得 V3 正式签名包，R8 `mapping.txt` 归档到仓库外（不入库）。
+  - 本轮回归得到 `BUILD SUCCESSFUL`，Android `119 passed, 0 failed, 0 skipped`，Lint `0 errors, 9 warnings`；同一命令追加 `assembleRelease` 即得 V3 正式签名包，R8 `mapping.txt` 归档到仓库外（不入库）。
   - **覆盖安装真机**：`adb -s <序列号> install -r <apk>`（同证书，数据保留）；启动用 `am start -n com.lingchu.aichef/.MainActivity`，**不要用 `monkey`**（会注入随机点击）；多行中文分享须把 `am start ... ACTION_SEND` 写进 UTF-8 `.sh` 推到 `/data/local/tmp/` 再 `adb shell sh` 执行；点底栏前先查 `dumpsys input_method` 的 `mInputShown`，键盘弹出会盖住底栏。
 - **后端离线验证方案**：
   - 命令：`uv run --frozen pytest -q -o cache_dir=<可写临时目录>`
@@ -144,7 +166,7 @@
 
 1. **[P0] LC-53：回装重打的 V3 包，复验三项修复并补测锁屏响铃**
    - 目标文件：`android/app/build.gradle.kts`、`CookingTimerNotifier.kt`、`RecipeCookModeView.kt`、`MainActivity.kt`
-   - 执行步骤：重插手机后 `adb devices -l` 确认序列号，`adb -s <设备> install -r release\LingChu-v1.5.0.apk`（该 APK 不入库，本地由 `assembleRelease` 产出；R8 `mapping.txt` 另存仓库外）。逐项复验：①识材页「灵厨 / 看看能做什么 / 问主厨 / 挑今晚用 / 配置需修复」无缺字；②跟做任一步点「朗读」→ 变「停止」，再点立即停声；③`做菜 → AI 定制` 出现要求框，输入「不放香菜 免辣 15分钟内」后菜谱遵守；④锁屏/息屏下计时到点真实响铃。另需清理上轮测试残留在「买菜」页的 `西红柿 2个`，并确认食材篮仍有 `鸡蛋`。
+   - 先对照 `adb devices -l` 与安装包证书。若只核验早前发布版，对应文件是 `release\LingChu-v1.5.1.apk`。若核验 LC-61 至 LC-65，要使用含本轮改动且与旧版同证书的候选包。经设备所有者确认后再覆盖安装，对照升级前后食材篮、清单和档案，复验字体、语音单键停止、定制要求和真实锁屏响铃。预览包使用独立包名，不能用于覆盖验证。旧测试清单中的「西红柿 2个」和原有鸡蛋本轮均未触碰。
    - 完成标准（DoD）：覆盖安装不丢旧数据；上述四项在真机均通过且无崩溃/遮挡/权限异常；锁屏倒计时按时响铃。
 2. **[P1] LC-50 & LC-46 & LC-14：真实模型与自定义 API 真机联调**
    - 执行步骤：在真机验证设置页自定义直连路径/模型校验、AI 主厨上下文浮层流式问答及搜菜两轮生成。
@@ -154,6 +176,9 @@
 ---
 
 ## 8. 已尝试但失败的方案
+
+- 模拟器工具首次启动因为本机一套模拟器组件不完整而失败。改用本机同版本可用的模拟器程序和独立测试目录，无需修改已安装 SDK。调试包测试使用 `-Ppreview=true`，数据和正式版隔离。
+- 增补并发改名用例后，旧窗口可把黄瓜重命名为别处刚导入的「西红柿」的别名「番茄」。已在事务中按最新名称再次去重，复跑通过。
 
 - **将 `android/` 子目录直接映射为 `L:` 盘符**：
   - 尝试内容：`subst L: "<repo>\android"` 后直接运行 Gradle。

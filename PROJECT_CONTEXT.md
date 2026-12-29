@@ -1,6 +1,6 @@
 # 项目长期背景文档（PROJECT_CONTEXT）
 
-> 本文档记录跨迭代长期有效的项目背景、架构、技术栈、核心模块与设计约束。交接时间：`2026-12-25` · 基于 `main`（`931be84` / `febc5a1`）完成新一轮全库审查加固。当前为 `v1.5.0` 开发态，`versionCode = 10`。见[模拟器验证](docs/verification-2026-12-24-emulator.md)。
+> 交接于 `2026-12-29`。基于 `v1.5.1`（`c2dc0fc`，`versionCode = 11`）完成[评审修复和验证](docs/verification-2026-12-26-product-review.md)（`LC-61` ~ `LC-65`）并同步合入 `main` 开发态（尚未发布新 Release）。
 > 关联文档：[本轮交接](HANDOFF.md) · [任务清单](TODO.md) · [项目汇报](PROJECT_REPORT.md)
 
 ---
@@ -85,11 +85,11 @@ lingchu-ai-chef/
 │   │   └── ui/                    # MainViewModel、theme/Theme.kt、screens/、components/、widget/
 │   ├── app/src/main/assets/       # home-recipes.json、pantry/ (897张WebP)、licenses/
 │   ├── app/src/main/resources/    # pantry.tsv、dish-pinyin.tsv
-│   └── app/src/test/              # Android JVM 单元测试 (103项)
+│   └── app/src/test/              # Android JVM 单元测试 (119项)
 ├── backend/
 │   ├── app/                       # FastAPI 路由、RAG、安全过滤、大模型客户端
 │   ├── data/                      # recipes_kb.json (610条)
-│   ├── tests/                     # pytest 离线回归测试 (75项)
+│   ├── tests/                     # pytest 离线回归测试 (76项)
 │   └── export_contract.py         # Pydantic -> api-v1.schema.json
 ├── contracts/                     # api-v1.schema.json、food/lingchu-rules.json、fixtures/
 ├── scripts/                       # pantry_coverage.py、build_kitchen.py、build_search_pinyin.py 等
@@ -108,6 +108,9 @@ lingchu-ai-chef/
 
 | 决策主题 | 选定方案 | 决策原因与权衡 | 涉及范围 | 日期/状态 |
 |---|---|---|---|---|
+| 食材篮并发编辑 | 各页面订阅同一份 DataStore，按稳定行 ID 提交增删改，修订号只用于比较新旧 | 迟到的旧页面不能覆盖刚导入或入篮的食材。已购入篮及撤销在同一事务内更新清单和食材篮 | `PantryChange.kt`、`PreferencesRepository.kt`、`PurchasedTransfer.kt` | 2026-12-29 生效中 |
+| 本餐推荐 | 从食材页进入两个做菜入口都先查本地。只有用户主动定制才发起 AI 请求 | 正常离线排序保持不变。可多花至多 5 分钟做一份用齐所选主料的菜，点按仅打开该菜，不回写档案。离线配餐保留目标并按主料齐备的菜提示缺口 | `MainViewModel.kt`、`RecipeRagEngine.kt`、`RecipesScreen.kt` | 2026-12-29 生效中 |
+| 跟做恢复 | 单独保存最近一份菜谱快照与步骤 ID，倒计时仍独立保存 | 即使没开倒计时也能恢复。重开时校验步骤和当前忌口，出锅时清除对应记录。移除首页续做记录时保留计时 | `CookingProgress.kt`、`ContinueCooking.kt`、`RecipeCookModeView.kt` | 2026-12-29 生效中 |
 | 导航与信息架构 | 统一稳固四栏贴底导航（`食材/做菜/买菜/我的`）+ AI 主厨上下文浮层 + 展柜迁入「我的」 | 消除双轨底栏割裂；把高频「买菜」升为一级入口，跟做提问不打断当前步骤 | `MainActivity.kt`、`MainViewModel.kt`、`ChefChatScreen.kt` | 2026-12-24 生效中 |
 | 视觉主题统一 | 全站浅色暖米纸青绿（`#FBF7EF`/`#185C38`）与深色松绿（`#141F1A`/`#7FD4A3`） | 解决旧版识材页与其余页面风格割裂问题 | `Theme.kt`、`PantryDesign.kt` | 2026-12-24 生效中 |
 | 配置与减法原则 | 过敏原/忌口置顶，「AI 服务配置」默认折叠进「我的」；不做克重扣减 | 管理员替家人配好 API，日常界面零工程干扰；出锅仅按食材种数一键移出主料 | `ProfileSettingsScreen.kt`、`RecipeCookModeView.kt` | 2026-12-24 生效中 |
@@ -139,5 +142,5 @@ lingchu-ai-chef/
     subst L: /D
   }
   ```
-  要求：`BUILD SUCCESSFUL`，`106` 项单测 0 失败（含 `PantryFontCoverageTest` 字体覆盖与语音开关门禁），`lintDebug` 0 Error。
+  要求：`BUILD SUCCESSFUL`，`119` 项单测 0 失败（含 `PantryFontCoverageTest` 字体覆盖与语音开关门禁、`PantrySyncTest` 与 `CookingFlowTest`），`lintDebug` 0 Error。
 - **图库覆盖率核对**：`python scripts/pantry_coverage.py` -> `897` 张图、`1,739` 名称、常用原名覆盖率 ≥ 95%（当前 `318/324 = 98.15%`）。
