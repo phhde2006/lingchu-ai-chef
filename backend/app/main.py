@@ -161,7 +161,7 @@ async def lifespan(app: FastAPI):
         await http_client.aclose()
 
 
-app = FastAPI(title="LingChu API", version="1.5.1", lifespan=lifespan)
+app = FastAPI(title="LingChu API", version="1.5.2", lifespan=lifespan)
 app.add_middleware(SecurityAndContextMiddleware)
 
 # 仅当显式配置了白名单域名时才在外层启用 CORS（原生 Android 无需通配 CORS）
