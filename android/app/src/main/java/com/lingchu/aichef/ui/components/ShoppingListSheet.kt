@@ -25,8 +25,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -79,7 +83,8 @@ private fun ShoppingListContent(
     var newItemName by rememberSaveable { mutableStateOf("") }
     val purchase by vm.purchaseNotice.collectAsStateWithLifecycle()
     var confirmClear by rememberSaveable { mutableStateOf(false) }
-    var copiedNotice by remember { mutableStateOf(false) }
+    var copiedNotice by remember(items) { mutableStateOf(false) }
+    var showActions by remember { mutableStateOf(false) }
 
     val uncheckedCount = items.count { !it.checked }
     val checkedCount = items.size - uncheckedCount
@@ -109,6 +114,7 @@ private fun ShoppingListContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -126,7 +132,11 @@ private fun ShoppingListContent(
                             color = t.textPrimary
                         )
                         Text(
-                            text = if (items.isEmpty()) "暂无待买" else "待买 $uncheckedCount · 已购 $checkedCount",
+                            text = when {
+                                copiedNotice -> "清单已复制"
+                                items.isEmpty() -> "暂无待买"
+                                else -> "待买 $uncheckedCount · 已购 $checkedCount"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = t.textSecondary
                         )
@@ -134,17 +144,22 @@ private fun ShoppingListContent(
                 }
 
                 if (items.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(t.dangerSoftBg)
-                            .border(1.dp, t.danger.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                            .clickable(role = Role.Button, enabled = !purchase.busy) { confirmClear = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = "清空清单", tint = t.danger,
-                            modifier = Modifier.size(20.dp))
+                    Box {
+                        IconButton(onClick = { showActions = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "更多清单操作", tint = t.textPrimary)
+                        }
+                        DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                            DropdownMenuItem(text = { Text("复制清单") }, onClick = {
+                                showActions = false
+                                val text = vm.formatShoppingListForShare()
+                                if (text.isNotBlank()) {
+                                    clipboard.setText(AnnotatedString(text))
+                                    copiedNotice = true
+                                }
+                            })
+                            DropdownMenuItem(text = { Text("清空清单", color = t.danger) }, enabled = !purchase.busy,
+                                onClick = { showActions = false; confirmClear = true })
+                        }
                     }
                 }
             }
@@ -186,17 +201,6 @@ private fun ShoppingListContent(
                 }
             }
 
-            if (checkedCount > 0) {
-                GradientPrimaryButton(
-                    text = "已购 ${checkedCount} 项入篮",
-                    icon = Icons.Default.Check,
-                    onClick = vm::transferPurchasedToBasket,
-                    enabled = !purchase.busy,
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 48.dp,
-                    cornerRadius = 14.dp
-                )
-            }
             if (purchase.message.isNotBlank()) {
                 val bannerShape = RoundedCornerShape(12.dp)
                 Row(
@@ -255,7 +259,8 @@ private fun ShoppingListContent(
                                     if (item.checked) t.borderHairline else t.borderStrong,
                                     rowShape
                                 )
-                                .clickable(role = Role.Checkbox) { vm.toggleShoppingItem(item.id) }
+                                .semantics { toggleableState = ToggleableState(item.checked) }
+                                .clickable(role = Role.Checkbox, enabled = !purchase.busy) { vm.toggleShoppingItem(item.id) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -285,7 +290,7 @@ private fun ShoppingListContent(
                                 Text(
                                     text = item.name,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (item.checked) FontWeight.Normal else FontWeight.Bold,
+                                    fontWeight = FontWeight.Bold,
                                     color = if (item.checked) t.textMuted else t.textPrimary,
                                     textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
                                 )
@@ -314,17 +319,12 @@ private fun ShoppingListContent(
                     }
                 }
 
-                // 一键复制清单按钮（方便粘贴到微信或备忘录）
+                // 始终预留相同的底部高度。连续勾选时保持指尖下的行和滚动位置不变。
                 GradientPrimaryButton(
-                    text = if (copiedNotice) "已复制" else "复制清单",
-                    icon = if (copiedNotice) Icons.Default.Check else Icons.Default.ContentCopy,
-                    onClick = {
-                        val formatted = vm.formatShoppingListForShare()
-                        if (formatted.isNotBlank()) {
-                            clipboard.setText(AnnotatedString(formatted))
-                            copiedNotice = true
-                        }
-                    },
+                    text = if (checkedCount > 0) "已购 $checkedCount 项入篮" else "勾选已购食材后入篮",
+                    icon = Icons.Default.Check,
+                    onClick = vm::transferPurchasedToBasket,
+                    enabled = checkedCount > 0 && !purchase.busy,
                     modifier = Modifier.fillMaxWidth(),
                     height = 48.dp,
                     cornerRadius = 14.dp

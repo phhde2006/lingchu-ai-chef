@@ -146,7 +146,8 @@ internal fun pantryTextFor(text: String): FontFamily? {
 internal fun PantryHeader(
     health: HealthBadgeState,
     openSettings: () -> Unit,
-    openChef: () -> Unit
+    openChef: () -> Unit,
+    continuation: (@Composable () -> Unit)? = null
 ) {
     val c = pantryColors
     Column {
@@ -198,7 +199,12 @@ internal fun PantryHeader(
             val fontScale = LocalDensity.current.fontScale
             val titleSize = (maxWidth.value * 0.091f / fontScale).coerceAtMost(43f)
             val height = (maxWidth * 0.31f).coerceIn(95.dp, 164.dp)
-            Box(Modifier.fillMaxWidth().height(height)) {
+            if (continuation != null) {
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = height).padding(vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) { continuation() }
+            } else Box(Modifier.fillMaxWidth().height(height)) {
                 Image(
                     painterResource(R.drawable.pantry_hero), contentDescription = null,
                     contentScale = ContentScale.Fit,

@@ -5,7 +5,8 @@ import java.util.UUID
 /** 保留入篮时的完整行，撤销时才能分辨原有食材和之后的修改。 */
 internal data class PurchasedTransfer(
     val purchased: List<ShoppingItem>,
-    val added: List<PersistedIngredient>
+    val added: List<PersistedIngredient>,
+    private val original: List<ShoppingItem>
 ) {
     companion object {
         fun plan(
@@ -21,7 +22,7 @@ internal data class PurchasedTransfer(
                 if (item.name.isBlank() || !seen.add(item.key)) null
                 else PersistedIngredient(UUID.randomUUID().toString(), item.name, category = "已购")
             }
-            return PurchasedTransfer(purchased, added)
+            return PurchasedTransfer(purchased, added, stored)
         }
     }
 
@@ -39,6 +40,7 @@ internal data class PurchasedTransfer(
         val ids = current.mapTo(hashSetOf()) { it.id }
         val restore = purchased.filter { ids.add(it.id) && keys.add(identity(it)) }
         if (current.size + restore.size > maxItems && restore.isNotEmpty()) return null
+        if (restore == purchased && current == original - purchased.toSet()) return original
         return current + restore
     }
 }

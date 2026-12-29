@@ -42,10 +42,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingchu.aichef.data.MealComboMutations
 import com.lingchu.aichef.data.ProfileLoadState
 import com.lingchu.aichef.data.RecipeFavoritesMutations
+import com.lingchu.aichef.data.ShoppingListMutations
 import com.lingchu.aichef.ui.AppTab
 import com.lingchu.aichef.ui.MainViewModel
 import com.lingchu.aichef.ui.MealRoute
 import com.lingchu.aichef.ui.components.BentoCard
+import com.lingchu.aichef.ui.components.ContinueCooking
 import com.lingchu.aichef.ui.components.FeatureGuideItem
 import com.lingchu.aichef.ui.components.FeatureInfoButton
 import com.lingchu.aichef.ui.components.GeminiChefAvatar
@@ -67,7 +69,8 @@ fun RecipesScreen(vm: MainViewModel) {
     val recommending by vm.recommending.collectAsStateWithLifecycle()
     val recipes by vm.recipes.collectAsStateWithLifecycle()
     val mealHint by vm.mealHint.collectAsStateWithLifecycle()
-    val aiUnavailable by vm.aiUnavailable.collectAsStateWithLifecycle()
+    val offlineGoal by vm.offlineGoal.collectAsStateWithLifecycle()
+    val extraTimeMeal by vm.extraTimeMeal.collectAsStateWithLifecycle()
     val mealRoute by vm.mealRoute.collectAsStateWithLifecycle()
     val ingredients by vm.ingredients.collectAsStateWithLifecycle()
     val resultMode by vm.resultMode.collectAsStateWithLifecycle()
@@ -78,6 +81,10 @@ fun RecipesScreen(vm: MainViewModel) {
     val customRequirement by vm.customRequirement.collectAsStateWithLifecycle()
     val appliedCustomRequirement by vm.appliedCustomRequirement.collectAsStateWithLifecycle()
     val selectedComboRecipes by vm.selectedComboRecipes.collectAsStateWithLifecycle()
+    val cart by vm.shoppingList.collectAsStateWithLifecycle()
+    val comboInCart = remember(cart, selectedComboRecipes) {
+        selectedComboRecipes.all { it.missingIngredients.isEmpty() || ShoppingListMutations.alreadyAdded(cart, it) }
+    }
     val favorites by vm.favoriteRecipes.collectAsStateWithLifecycle()
     val manualLikedDishes by vm.manualLikedDishes.collectAsStateWithLifecycle()
     val useTasteWeight by vm.useTasteWeight.collectAsStateWithLifecycle()
@@ -86,6 +93,7 @@ fun RecipesScreen(vm: MainViewModel) {
     val staleNotice by vm.recipesStaleNotice.collectAsStateWithLifecycle()
     val errorMsg by vm.recipeError.collectAsStateWithLifecycle()
     val savedTimers by vm.savedTimers.collectAsStateWithLifecycle()
+    val progress by vm.cookingProgress.collectAsStateWithLifecycle()
     val timerMessage by vm.timerMessage.collectAsStateWithLifecycle()
     val activeRecipe by vm.activeRecipe.collectAsStateWithLifecycle()
     val activeDetailSessionId by vm.activeDetailSessionId.collectAsStateWithLifecycle()
@@ -277,6 +285,9 @@ fun RecipesScreen(vm: MainViewModel) {
             }
         }
 
+        if (!searching && subTab == RecipesSubTab.RECOMMENDED) progress?.let { saved ->
+            item(key = "continue") { ContinueCooking(vm, saved) }
+        }
         if (timerMessage.isNotBlank()) item { Text(timerMessage, color = t.amber) }
         items(savedTimers.values.toList(), key = { "timer_" + it.key }) { saved ->
             val times by vm.stepTimers.collectAsStateWithLifecycle()
@@ -324,7 +335,7 @@ fun RecipesScreen(vm: MainViewModel) {
                             ai = isAi,
                             selectedMode = selectedComboMode,
                             ingredientCount = selectedCount,
-                            hasExistingRecipes = recipes.isNotEmpty() && selectedComboMode == resultMode,
+                            hasExistingRecipes = recipes.isNotEmpty() && (!isAi || selectedComboMode == resultMode),
                             recommending = recommending,
                             customNote = customRequirement,
                             hasUnappliedNote = com.lingchu.aichef.data.CustomNoteResolver.sanitize(customRequirement) != appliedCustomRequirement,
@@ -342,11 +353,25 @@ fun RecipesScreen(vm: MainViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Text(mealHint, color = t.textSecondary, style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f))
-                            if (aiUnavailable) {
-                                androidx.compose.material3.TextButton(onClick = { vm.selectTab(AppTab.SETTINGS) }) {
-                                    Text("去配置", color = t.accentPrimary)
+                            if (offlineGoal != null && !isAi && selectedCount > 0) {
+                                androidx.compose.material3.TextButton(onClick = vm::showSingleMeals) {
+                                    Text("看普通推荐", color = t.accentPrimary)
                                 }
                             }
+                        }
+                    }
+                }
+                if (!recommending && !isAi) extraTimeMeal?.let { option ->
+                    item(key = "extra_time") {
+                        if (recipes.isEmpty()) {
+                            Text(
+                                "主料已齐。这道菜约需 ${option.recipe.cookMinutes} 分钟，超过了你设的 ${option.recipe.cookMinutes - option.minutes} 分钟。",
+                                color = t.textSecondary, style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        androidx.compose.material3.TextButton(onClick = { vm.openExtraTimeMeal(option) }) {
+                            val trial = if ("未试做" in option.recipe.ragSource) " · 未试做" else ""
+                            Text("多留 ${option.minutes} 分钟，做${option.recipe.title}$trial", color = t.accentPrimary)
                         }
                     }
                 }
@@ -355,6 +380,7 @@ fun RecipesScreen(vm: MainViewModel) {
                     item(key = "meal_combo_tray") {
                         MealComboTrayCard(
                             comboRecipes = selectedComboRecipes,
+                            addedComboCart = comboInCart,
                             onOpenRecipe = { vm.openRecipeDetail(it) },
                             onRemoveRecipe = { vm.toggleRecipeInMealCombo(it) },
                             onClearCombo = { vm.clearMealCombo() },
@@ -364,7 +390,9 @@ fun RecipesScreen(vm: MainViewModel) {
                     }
                 }
 
-                val shortage = com.lingchu.aichef.data.MealRules.shortage(recipes, resultMode)
+                val ready = if (!isAi && offlineGoal != null) recipes.filter { it.missingIngredients.isEmpty() }
+                    else recipes
+                val shortage = com.lingchu.aichef.data.MealRules.shortage(ready, resultMode)
                 if (!recommending && recipes.isNotEmpty() && shortage.isNotEmpty()) {
                     item { Text(shortage, color = t.amber, style = MaterialTheme.typography.bodyMedium) }
                 }
@@ -434,7 +462,7 @@ fun RecipesScreen(vm: MainViewModel) {
                         }
                     }
 
-                    recipes.isEmpty() && isAi && selectedCount > 0 -> Unit
+                    recipes.isEmpty() && (extraTimeMeal != null || (isAi && selectedCount > 0)) -> Unit
                     recipes.isEmpty() -> {
                         item {
                             BentoCard(
@@ -463,6 +491,7 @@ fun RecipesScreen(vm: MainViewModel) {
                             RecipeBentoCard(
                                 rank = index + 1,
                                 recipe = recipe,
+                                addedMissingFeedback = ShoppingListMutations.alreadyAdded(cart, recipe),
                                 isFavorite = RecipeFavoritesMutations.isFavorite(favorites, recipe),
                                 isInCombo = MealComboMutations.isInCombo(selectedComboRecipes, recipe),
                                 conflictRestrictions = remember(recipe, currentProfile) {
@@ -527,6 +556,7 @@ fun RecipesScreen(vm: MainViewModel) {
                         item(key = "fav_meal_combo_tray") {
                             MealComboTrayCard(
                                 comboRecipes = selectedComboRecipes,
+                                addedComboCart = comboInCart,
                                 onOpenRecipe = { vm.openRecipeDetail(it) },
                                 onRemoveRecipe = { vm.toggleRecipeInMealCombo(it) },
                                 onClearCombo = { vm.clearMealCombo() },
@@ -542,6 +572,7 @@ fun RecipesScreen(vm: MainViewModel) {
                         RecipeBentoCard(
                             rank = index + 1,
                             recipe = recipe,
+                            addedMissingFeedback = ShoppingListMutations.alreadyAdded(cart, recipe),
                             isFavorite = true,
                             isInCombo = MealComboMutations.isInCombo(selectedComboRecipes, recipe),
                             conflictRestrictions = conflicts,

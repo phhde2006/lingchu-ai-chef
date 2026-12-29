@@ -12,9 +12,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -22,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lingchu.aichef.data.*
 import com.lingchu.aichef.ui.DishSearchController
 import com.lingchu.aichef.ui.DishSearchState
@@ -151,7 +150,9 @@ private fun SearchRecipeRow(
         .filterNot(recipe::isSeasoning).map(SafetyFilter::bareName) }
     val food = remember(main) { main.firstNotNullOfOrNull(PantryCatalog::photoFor) }
     val missing = recipe.missingIngredients
-    var addedToCart by remember(recipe.id, missing) { mutableStateOf(false) }
+    val cart by vm.shoppingList.collectAsStateWithLifecycle()
+    val addedToCart = remember(cart, recipe) { ShoppingListMutations.alreadyAdded(cart, recipe) }
+    val portions = remember(recipe) { RecipePortions.forRecipe(recipe) }
     val local = recipe.ragSource.startsWith("离线")
     val badge = when {
         !local -> "AI 生成"
@@ -174,14 +175,11 @@ private fun SearchRecipeRow(
                     if (saved) "取消收藏" else "收藏菜谱", tint = if (saved) t.amber else t.textSecondary)
             }
         }
-        val info = when {
-            emptyBasket -> "所需食材  " + main.joinToString("、")
-            recipe.seasoningMain != null -> "主料  " + recipe.seasoningMain
-            else -> "主料 " + recipe.primaryCount + "/" + recipe.primaryTotal + "  ·  匹配 " + recipe.matchPercent + "%"
-        }
-        Text(info, style = MaterialTheme.typography.bodyMedium, color = t.accentPrimary)
+        val info = if (emptyBasket) "所需主料  " + missing.joinToString("、", transform = portions::ingredient)
+            else recipe.mainIngredientLabel()
+        if (info.isNotBlank()) Text(info, style = MaterialTheme.typography.bodyMedium, color = t.accentPrimary)
         if (!emptyBasket && missing.isNotEmpty()) {
-            Text("还缺 " + missing.joinToString("、", transform = SafetyFilter::bareName),
+            Text("还缺" + missing.joinToString("、", transform = portions::ingredient),
                 color = t.amber, style = MaterialTheme.typography.bodySmall)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,19 +187,22 @@ private fun SearchRecipeRow(
             Text(if (source == "AI 生成") reason else source, Modifier.weight(1f),
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = t.textSecondary, style = MaterialTheme.typography.labelSmall)
-            if (!emptyBasket && missing.isNotEmpty()) {
+            if (missing.isNotEmpty()) {
                 TextButton(
                     onClick = {
                         if (addedToCart) {
                             vm.openShoppingSheet()
                         } else {
                             vm.addMissingIngredientsToShoppingList(recipe)
-                            addedToCart = true
                         }
                     }
                 ) {
                     Text(
-                        text = if (addedToCart) "已入清单 · 查看" else "加入清单",
+                        text = when {
+                            addedToCart -> "已入清单 · 查看"
+                            emptyBasket -> "主料入清单"
+                            else -> "加入清单"
+                        },
                         color = if (addedToCart) t.emerald else t.accentPrimary,
                         fontWeight = if (addedToCart) FontWeight.Bold else FontWeight.Medium
                     )

@@ -109,6 +109,12 @@ fun ChefChatScreen(
     val listState = rememberLazyListState()
 
     val boundRecipe = activeChatRecipe
+    val profileState by vm.profileState.collectAsStateWithLifecycle()
+    val stepTip = remember(activeRecipe, boundRecipe, activeStepId, profileState) {
+        val current = activeRecipe?.takeIf { boundRecipe != null && it.title == boundRecipe.title && it.steps == boundRecipe.steps }
+        val profile = (profileState as? com.lingchu.aichef.data.ProfileLoadState.Ready)?.profile
+        com.lingchu.aichef.data.ChatPolicy.stepTip(current, activeStepId, profile)
+    }
     val starterPrompts = remember(boundRecipe, activeRecipe, activeStepId) {
         val stepId = activeStepId.takeIf { activeRecipe?.title == boundRecipe?.title }
         val questions = com.lingchu.aichef.data.ChatPolicy.questions(boundRecipe, stepId)
@@ -293,7 +299,10 @@ fun ChefChatScreen(
                             borderColor = t.borderStrong,
                             contentPadding = PaddingValues(16.dp)
                         ) {
-                            Row(
+                            if (stepTip != null) {
+                                Text("当前步骤 · 菜谱原文", style = MaterialTheme.typography.labelLarge, color = t.accentPrimary)
+                                Text(stepTip, style = MaterialTheme.typography.bodyMedium, color = t.textPrimary)
+                            } else Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -426,6 +435,12 @@ fun ChefChatScreen(
                     }
 
                     if (!isUser && (msg.wasStopped || msg.errorMessage != null)) {
+                        val showStep = isLastAssistant && stepTip != null && msg.errorMessage != null &&
+                            messages.getOrNull(messages.lastIndex - 1)?.contextStepId == activeStepId
+                        if (showStep) {
+                            Text("当前步骤 · 菜谱原文", color = t.accentPrimary, style = MaterialTheme.typography.labelLarge)
+                            Text(stepTip.orEmpty(), color = t.textPrimary, style = MaterialTheme.typography.bodyMedium)
+                        }
                         Row(
                             modifier = Modifier
                                 .padding(start = 38.dp)
@@ -441,7 +456,7 @@ fun ChefChatScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = msg.errorMessage ?: "已停止生成",
+                                text = if (showStep) "AI 暂不可用，可先按菜谱继续。" else msg.errorMessage ?: "已停止生成",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (msg.errorMessage != null) t.danger else t.textSecondary,
                                 modifier = Modifier.weight(1f, fill = false)

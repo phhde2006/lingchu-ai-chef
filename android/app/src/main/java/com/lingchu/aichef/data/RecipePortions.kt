@@ -3,6 +3,17 @@ package com.lingchu.aichef.data
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+/** 卡片只说明这道菜实际用到哪些主料，不暗示整篮食材都会用完。 */
+internal fun Recipe.mainIngredientLabel(): String {
+    val used = matchedIngredients.filterNot(::isSeasoning).map(SafetyFilter::bareName)
+    return when {
+        used.isEmpty() && missingIngredients.isNotEmpty() -> ""
+        used.isEmpty() -> "仅调味"
+        used.size == 1 && missingIngredients.isEmpty() -> "主料只用" + used.first()
+        else -> "用到" + used.joinToString("、")
+    }
+}
+
 /** Presentation only. Keep quantities out of inventory, scoring, saved recipes and shopping keys. */
 internal class RecipePortions private constructor(
     val heading: String,

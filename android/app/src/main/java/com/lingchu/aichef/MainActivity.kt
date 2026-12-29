@@ -157,7 +157,7 @@ class MainActivity : ComponentActivity() {
                                 selectedTab = selectedTab,
                                 recipeCount = recipes.size,
                                 uncheckedShopCount = uncheckedShopCount,
-                                onSelectTab = { vm.selectTab(it) }
+                                onSelectTab = vm::selectNavigationTab
                             )
                         }
                     }

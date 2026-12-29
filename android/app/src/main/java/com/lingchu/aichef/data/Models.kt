@@ -539,6 +539,34 @@ internal data class ShoppingAmount(val name: String, val value: java.math.BigDec
 }
 
 object ShoppingListMutations {
+    // 与合并规则使用同一品名和单位。已勾选但尚未入篮的项目也算已加入，不能反复补买。
+    private fun pendingItems(cart: List<ShoppingItem>, recipe: Recipe): List<String> {
+        val recorded = cart.asSequence().filter { item ->
+            item.sourceRecipes.any { it.equals(recipe.title.trim(), ignoreCase = true) }
+        }.map { ShoppingAmount.parse(it.name).let { amount -> amount.key to amount.unit } }.toSet()
+        return recipe.missingIngredients.filterNot { raw ->
+            val incoming = ShoppingAmount.parse(raw.trim().take(40))
+            (incoming.key to incoming.unit) in recorded
+        }
+    }
+
+    internal fun alreadyAdded(cart: List<ShoppingItem>, recipe: Recipe) =
+        recipe.missingIngredients.isNotEmpty() && pendingItems(cart, recipe).isEmpty()
+
+    /** 一次加购整道菜或整桌缺料。空间不足就保留原清单，不留下半份采购任务。 */
+    internal fun addRecipeNeeds(
+        cart: List<ShoppingItem>, recipes: List<Recipe>, maxItems: Int = 100
+    ): List<ShoppingItem>? {
+        var next = cart
+        for (recipe in recipes) {
+            val needed = pendingItems(next, recipe)
+            if (needed.isEmpty()) continue
+            next = mergeItems(next, needed, recipe.title, maxItems).first
+            if (!alreadyAdded(next, recipe)) return null
+        }
+        return next
+    }
+
     fun mergeItems(
         existing: List<ShoppingItem>,
         rawNames: List<String>,
@@ -592,7 +620,7 @@ object ShoppingListMutations {
     }
 
     fun toggleChecked(existing: List<ShoppingItem>, id: String): List<ShoppingItem> =
-        sortUncheckedFirst(existing.map { if (it.id == id) it.copy(checked = !it.checked) else it })
+        existing.map { if (it.id == id) it.copy(checked = !it.checked) else it }
 
     /** 桌面可能仍显示上一次的快照。迟到的点按不能反选或勾掉后来修改过的数量。 */
     fun markPurchased(existing: List<ShoppingItem>, id: String, displayedName: String): List<ShoppingItem> {

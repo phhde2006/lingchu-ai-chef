@@ -58,6 +58,15 @@ fun Flow<StreamEvent>.guardAnswers(profile: UserProfile?): Flow<StreamEvent> {
 object ChatPolicy {
     const val MAX_ANSWER_CHARS = 16_000
 
+    /** 只摘录正在做的这一步，不能把菜谱原文当作 AI 回答或带入追问历史。 */
+    internal fun stepTip(recipe: Recipe?, stepId: Int?, profile: UserProfile?): String? {
+        if (recipe == null || stepId == null || profile == null ||
+            !SafetyFilter.isRecipeSafeForProfile(recipe, profile)) return null
+        val step = recipe.steps.firstOrNull { it.id == stepId } ?: return null
+        return listOf(step.heat, step.instruction, step.tip).filter { it.isNotBlank() }
+            .joinToString("  ").ifBlank { null }
+    }
+
     fun questions(recipe: Recipe?, stepId: Int?): List<String> {
         if (recipe == null) return listOf(
             "厨房常用调味料怎么替换？", "锅温太高该怎么处理？", "怎样判断食材已经熟透？", "家常菜怎么少用油？"

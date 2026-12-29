@@ -5,6 +5,18 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+/** 最近一次跟做独立于倒计时。AI 菜和已移除的搜菜结果也能按原步骤恢复。 */
+@Serializable
+internal data class CookingProgress(val recipe: Recipe, val stepId: Int) {
+    val index: Int get() = recipe.steps.indexOfFirst { it.id == stepId }
+    fun belongsTo(other: Recipe) = recipe.title == other.title && recipe.steps == other.steps
+
+    fun validOrNull(): CookingProgress? {
+        val normalized = RecipeNormalizer.normalizeRecipes(listOf(recipe)).singleOrNull() ?: return null
+        return copy(recipe = normalized).takeIf { it.index >= 0 }
+    }
+}
+
 /** Only write on user actions or completion. A process restart must not restart an entire timer. */
 @Serializable
 data class SavedTimer(

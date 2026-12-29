@@ -129,6 +129,32 @@ class RecipeRagEngine(private val recipes: List<KbRecipe>, homeRecipes: List<Rec
         return MealRules.arrange(eligible, mode, limit = 10, localHour = localHour)
     }
 
+    internal data class ExtraTimeMeal(val recipe: Recipe, val minutes: Int)
+
+    /** 只为能用齐所选主料、且只差几分钟的一道菜提供入口，不改变正常排序和用户档案。 */
+    internal fun extraTimeMeal(
+        ingredients: List<IngredientInput>, profile: UserProfile, excludeTitles: List<String> = emptyList()
+    ): ExtraTimeMeal? {
+        val keys = ingredients.mapTo(hashSetOf()) { SafetyFilter.cleanIngredientKey(it.name) }
+        val selected = keys.filterNot { SafetyFilter.isStapleKey(it, "") }
+        if (selected.size < 2) return null
+        val excluded = excludeTitles.mapTo(hashSetOf(), SafetyFilter::titleKey)
+        val extended = profile.copy(maxMinutes = profile.maxMinutes + 5)
+        val dish = local.asSequence()
+            .filter { recipe ->
+                recipe.cookMinutes in 1..extended.maxMinutes && SafetyFilter.titleKey(recipe.title) !in excluded &&
+                    (recipe.matchedIngredients + recipe.missingIngredients)
+                        .map(SafetyFilter::cleanIngredientKey).containsAll(selected)
+            }
+            .sortedBy { it.cookMinutes }
+            .filter { MealRules.allowed(it, extended, MealComboMode.SINGLE) }
+            .map { MealRules.reconcile(it, keys) }
+            .firstOrNull { it.missingIngredients.isEmpty() && SafetyFilter.isRecipeSafeForProfile(it, profile) }
+            ?: return null
+        if (dish.cookMinutes <= profile.maxMinutes) return null
+        return ExtraTimeMeal(dish, dish.cookMinutes - profile.maxMinutes)
+    }
+
     fun modelSource(recipe: Recipe, hits: List<RagRecipeHit>): String {
         val title = SafetyFilter.rules.titleAliases[recipe.title.trim()] ?: recipe.title.trim()
         val names = (recipe.matchedIngredients + recipe.missingIngredients).mapTo(hashSetOf(), SafetyFilter::cleanIngredientKey)

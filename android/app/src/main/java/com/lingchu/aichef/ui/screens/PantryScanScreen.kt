@@ -88,6 +88,7 @@ import com.lingchu.aichef.data.PantryCatalog
 import com.lingchu.aichef.data.PantryFood
 import com.lingchu.aichef.data.RecommendationLimits
 import com.lingchu.aichef.ui.components.BentoCard
+import com.lingchu.aichef.ui.components.ContinueCooking
 import com.lingchu.aichef.ui.components.needsCompactControls
 import com.lingchu.aichef.ui.EditableIngredient
 import com.lingchu.aichef.ui.MainViewModel
@@ -107,6 +108,7 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
     val omitted by vm.omitted.collectAsStateWithLifecycle()
     val previewBytes by vm.previewBytes.collectAsStateWithLifecycle()
     val notice by vm.scanNotice.collectAsStateWithLifecycle()
+    val progress by vm.cookingProgress.collectAsStateWithLifecycle()
     val shoppingList by vm.shoppingList.collectAsStateWithLifecycle()
     val mealSize = ingredients.count { it.id !in omitted }
     val mealLimit = RecommendationLimits.INGREDIENTS
@@ -176,7 +178,8 @@ fun PantryScanScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
         ) {
             item(key = "header") {
                 PantryHeader(
-                    health, onOpenSettings, vm::openChefSheet
+                    health, onOpenSettings, vm::openChefSheet,
+                    continuation = progress?.let { saved -> { ContinueCooking(vm, saved) } }
                 )
                 Spacer(Modifier.height(8.dp))
                 CaptureBar(

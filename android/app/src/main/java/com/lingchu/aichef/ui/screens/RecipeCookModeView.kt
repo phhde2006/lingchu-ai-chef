@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -493,6 +494,39 @@ internal fun RecipeCookModeView(
                                     color = if (active) t.accentPrimary else t.textSecondary
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            // 留在滚动内容之外，即使看其他步骤、通知权限被拒，也能看到正在走的计时。
+            val otherSteps = remember(recipe.title, recipe.steps, activeIndex, timers.keys, focusMode) {
+                recipe.steps.mapIndexedNotNull { index, step ->
+                    val key = SavedTimer.keyFor(recipe, step.id)
+                    if (key in timers && (index != activeIndex || !focusMode)) index to key else null
+                }
+            }
+            if (otherSteps.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    otherSteps.forEach { (index, key) ->
+                        val state = timers[key] ?: return@forEach
+                        val left = state.remainingSeconds
+                        val label = when {
+                            state.finished -> "时间到"
+                            state.running -> "%02d:%02d".format(left / 60, left % 60)
+                            else -> "暂停 %02d:%02d".format(left / 60, left % 60)
+                        }
+                        Row(Modifier.clip(RoundedCornerShape(12.dp))
+                            .background(if (state.finished) t.amberSoftBg else t.accentSoftBg)
+                            .clickable(role = Role.Button) {
+                                focusMode = true
+                                vm.selectStep(recipe.steps[index].id)
+                            }.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val tint = if (state.finished) t.amber else t.accentPrimary
+                            Icon(Icons.Default.Timer, null, Modifier.size(16.dp), tint = tint)
+                            Text("第 ${index + 1} 步 · $label", color = tint, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
